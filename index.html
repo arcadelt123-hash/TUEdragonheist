@@ -7451,10 +7451,75 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       let ov = document.getElementById('gmb-ov');
       if (!ov) {
         ov = document.createElement('div'); ov.id = 'gmb-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:8800;background:#e9dfc8;display:flex;flex-direction:column';
-        ov.innerHTML = '<div style="flex:none;display:flex;align-items:center;gap:8px;padding:4px 10px;background:#2e1f0e;color:#f6ecd6;font:700 13px sans-serif"><span>GM 보드</span><span style="font-weight:400;opacity:.7;font-size:12px">GM에게만 보여요</span><span style="flex:1"></span><button class="btn btn-secondary" style="padding:2px 10px" onclick="gmbClose()">저널로 돌아가기</button></div><iframe id="gmb-fr" src="/GMBOARD/" style="flex:1;border:0;width:100%"></iframe>';
+        ov.innerHTML = '<div style="flex:none;display:flex;align-items:center;gap:8px;padding:4px 10px;background:#2e1f0e;color:#f6ecd6;font:700 13px sans-serif"><span>GM 보드</span><span style="font-weight:400;opacity:.7;font-size:12px">GM에게만 보여요</span><span style="flex:1"></span><button class="btn btn-secondary" id="gmb-side" style="padding:2px 10px" onclick="gmbSide()">옆에 띄우기</button><button class="btn btn-secondary" style="padding:2px 10px" onclick="gmbClose()">닫기</button></div><iframe id="gmb-fr" src="/GMBOARD/" style="flex:1;border:0;width:100%"></iframe>';
         document.body.appendChild(ov);
       }
-      ov.style.display = 'flex';
+      ov.style.display = 'flex'; gmbSideApply();
+    }
+    function gmbSideOn() { try { return localStorage.getItem('gmb_side') === '1'; } catch (e) { return false; } }
+    function gmbSide() { try { localStorage.setItem('gmb_side', gmbSideOn() ? '0' : '1'); } catch (e) {} gmbSideApply(); }
+    function gmbSideApply() { const ov = document.getElementById('gmb-ov'); if (!ov) return; const on = gmbSideOn();
+      ov.style.left = on ? 'auto' : '0'; ov.style.width = on ? 'min(50vw, 960px)' : ''; ov.style.right = '0'; ov.style.boxShadow = on ? '-6px 0 18px rgba(0,0,0,.35)' : '';
+      const b = document.getElementById('gmb-side'); if (b) b.textContent = on ? '전체 화면' : '옆에 띄우기'; }
+    // ---- GM 보드에서 바로 공개 (GM 보드 창이 부르는 함수) ----
+    function gbCfgSet(url, key) { try { if (url && key) localStorage.setItem('adv_gmb', JSON.stringify({ url, key })); } catch (e) {} }
+    window.gbCfgSet = gbCfgSet;
+    window.gbQuestList = function () { if (!(AUTH_S.gm && !plView())) return []; return (state.quests || []).map(q => ({ id: q.id, title: q.title || '제목 없음', sub: [q.sessionNum ? q.sessionNum + '회차' : '', q.folder || ''].filter(Boolean).join(' · ') })); };
+    window.gbPublish = function (boxes, ctx) {
+      if (!(AUTH_S.gm && !plView())) throw new Error('GM만 공개할 수 있어요');
+      const ids = [], rep = { npc: 0, clue: 0, quest: 0, skip: 0, upd: 0 }, chars = (ctx && ctx.chars) || [], uidj = p => p + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      const sn = Number((String((ctx && ctx.board) || '').match(/\d+/) || [0])[0]) || '';
+      (boxes || []).forEach(x => {
+        if (!x || !x.id) return;
+        const isCard = x.t === 'img' && String(x.title || '').trim() && (x.card || x.r20 || (x.who || []).length), isNpcMemo = x.t === 'memo' && x.kind === 'NPC';
+        if (isCard || isNpcMemo) {
+          if (x.r20 && x.r20.pc) { rep.skip++; return; }
+          const name = String(x.title || '').trim() || String(x.body || '').split('\n')[0].slice(0, 30); if (!name) { rep.skip++; return; }
+          let g = (state.globalNpcs || []).find(n => n.gb === x.id) || (state.globalNpcs || []).find(n => n.name === name);
+          if (!g) { g = { id: uidj('gnpc_'), name, image: /^https?:/.test(x.src || '') ? x.src : '', memo: x.body || '', gb: x.id }; state.globalNpcs.unshift(g); rep.npc++; }
+          else { if (!g.image && /^https?:/.test(x.src || '')) g.image = x.src; rep.upd++; }
+          ids.push(x.id); return;
+        }
+        if (x.t === 'memo') {
+          const d = mbData('clue'); let lane = d.lanes.find(l => l.gb);
+          if (!lane) { lane = { id: 'l_gb_' + Date.now().toString(36), session: Math.max(0, ...d.lanes.map(l => Number(l.session) || 0)) + 1, label: 'GM 보드', h: MB_LANE_H, gb: 1 }; d.lanes.push(lane); }
+          const li = d.lanes.indexOf(lane), txt = (x.kind ? '[' + x.kind + '] ' : '') + (x.title || '') + (x.body ? '\n' + x.body : ''), ex = d.cards.find(c => c.gb === x.id);
+          if (ex) { ex.text = txt; rep.upd++; rep.clue--; } else {
+            const cols = Math.max(1, Math.floor((MB_PAGE - 170) / 220)), mine = d.cards.filter(c => c.lid === lane.id), i = mine.length, top = mbLaneTops(d)[li];
+            d.cards.push({ id: uidj('k_'), gb: x.id, text: txt, x: 150 + (i % cols) * 220, y: top + 56 + Math.floor(i / cols) * 170, w: 200, h: 150, z: ++mbTopZ, paper: '', done: false, qids: x.jq ? [x.jq] : [], lane: li, lid: lane.id, gbPlaced: 1 });
+            lane.h = Math.max(MB_LANE_H, Math.ceil((i + 1) / cols) * 170 + 70); }
+          rep.clue++; ids.push(x.id); return;
+        }
+        if (x.t === 'text') {
+          if (!String(x.title || '').trim() && !String(x.body || '').trim()) { rep.skip++; return; }
+          let q = (state.quests || []).find(q => q.gb === x.id);
+          if (q) { q.title = x.title || q.title; q.description = x.body || q.description; rep.upd++; }
+          else { q = { id: uidj('q_'), gb: x.id, title: x.title || String(x.body || '').split('\n')[0].slice(0, 30) || '새로운 퀘스트', folder: (state.folders[0] || {}).name || '기본 폴더', status: 'active', sessionNum: sn, tags: [], npcIds: [], pins: [], bannerImage: '', description: x.body || '', outcome: '', references: [], collapsed: false, pinsCollapsed: true, refsCollapsed: true, npcsCollapsed: true, tagsCollapsed: true }; state.quests.unshift(q); rep.quest++; }
+          ids.push(x.id); return;
+        }
+        rep.skip++;
+      });
+      if (ids.length) { persistState(); try { renderAll(); } catch (e) {} try { if (state.viewMode === 'journal' && state.jView === 'clues') renderMini('clue'); } catch (e) {} }
+      const msg = '저널에 공개했어요: ' + [rep.npc ? '인물 ' + rep.npc : '', rep.clue ? '단서 ' + rep.clue : '', rep.quest ? '퀘스트 ' + rep.quest : '', rep.upd ? '이미 있던 것 갱신 ' + rep.upd : ''].filter(Boolean).join(', ') + (rep.skip ? ' (건너뜀 ' + rep.skip + ': PC 카드·빈 박스·지도 등)' : '');
+      return { ids, msg: ids.length ? msg : '공개할 수 있는 박스가 없어요. (인물 카드·메모·글 박스만 돼요)' };
+    };
+    // ---- 퀘스트 보기 옆에 GM 보드 메모 (GM에게만) ----
+    let gbQvCache = { t: 0, d: null };
+    async function gbDataNow() {
+      try { const fr = document.getElementById('gmb-fr'); const d = fr && fr.contentWindow && fr.contentWindow.gmbData && fr.contentWindow.gmbData(); if (d) return d; } catch (e) {}
+      if (gbQvCache.d && Date.now() - gbQvCache.t < 60000) return gbQvCache.d;
+      const c = gbCfg(); if (!c.url || !c.key) return null;
+      try { const r = await fetch(c.url + (c.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(c.key) + '&action=get').then(x => x.json()); if (!r.ok || !r.data) return null; gbQvCache = { t: Date.now(), d: typeof r.data === 'string' ? JSON.parse(r.data) : r.data }; return gbQvCache.d; } catch (e) { return null; }
+    }
+    async function gmQvMemos(q) {
+      const old = document.getElementById('qv-gm'); if (old) old.remove();
+      if (!(AUTH_S.gm && !plView()) || !q) return; const d = await gbDataNow(); if (!d || qvId !== q.id) return;
+      const L = []; (d.teams || []).forEach(t => (t.boards || []).forEach(b => (b.boxes || []).forEach(x => { if (x.jq === q.id || (x.id && x.id === q.gb)) L.push({ x, b: b.name }); })));
+      if (!L.length) return; const E = escapeHtml, m = document.getElementById('quest-view'); if (!m) return;
+      const el = document.createElement('div'); el.id = 'qv-gm';
+      el.style.cssText = 'position:fixed;right:10px;top:70px;width:min(300px,40vw);max-height:calc(100vh - 90px);overflow:auto;z-index:10001;background:#fffdf6;color:#3b2a14;border:2px solid #b8481f;border-radius:12px;padding:10px;font:13px sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35)';
+      el.innerHTML = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><b>GM 메모</b><small style="opacity:.6">GM에게만 보여요</small><span style="flex:1"></span><button class="btn-mini" onclick="this.closest(\'#qv-gm\').remove()">닫기</button></div>' + L.map(({ x, b }) => `<div style="border-top:1px dashed #d9c9a3;padding:6px 0"><div style="font-size:11px;opacity:.6">${E(b || '')}${x.kind ? ' · ' + E(x.kind) : ''}</div>${x.title ? `<b>${E(x.title)}</b>` : ''}${x.body ? `<div style="white-space:pre-wrap">${E(x.body)}</div>` : ''}</div>`).join('');
+      m.appendChild(el);
     }
     function gmbClose() { const o = document.getElementById('gmb-ov'); if (o) o.style.display = 'none'; }
     // GM 보드의 등장인물·이미지 카드 목록 (상점 NPC 불러오기용)
@@ -10796,7 +10861,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       box.className = 'modal-box qv-card qv-paper' + (q.fc ? ' qv-fc' : '');
       box.style.cssText = `width:${w}px;height:${h}px;background-image:url(${pp.url});padding:${Math.round(h * pd[0])}px ${Math.round(w * pd[1])}px ${Math.round(h * pd[2])}px ${Math.round(w * pd[3])}px;--fs:${Math.max(12, Math.min(17, w / 30)).toFixed(1)}px;${q.fc ? '--qv-fc:' + q.fc + ';' : ''}`;
       box.innerHTML = `<div class="qv-in"><div class="qv-body">${q.bannerImage ? `<img class="qv-banner" src="${escapeHtml(q.bannerImage)}" alt="" onerror="this.style.display='none'">` : ''}<div class="qv-head"><div class="qv-title">${escapeHtml(q.title || '제목 없음')}</div><button class="qv-quill" title="수정" aria-label="수정" onclick="questViewEdit()"><img src="${IC_FEATHER}" alt=""></button></div>${meta ? `<div class="qv-meta">${escapeHtml(meta)}</div>` : ''}${npcs ? `<div class="qv-npc">${npcs}</div>` : ''}${q.description ? `<div class="qv-txt">${escapeHtml(q.description)}</div>` : ''}${q.outcome ? `<div class="qv-txt">${escapeHtml(q.outcome)}</div>` : ''}<div class="qv-foot"><button class="qv-done" onclick="qvToggle('${q.id}')" title="${done ? '진행 중으로 복귀' : '완료 처리'}" aria-label="${done ? '진행 중으로 복귀' : '퀘스트 완료 처리'}">${done ? ICONS.scrollClosed : ICONS.scrollOpen}<span>${done ? '완료됨' : '진행 중'}</span></button></div>${tags ? `<div class="qv-tagbar${qvTagsHide ? ' hide' : ''}"><button type="button" class="qv-tgl" onclick="qvTagsToggle()" title="태그 ${qvTagsHide ? '보이기' : '가리기'}" aria-label="태그 보이기/가리기">#</button><div class="qv-tags">${tags}</div></div>` : ''}</div></div>`;
-      m.classList.add('open'); qvMoreInit();
+      m.classList.add('open'); qvMoreInit(); try { gmQvMemos(q); } catch (e) {}
     }
     function qvFc(id, v, save) { const q = state.quests.find(x => x.id === id); if (!q) return; if (v) q.fc = v; else delete q.fc; const box = document.getElementById('qv-box'); if (box) { box.classList.toggle('qv-fc', !!v); if (v) box.style.setProperty('--qv-fc', v); else box.style.removeProperty('--qv-fc'); const b = box.querySelector('.qv-fcb'); if (b) b.style.background = v || '#2f2210'; } if (save) { persistState(); if (!v) showToast('글씨 색을 원래대로 돌렸어요.'); } }
     function qvScroll(d) { const sc = document.querySelector('#qv-box .qv-in'); if (sc) sc.scrollBy({ top: d * Math.max(80, sc.clientHeight * 0.7), behavior: 'smooth' }); }
