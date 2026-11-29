@@ -1238,21 +1238,20 @@
     #lgd-ed { position: fixed; inset: 0; z-index: 2147482000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
     .lgd-edb { width: min(820px, 96vw); height: min(86vh, 900px); display: flex; flex-direction: column; gap: 8px; background: #fbf3df; color: #3b2a14; border: 2px solid #b8893a; border-radius: 12px; padding: 14px; box-sizing: border-box; }
     #lgd-ta { flex: 1; min-height: 0; resize: none; font-family: 'Gowun Batang', 'Noto Serif KR', serif; font-size: 15px; line-height: 1.8; padding: 12px 14px; border: 1px solid #c9bb98; border-radius: 8px; background: #fffaf0; color: #3b2a14; }
-    .lgp-wrap { max-width: 760px; margin: 0 auto 24px; }
-    .lgp-hd { text-align: center; font-family: 'Gowun Batang', 'Noto Serif KR', serif; color: #6d1f2a; font-weight: 700; font-size: 1.05rem; margin: 2px 0 14px; }
-    .lgp-hd small { display: block; font-weight: 400; font-size: .75rem; color: #8a7350; margin-top: 2px; }
-    .lgp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 22px 18px; padding: 4px 6px 10px; }
-    .lgp-n { position: relative; aspect-ratio: 1 / 1; display: flex; flex-direction: column; padding: 22px 14px 12px; box-sizing: border-box; background: var(--pc, #fff1a6); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 8px 14px -6px rgba(0,0,0,.28); transform: rotate(var(--rt, 0deg)); color: #3b2a14; }
-    .lgp-n::before { content: ""; position: absolute; top: -9px; left: 50%; width: 64px; height: 20px; margin-left: -32px; background: rgba(255,255,255,.55); border: 1px solid rgba(0,0,0,.06); transform: rotate(-3deg); }
-    .lgp-who { display: flex; align-items: center; gap: 6px; font-family: 'Gowun Batang', serif; font-weight: 700; font-size: .85rem; color: #5a3a1a; margin-bottom: 6px; }
-    .lgp-who img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid #0002; }
-    .lgp-tx { flex: 1; min-height: 0; overflow: auto; font-family: 'Gaegu', cursive; font-size: 1.05rem; line-height: 1.35; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
-    .lgp-tx.empty { color: #0005; font-size: .95rem; }
-    .lgp-n textarea { flex: 1; min-height: 0; resize: none; border: 0; outline: 1px dashed #0003; background: rgba(255,255,255,.35); font-family: 'Gaegu', cursive; font-size: 1.05rem; line-height: 1.35; color: #3b2a14; padding: 4px; }
+    .lgp-wrap { max-width: 980px; margin: 0 auto 24px; border-radius: 10px; padding: 18px 16px 26px; background-size: cover; box-shadow: inset 0 0 40px rgba(60,40,10,.35); }
+    .lgp-hd { text-align: center; font-family: 'Gowun Batang', 'Noto Serif KR', serif; color: #4a2410; font-weight: 700; font-size: 1.1rem; margin: 0 0 16px; text-shadow: 0 1px 0 #fff8; }
+    .lgp-hd small { display: block; font-weight: 400; font-size: .75rem; color: #6b5536; margin-top: 2px; }
+    .lgp-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 26px 22px; }
+    .lgp-n { position: relative; width: 250px; box-sizing: border-box; display: flex; flex-direction: column; background-repeat: no-repeat; background-size: 100% 100%; filter: drop-shadow(0 5px 6px rgba(0,0,0,.45)); transform: rotate(var(--rt, 0deg)); color: #2d2410; font-family: 'Gowun Batang', 'Noto Serif KR', serif; }
+    .lgp-who { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: .9rem; color: #5a2a14; margin-bottom: 6px; border-bottom: 1px solid #5a2a1433; padding-bottom: 4px; }
+    .lgp-who img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid #0003; }
+    .lgp-tx { font-size: .95rem; line-height: 1.6; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+    .lgp-tx.empty { color: #2d241077; font-size: .88rem; }
+    .lgp-n textarea { min-height: 120px; resize: none; overflow: hidden; border: 0; outline: 1px dashed #5a2a1455; background: rgba(255,250,235,.45); font: inherit; font-size: .95rem; line-height: 1.6; color: #2d2410; padding: 4px; }
     .lgp-ft { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .72rem; color: #0008; }
-    .lgp-ft span { flex: 1; } .lgp-ft button { font: inherit; font-weight: 700; border: 1px solid #0003; background: #fffbe8; border-radius: 10px; padding: 2px 10px; cursor: pointer; color: #6d1f2a; }
-    .lgp-n.can { cursor: text; } .lgp-n.can:hover { outline: 2px solid #b8893a66; }
-    @media (max-width: 640px) { .lgd-page { padding: 22px 18px 18px; } .lgp-grid { grid-template-columns: repeat(2, 1fr); gap: 16px 12px; } .lgp-n { padding: 18px 10px 8px; aspect-ratio: auto; min-height: 160px; } .lgp-tx, .lgp-n textarea { font-size: .95rem; } }
+    .lgp-ft span { flex: 1; } .lgp-ft button { font: inherit; font-weight: 700; border: 1px solid #5a2a1455; background: #fffaf0; border-radius: 10px; padding: 2px 10px; cursor: pointer; color: #6d1f2a; }
+    .lgp-n.can { cursor: text; } .lgp-n.can:hover { filter: drop-shadow(0 8px 10px rgba(0,0,0,.5)) brightness(1.03); }
+    @media (max-width: 640px) { .lgd-page { padding: 22px 18px 18px; } .lgp-wrap { padding: 14px 8px 20px; } .lgp-grid { gap: 18px 10px; } .lgp-n { width: min(250px, 92vw); } }
     .lg-sum { font-size: .86rem; line-height: 1.5; color: #5a4a2a; margin: 0 0 10px; white-space: pre-wrap; } .lg-sum.ed { cursor: text; } .lg-sum.empty { opacity: .45; }
     .lg-qbox { margin: 10px 0 6px; } .lg-qbox .lg-castt { display: block; margin-bottom: 4px; }
     .lg-qr { display: flex; align-items: center; gap: 8px; padding: 4px 8px; margin: 3px 0; border: 1px solid #d6c79f; background: rgba(255,248,230,.55); }
@@ -3712,7 +3711,8 @@
       fp(); fl(); return out.join('');
     }
     // ===== 회차 일지: PC마다 포스트잇 한 장 (한 탭에 모두) — 각 PL은 자기 PC 것만, GM은 모두 쓸 수 있어요 =====
-    const LGP_MAX = 240, LGP_CLR = ['#fff1a6', '#ffd6e0', '#d4f3dc', '#d6e9ff', '#ffe2c4', '#e8dcff'];
+    const LGP_MAX = 4000, LGP_PAPER = ['m6', 'm8', 'm5', 'm9'];
+    function lgpPaper(k) { const key = LGP_PAPER[k % LGP_PAPER.length], mp = NOTE_MEMO[key] || NOTE_MEMO[Object.keys(NOTE_MEMO)[0]], W = 250, H = Math.round(W / (mp.ar || 1)), pd = mp.pad || [.1, .1, .1, .1]; return `background-image:url(${mp.url});min-height:${Math.max(H, 170)}px;padding:${Math.round(Math.max(H, 170) * pd[0])}px ${Math.round(W * pd[1])}px ${Math.round(Math.max(H, 170) * pd[2])}px ${Math.round(W * pd[3])}px`; }
     function lgpPcs(id) { const L = (state.boardTex && state.boardTex.pcs) || []; return L.filter(p => p && p.id != null && (!p.off || ((p.lgd || {})[id]))); }
     function lgpCan(p) { if (!p) return false; if (AUTH_S.gm && !plView()) return true; try { return myPcs().includes(p.id); } catch (e) { return false; } }
     function lgDiaryMount(main, id, x, forceLog) {
@@ -3727,10 +3727,11 @@
       if (tab !== 'd') return;
       const rest = document.createElement('div'); rest.style.display = 'none'; let n = bar.nextSibling; while (n) { const nx = n.nextSibling; rest.appendChild(n); n = nx; } main.appendChild(rest);
       const wr = document.createElement('div'); wr.className = 'lgp-wrap';
+      try { const pp = patOf(state.boardTex.boardBg); if (pp) { if (pp.cls) wr.classList.add(pp.cls); wr.style.cssText += pp.st; } else wr.style.backgroundImage = `url(${BOARD_BG})`; } catch (e) { wr.style.background = '#e9dcbc'; }
       const rt = k => ((k * 37) % 5 - 2) * 0.8;
       wr.innerHTML = `<div class="lgp-hd">${escapeHtml(x.title || x.label || '')}<small>${escapeHtml([x.label, x.date].filter(Boolean).join(' · '))}</small></div><div class="lgp-grid">` + pcs.map((p, k) => {
         const t = (p.lgd || {})[id] || '', c = lgpCan(p), im = p.img || p.art || '';
-        return `<div class="lgp-n${c ? ' can' : ''}" data-pc="${escapeHtml(String(p.id))}" style="--pc:${LGP_CLR[k % LGP_CLR.length]};--rt:${rt(k)}deg"><div class="lgp-who">${/^(https:|img\/|data:image\/)/.test(im) ? `<img src="${escapeHtml(im)}" alt="">` : ''}${escapeHtml(p.name || 'PC')}</div><div class="lgp-tx${t ? '' : ' empty'}">${t ? escapeHtml(t) : (c ? '눌러서 한마디 남기기' : '아직 비어 있어요')}</div></div>`;
+        return `<div class="lgp-n${c ? ' can' : ''}" data-pc="${escapeHtml(String(p.id))}" style="${lgpPaper(k)};--rt:${rt(k)}deg"><div class="lgp-who">${/^(https:|img\/|data:image\/)/.test(im) ? `<img src="${escapeHtml(im)}" alt="">` : ''}${escapeHtml(p.name || 'PC')}</div><div class="lgp-tx${t ? '' : ' empty'}">${t ? escapeHtml(t) : (c ? '눌러서 한마디 남기기' : '아직 비어 있어요')}</div></div>`;
       }).join('') + '</div>';
       rest.before(wr);
       wr.querySelectorAll('.lgp-n.can').forEach(el => el.onclick = () => lgDiaryEdit(id, el.dataset.pc, el));
@@ -3738,9 +3739,9 @@
     function lgDiaryEdit(id, pcId, el) {
       if (!el || el.querySelector('textarea')) return; const p = ((state.boardTex || {}).pcs || []).find(q => String(q.id) === String(pcId)); if (!p || !lgpCan(p)) return;
       const tx = el.querySelector('.lgp-tx'), old = (p.lgd || {})[id] || '';
-      const ta = document.createElement('textarea'); ta.maxLength = LGP_MAX; ta.value = old; ta.placeholder = '이번 회차, 한 장에 담을 만큼만'; tx.replaceWith(ta);
-      const ft = document.createElement('div'); ft.className = 'lgp-ft'; ft.innerHTML = `<span>${old.length}/${LGP_MAX}</span><button type="button" data-a="x">취소</button><button type="button" data-a="o">붙이기</button>`; el.appendChild(ft);
-      ta.oninput = () => { ft.firstChild.textContent = ta.value.length + '/' + LGP_MAX; };
+      const ta = document.createElement('textarea'); ta.maxLength = LGP_MAX; ta.value = old; ta.placeholder = '이번 회차에 있었던 일'; tx.replaceWith(ta);
+      const ft = document.createElement('div'); ft.className = 'lgp-ft'; ft.innerHTML = `<span></span><button type="button" data-a="x">취소</button><button type="button" data-a="o">붙이기</button>`; el.appendChild(ft);
+      const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }; ta.oninput = grow; setTimeout(grow, 0);
       ta.onclick = e => e.stopPropagation(); ft.onclick = e => e.stopPropagation();
       const done = save => { if (save) { const v = ta.value.replace(/\s+$/, '').slice(0, LGP_MAX); p.lgd = p.lgd || {}; if (v) p.lgd[id] = v; else delete p.lgd[id]; if (!Object.keys(p.lgd).length) delete p.lgd; if (v !== old) { persistState(); showToast('일지를 붙였어요'); } } LG.tab = LG.tab || {}; LG.tab[id] = 'd'; lgKeepShow(); };
       ft.querySelector('[data-a=o]').onclick = () => done(true); ft.querySelector('[data-a=x]').onclick = () => done(false);
