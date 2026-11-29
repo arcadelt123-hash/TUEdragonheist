@@ -2250,6 +2250,7 @@
         <button class="btn btn-primary btn-icon-top" id="top-add-btn" onclick="handleTopAddButton()" title="퀘스트 추가" aria-label="퀘스트 추가"><img class="ico-img top-ico" src="" data-ico="feather" alt=""></button>
         
         <button class="btn btn-secondary btn-icon-top" onclick="gsOpen()" title="통합 검색 (Ctrl+K)" aria-label="통합 검색"><img class="ico-img top-ico" id="gs-ico" src="" data-ico="search" alt=""></button>
+        <button class="btn btn-secondary" id="plv-btn" onclick="plPick()" title="PL 눈으로 보기 (GM에게만 보여요)" aria-label="PL 눈으로 보기" style="display:none;padding:2px 8px;font-size:.78rem;white-space:nowrap">PL 화면</button>
         <button class="btn btn-secondary" id="gmb-btn" onclick="gmbOpen()" title="GM 보드 (GM에게만 보여요)" aria-label="GM 보드" style="display:none;padding:2px 8px;font-size:.78rem;white-space:nowrap">GM 보드</button>
         <button class="btn btn-secondary" id="gmcast-btn" onclick="gmCastOpen()" title="PL 화면에 크게 메세지 보내기" aria-label="GM 메세지" style="display:none;padding:2px 8px;font-weight:700;align-items:center">GM 메세지</button>
         <button class="btn btn-secondary" id="shoplive-btn" onclick="shopLiveOpen()" title="지금 상점에 있는 PC" aria-label="상점 현황" style="display:none;position:relative;padding:2px 8px;font-weight:700;align-items:center">상점<span id="shoplive-n" style="margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#7a4a14;color:#fff;font-size:11px;line-height:16px;text-align:center;padding:0 3px"></span></button>
@@ -2396,7 +2397,7 @@
     <div id="cal-list"></div>
   </div></div>
   <div class="modal-backdrop" id="lg-modal"><div class="modal-box lg-box">
-    <div class="lg-top"><b>세션 로그</b><input id="lg-q" type="search" placeholder="전체 회차 검색 (대사 · 판정 · 이름)" oninput="lgSearchDeb()" autocomplete="off"><button class="btn btn-secondary" id="lg-pl" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgPlToggle()" title="켜짐(강조): PL 발언이 보여요 · 누르면 꺼지면서 PL·PC(등록된 토큰/PL 이름) 발언이 숨겨져요. 시금치와 NPC는 남아요">PL</button><button class="btn btn-secondary" id="lg-nm" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgNmToggle()" title="켜짐(강조): 이름이 보여요 · 누르면 꺼지면서 캐릭터 이미지만 보여요">이름</button><button class="btn btn-secondary" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgUpMenu(event)" title="로그 추가 (텍스트 붙여넣기 또는 파일)" aria-label="로그 추가"><img class="lg-ic" data-ic="feather" alt=""></button><input type="file" id="lg-file" accept=".htm,.html,.txt" multiple style="display:none" onchange="lgUpload(this)"><button class="btn btn-secondary" id="lg-deco-b" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgDecoToggle()" title="로그 화면 꾸미기 (텍스처 · 테두리)" aria-label="로그 화면 꾸미기"><img class="lg-ic" data-ic="brush" alt=""></button><button class="btn btn-secondary" id="lg-pm-b" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgPmTog()" title="메모 (누르면 열고 닫아요)" aria-label="메모"></button><button class="lg-x" onclick="lgClose()" aria-label="닫기">✕</button></div>
+    <div class="lg-top"><b>세션 로그</b><input id="lg-q" type="search" placeholder="전체 회차 검색 (대사 · 판정 · 이름)" oninput="lgSearchDeb()" autocomplete="off"><button class="btn btn-secondary" id="lg-pl" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgPlToggle()" title="켜짐(강조): PL 발언이 보여요 · 누르면 꺼지면서 PL·PC(등록된 토큰/PL 이름) 발언이 숨겨져요. 시금치와 NPC는 남아요">PL</button><button class="btn btn-secondary" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="sessSumOpen()" title="최근 몇 시간 동안 공개한 인물·단서·퀘스트와 거래를 한 장으로 보여요">세션 정리</button><button class="btn btn-secondary" id="lg-nm" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgNmToggle()" title="켜짐(강조): 이름이 보여요 · 누르면 꺼지면서 캐릭터 이미지만 보여요">이름</button><button class="btn btn-secondary" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgUpMenu(event)" title="로그 추가 (텍스트 붙여넣기 또는 파일)" aria-label="로그 추가"><img class="lg-ic" data-ic="feather" alt=""></button><input type="file" id="lg-file" accept=".htm,.html,.txt" multiple style="display:none" onchange="lgUpload(this)"><button class="btn btn-secondary" id="lg-deco-b" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgDecoToggle()" title="로그 화면 꾸미기 (텍스처 · 테두리)" aria-label="로그 화면 꾸미기"><img class="lg-ic" data-ic="brush" alt=""></button><button class="btn btn-secondary" id="lg-pm-b" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgPmTog()" title="메모 (누르면 열고 닫아요)" aria-label="메모"></button><button class="lg-x" onclick="lgClose()" aria-label="닫기">✕</button></div>
     <div class="lg-deco" id="lg-deco" hidden></div>
     <div class="lg-body"><div class="lg-list" id="lg-list"></div><div class="lg-main" id="lg-main"></div></div>
   </div></div>
@@ -3144,7 +3145,7 @@
         ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); }); ov.querySelector('#gc-x').onclick = () => ov.remove();
         ov.querySelector('#gc-s').onclick = () => { const s = t.value.trim(); if (!s) return; const ok = window.__fbcSend && window.__fbcSend({ ev: 'gmcast', t: s }); try { showToast(ok ? 'PL 화면에 보냈어요.' : '채팅 연결이 안 돼서 못 보냈어요.'); } catch (e) {} if (ok) ov.remove(); };
       };
-      setInterval(() => { try { const g = AUTH_S.gm && !plView(); const b = document.getElementById('gmcast-btn'); if (b) b.style.display = g ? 'inline-flex' : 'none'; const m = document.getElementById('gmb-btn'); if (m) m.style.display = g ? 'inline-flex' : 'none'; const gn = document.getElementById('gmnpc-btn'); if (gn) gn.style.display = (g && state.viewMode === 'npcs') ? 'inline-flex' : 'none'; if (g) gmDataWatch(); if (!g) { const o = document.getElementById('gmb-ov'); if (o) o.remove(); } } catch (e) {} }, 1000);
+      setInterval(() => { try { const g = AUTH_S.gm && !plView(); const b = document.getElementById('gmcast-btn'); if (b) b.style.display = g ? 'inline-flex' : 'none'; const m = document.getElementById('gmb-btn'); if (m) m.style.display = g ? 'inline-flex' : 'none'; const pv = document.getElementById('plv-btn'); if (pv) pv.style.display = g ? 'inline-flex' : 'none'; const gn = document.getElementById('gmnpc-btn'); if (gn) gn.style.display = (g && state.viewMode === 'npcs') ? 'inline-flex' : 'none'; if (g) gmDataWatch(); if (!g) { const o = document.getElementById('gmb-ov'); if (o) o.remove(); } } catch (e) {} }, 1000);
     })();
     window.__sellLive = window.__sellLive || {};
     window.__sellEv = function (v) {
@@ -3471,7 +3472,7 @@
         const r = await fetchT(execUrl(), { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ __log: 'put', meta, msgs, av }) }, 90000);
         if (r.status !== 'OK') throw new Error(r.message || r.status);
         meta.srv = 1; LG.idx.push(meta); LG.data[meta.id] = msgs; LG.av[meta.id] = av; LG.idx.sort((p, q) => String(p.date || '').localeCompare(String(q.date || '')) || p.id - q.id);
-        lgList(); lgShow(meta.id); showToast('로그를 저장했어요');
+        lgList(); lgShow(meta.id); showToast('로그를 저장했어요'); try { if (AUTH_S.gm && !plView()) setTimeout(() => sessSumOpen(), 600); } catch (e) {}
       } catch (e) { jAlert('로그 저장 실패: ' + (e.message || e) + '\n(앱스크립트 서버 코드를 새 버전으로 다시 배포했는지 확인해주세요)'); }
     }
 
@@ -7539,6 +7540,60 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const msg = '저널에 공개했어요: ' + [rep.npc ? '인물 ' + rep.npc : '', rep.clue ? '단서 ' + rep.clue : '', rep.quest ? '퀘스트 ' + rep.quest : '', rep.upd ? '이미 있던 것 갱신 ' + rep.upd : ''].filter(Boolean).join(', ') + (rep.skip ? ' (건너뜀 ' + rep.skip + ': PC 카드·빈 박스·지도 등)' : '');
       return { ids, msg: ids.length ? msg : '공개할 수 있는 박스가 없어요. (인물 카드·메모·글 박스만 돼요)' };
     };
+
+    // ---- 2026-11-29: GM 보드에서 공개한 것 거두기 ----
+    window.gbUnpublish = function (boxIds) {
+      if (!(AUTH_S.gm && !plView())) throw new Error('GM만 거둘 수 있어요');
+      const set = new Set(boxIds || []), rep = { npc: 0, clue: 0, quest: 0 }, done = [];
+      const gn = (state.globalNpcs || []).filter(n => n.gb && set.has(n.gb));
+      gn.forEach(n => { state.globalNpcs = state.globalNpcs.filter(x => x.id !== n.id); (state.quests || []).forEach(q => { if (q.npcIds) q.npcIds = q.npcIds.filter(i => i !== n.id); }); rep.npc++; done.push(n.gb); });
+      try { const d = mbData('clue'); const before = d.cards.length; d.cards.filter(c => c.gb && set.has(c.gb)).forEach(c => done.push(c.gb)); d.cards = d.cards.filter(c => !(c.gb && set.has(c.gb))); rep.clue = before - d.cards.length;
+        const li = d.lanes.findIndex(l => l.gb); if (li >= 0 && li === d.lanes.length - 1 && li > 0 && !d.cards.some(c => c.lid === d.lanes[li].id)) d.lanes.splice(li, 1); } catch (e) {}
+      const qs = (state.quests || []).filter(q => q.gb && set.has(q.gb)); qs.forEach(q => { if (state.detailQid === q.id) state.detailQid = null; done.push(q.gb); }); state.quests = (state.quests || []).filter(q => !(q.gb && set.has(q.gb))); rep.quest = qs.length;
+      if (rep.npc || rep.clue || rep.quest) { try { cleanTimeline(); } catch (e) {} persistState(); try { renderAll(); } catch (e) {} try { if (state.viewMode === 'journal' && state.jView === 'clues') renderMini('clue'); } catch (e) {} }
+      const t = [rep.npc ? '인물 ' + rep.npc : '', rep.clue ? '단서 ' + rep.clue : '', rep.quest ? '퀘스트 ' + rep.quest : ''].filter(Boolean).join(', ');
+      return { ids: [...new Set(done)], msg: t ? '저널에서 거뒀어요: ' + t : '저널에 남아 있는 것이 없어요. (이름이 같아 기존 인물에 합쳐진 것은 그대로 둬요)' };
+    };
+    // ---- 2026-11-29: GM 보드 장면에 상인 잇기 · 눌러서 상점 열고 닫기 ----
+    window.gbShopList = function () { return shopsList().map(s => ({ id: s.id, name: s.name || '상점', merchant: s.merchant || '', off: !!s.off })); };
+    window.gbShopToggle = function (id, open) {
+      if (!(AUTH_S.gm && !plView())) throw new Error('GM만 바꿀 수 있어요');
+      const s = shopsList().find(x => x.id === id); if (!s) return { ok: false, msg: '저널에서 그 상점을 찾지 못했어요' };
+      const on = open == null ? !!s.off : !!open; if (on) delete s.off; else s.off = true; persistState(); try { if (state.viewMode === 'journal' && state.jView === 'shop') renderShop(); } catch (e) {}
+      return { ok: true, off: !!s.off, msg: (s.name || '상점') + (s.off ? ' 문을 닫았어요 (PL에게 안 보여요)' : ' 문을 열었어요') };
+    };
+    // ---- 2026-11-29: PL 눈으로 보기 (GM 상단 버튼) ----
+    function plPick() {
+      if (!(AUTH_S.gm && !plView())) return; const L = (state.boardTex.pcs || []).filter(p => p && !p.off);
+      if (!L.length) return showToast('PC가 없어요.');
+      const old = document.getElementById('jask'); if (old && old._done) old._done();
+      const ov = document.createElement('div'); ov.id = 'jask';
+      ov.innerHTML = `<div class="jask-b"><div class="jask-m">어느 PC의 눈으로 볼까요? 숨긴 상품, 닫힌 상점, 공개 전 인물, GM 메모가 빠진 화면이 보여요. 아래 "GM으로 돌아가기"를 누르면 돌아와요.</div><div style="display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto;margin-bottom:10px">${L.map(p => `<button type="button" data-p="${escapeHtml(p.id)}" style="display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #d9c79a;border-radius:8px;background:#fffaf0;cursor:pointer;text-align:left;font:inherit;color:inherit">${p.img ? `<img src="${escapeHtml(p.img)}" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:50%">` : ''}<b>${escapeHtml(p.name || 'PC')}</b></button>`).join('')}</div><div class="jask-r"><button type="button" class="jask-x">닫기</button></div></div>`;
+      const close = () => ov.remove(); ov._done = close; ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); }); ov.querySelector('.jask-x').onclick = close;
+      ov.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { close(); plViewEnter(b.dataset.p); } });
+      document.body.appendChild(ov);
+    }
+    // ---- 2026-11-29: 세션 정리 카드 (그동안 공개한 인물·단서·퀘스트, 상점·PC 거래) ----
+    function idTime(id) { const m = /^[A-Za-z]*_?([0-9a-z]{8})/.exec(String(id || '')); if (!m) return 0; const t = parseInt(m[1], 36); return t > 1.6e12 && t < 2.2e12 ? t : 0; }
+    function sessSumOpen(hours) {
+      const H = Number(hours) || Number(localStorage.getItem('adv_sess_h')) || 12, since = Date.now() - H * 3600e3, E = escapeHtml, rec = id => idTime(id) >= since;
+      const npcs = (state.globalNpcs || []).filter(n => rec(n.id)), quests = (state.quests || []).filter(q => rec(q.id));
+      let clues = []; try { clues = mbData('clue').cards.filter(c => rec(c.id) && !c.type); } catch (e) {}
+      const trades = []; ((state.boardTex || {}).pcs || []).forEach(p => (((p.sheet || {}).detail || {}).ledger || []).forEach(l => { const t = l.id ? parseInt(String(l.id).slice(1, 9), 36) : 0; if (t >= since && (l.buy || l.sell || l.trade)) trades.push({ t, who: p.name || 'PC', text: l.text || '' }); }));
+      try { (((state.boardTex || {}).sharedMoney || {}).log || []).forEach(l => { if (l.t >= since && /구매|판매/.test(l.m || '')) trades.push({ t: l.t, who: '공용 가방', text: l.m }); }); } catch (e) {}
+      const seenT = new Set(); const tr = trades.sort((a, b) => a.t - b.t).filter(x => { const k = x.who + x.text + Math.round(x.t / 1000); if (seenT.has(k)) return false; seenT.add(k); return true; });
+      const shops = shopsList().filter(s => !s.off).map(s => s.name + (s.merchant && s.merchant !== s.name ? ' · ' + s.merchant : ''));
+      const sec = (t, L) => `<div style="margin:8px 0 2px;font-weight:800">${t} <span style="font-weight:400;opacity:.6">${L.length}</span></div>` + (L.length ? '<ul style="margin:0 0 0 18px;padding:0">' + L.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '<div style="opacity:.55;font-size:12px">없어요</div>');
+      const old = document.getElementById('jask'); if (old && old._done) old._done();
+      const ov = document.createElement('div'); ov.id = 'jask';
+      ov.innerHTML = `<div class="jask-b" style="max-width:min(560px,94vw)"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:16px;flex:1">세션 정리</b><select id="ss-h" style="font:12px sans-serif;border:1px solid #c9bb98;border-radius:6px;background:#fffaf0;padding:2px 4px">${[3, 6, 12, 24, 72].map(h => `<option value="${h}"${h === H ? ' selected' : ''}>최근 ${h}시간</option>`).join('')}</select></div>
+        <div style="max-height:62vh;overflow:auto;font-size:13px">${sec('새 인물', npcs.map(n => E(n.name || '이름 없음')))}${sec('새 단서', clues.map(c => E(String(c.text || '').split('\n')[0].slice(0, 60) || '(빈 메모)')))}${sec('새 퀘스트', quests.map(q => E(q.title || '제목 없음')))}${sec('거래', tr.map(x => '<b>' + E(x.who) + '</b> ' + E(x.text)))}${sec('지금 열린 상점', shops.map(E))}</div>
+        <div class="jask-r" style="margin-top:10px"><button type="button" class="jask-x" id="ss-copy">글로 복사</button><button type="button" class="jask-o">닫기</button></div></div>`;
+      const close = () => ov.remove(); ov._done = close; ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); }); ov.querySelector('.jask-o').onclick = close;
+      ov.querySelector('#ss-h').onchange = e => { try { localStorage.setItem('adv_sess_h', e.target.value); } catch (x) {} sessSumOpen(Number(e.target.value)); };
+      ov.querySelector('#ss-copy').onclick = () => { const txt = ov.querySelector('.jask-b > div:nth-child(2)').innerText; try { navigator.clipboard.writeText('세션 정리 (최근 ' + H + '시간)\n' + txt).then(() => showToast('복사했어요'), () => showToast('복사하지 못했어요')); } catch (e) {} };
+      document.body.appendChild(ov);
+    }
     // ---- 퀘스트 보기 옆에 GM 보드 메모 (GM에게만) ----
     let gbQvCache = { t: 0, d: null };
     async function gbDataNow() {
@@ -12722,7 +12777,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
   }
   function close(mark) { if (mark && cur) markSeen(cur); if (layer) layer.remove(); if (panel) { pPos = { l: panel.style.left, t: panel.style.top }; panel.remove(); } if (topPanel) topPanel.remove(); layer = panel = topPanel = null; items = []; cur = ''; }
   function show(sc) {
-    css(); close(false); if (sc.quiet) return; curScope = sc.base ? null : sc.scope; curLoose = false; var rl0 = ruleFor(sc); curLoose = !!(rl0 && rl0.loose); if (rl0 && rl0.intro) sc.intro = rl0.intro; if (rl0 && rl0.title) sc.title = rl0.title; var withTop = !!sc.base; items = build(sc, withTop); if (!items.length && (!sc.intro || !sc.base)) return; cur = sc.key;
+    css(); close(false); if (sc.quiet) return; curScope = sc.base ? null : sc.scope; curLoose = false; var rl0 = ruleFor(sc); if (!sc.base && !rl0) return; /* 2026-11-29: 설명을 따로 만들지 않은 창(환경설정 등)에는 번호를 붙이지 않아요 */ curLoose = !!(rl0 && rl0.loose); if (rl0 && rl0.intro) sc.intro = rl0.intro; if (rl0 && rl0.title) sc.title = rl0.title; var withTop = !!sc.base; items = build(sc, withTop); if (!items.length && (!sc.intro || !sc.base)) return; cur = sc.key;
     layer = document.createElement('div'); layer.id = 'tut-layer';
     var topN = items.filter(function (x) { return x.top; }).length, NOBB = !!(rl0 && rl0.nobb); items.forEach(function (it, i) { it.no = it.top ? i + 1 : i - topN + 1; });
     items.forEach(function (it, i) { if (it.mask) { var mk = document.createElement('div'); mk.className = 'mk'; it.mk = mk; layer.appendChild(mk); } var b = document.createElement('div'); b.className = 'tb' + (it.top ? ' top nb' : '') + (NOBB && !it.top && !it.bb ? ' nb' : ''); b.textContent = it.no; b.dataset.i = i; it.tb = b; layer.appendChild(b); });
