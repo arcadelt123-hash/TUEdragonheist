@@ -7677,8 +7677,9 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     // ---- 2026-11-29: 상점 정산 (GM) — 최근 구매·판매·거래와 Roll20 반영 결과를 한 표로 ----
     // Roll20 반영 결과는 확장/Mod가 #r20shopres=[{n:PC이름,id:장부id,ok:1|0,why:''}] 링크나 window.shopR20Mark(list)로 알려 주면 표에 남아요
     function shopR20Mark(list) {
-      if (!Array.isArray(list)) return 0; let n = 0;
-      list.forEach(x => { if (!x || !x.id) return; (state.boardTex.pcs || []).forEach(p => { if (x.n && (p.name || '') !== x.n) return; (((p.sheet || {}).detail || {}).ledger || []).forEach(l => { if (l && l.id === x.id) { l.r20 = x.ok ? 'ok' : 'fail'; if (x.why) l.r20why = String(x.why).slice(0, 120); else delete l.r20why; l.r20t = Date.now(); n++; } }); }); });
+      if (!Array.isArray(list) || !(AUTH_S.gm && !plView()) || !state || !state.boardTex) return 0; let n = 0;
+      // 장부 id는 거의 겹치지 않아서 id로 먼저 찾아요 (Roll20 이름과 저널 이름이 조금 달라도 반영돼요). 확장이 같은 결과를 다시 보내면 바뀐 줄만 저장해요
+      list.forEach(x => { if (!x || !x.id) return; const st = x.ok ? 'ok' : 'fail', why = x.why ? String(x.why).slice(0, 120) : ''; (state.boardTex.pcs || []).forEach(p => { (((p.sheet || {}).detail || {}).ledger || []).forEach(l => { if (!l || l.id !== x.id) return; if (l.r20 === 'ok' && st === 'fail' && x.manual == null && l.r20m) return; if (l.r20 === st && (l.r20why || '') === why) return; l.r20 = st; if (why) l.r20why = why; else delete l.r20why; l.r20t = Date.now(); if (x.manual) l.r20m = 1; n++; }); }); });
       if (n) { persistState(); try { sheetSend(); } catch (e) {} } return n;
     }
     window.shopR20Mark = shopR20Mark;
@@ -7714,7 +7715,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       ov.querySelector('#st-h').onchange = e => { try { localStorage.setItem('adv_settle_h', e.target.value); } catch (x) {} shopSettleOpen(Number(e.target.value)); };
       ov.querySelector('#st-copy').onclick = () => r20Copy('shop');
       ov.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.ok) { shopR20Mark([{ id: b.dataset.ok, n: b.dataset.n, ok: 1 }]); shopSettleOpen(H); }
+        if (b.dataset.ok) { shopR20Mark([{ id: b.dataset.ok, n: b.dataset.n, ok: 1, manual: 1 }]); shopSettleOpen(H); }
         else if (b.dataset.ap) { close(); shopSellApprove(b.dataset.ap); }
         else if (b.dataset.rj) { close(); shopSellReject(b.dataset.rj); } });
       document.body.appendChild(ov);
