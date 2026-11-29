@@ -3465,13 +3465,28 @@
       const dt = (await jPrompt('날짜 (YYYY-MM-DD)', date || calYmd(new Date()))) || date;
       return lgSaveLog(msgs, av, label, title, dt, date);
     }
-    async function lgSaveLog(msgs, av, label, title, dt, date) {
+    // 2026-11-29: 전투 도중에 세션이 끝났을 때만 확장이 파티 상태를 같이 보내요 (d.party = { combat: true, round, pcs: [{ name, hp, max, temp, hd, cond }] })
+    function lgPartyOk(p) { return !!(p && p.combat && Array.isArray(p.pcs) && p.pcs.length); }
+    function lgPartySave(id, p) {
+      if (!lgPartyOk(p)) return; const S = (v, n) => String(v == null ? '' : v).slice(0, n), bt = state.boardTex;
+      (bt.lgParty = bt.lgParty || {})[id] = { t: Date.now(), round: Number(p.round) || 0, pcs: p.pcs.slice(0, 12).map(c => ({ name: S(c.name, 40), hp: S(c.hp, 8), max: S(c.max, 8), temp: S(c.temp, 8), hd: S(c.hd, 24), cond: S(c.cond, 80) })) };
+      persistState();
+    }
+    function lgPartyLine(c) { const E = escapeHtml; return `<b>${E(c.name || 'PC')}</b> HP ${E(c.hp || '?')}${c.max ? '/' + E(c.max) : ''}${c.temp && c.temp !== '0' ? ' (임시 ' + E(c.temp) + ')' : ''}${c.hd ? ' · 히트 다이스 ' + E(c.hd) : ''}${c.cond ? ' · ' + E(c.cond) : ''}`; }
+    function lgPartyHtml(id) {
+      const p = ((state.boardTex || {}).lgParty || {})[id]; if (!p || !(p.pcs || []).length) return '';
+      const del = AUTH_S.gm && !plView() ? `<button class="btn-mini" style="margin-left:auto" onclick="lgPartyDel(${Number(id)})">지우기</button>` : '';
+      return `<div class="lg-party" style="margin:6px 0 10px;padding:8px 12px;border:1.5px solid #b8893a;border-radius:10px;background:rgba(255,250,235,.75);color:#3b2a14;font-size:13px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b>전투 도중에 끝남</b><span style="opacity:.65">${p.round ? p.round + '라운드 · ' : ''}다음 세션은 이 상태로 시작해요</span>${del}</div>${p.pcs.map(c => '<div>' + lgPartyLine(c) + '</div>').join('')}</div>`;
+    }
+    async function lgPartyDel(id) { if (!(await jConfirm('이 회차에 붙은 파티 상태를 지울까요?'))) return; const L = (state.boardTex || {}).lgParty || {}; delete L[id]; persistState(); lgKeepShow(); }
+    window.lgPartyDel = lgPartyDel;
+    async function lgSaveLog(msgs, av, label, title, dt, date, party) {
       const meta = { id: 1000 + Date.now() % 100000000, label, title, date: dt, n: msgs.length };
       showToast('로그 저장 중… (' + msgs.length + '줄)');
       try {
         const r = await fetchT(execUrl(), { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ __log: 'put', meta, msgs, av }) }, 90000);
         if (r.status !== 'OK') throw new Error(r.message || r.status);
-        meta.srv = 1; LG.idx.push(meta); LG.data[meta.id] = msgs; LG.av[meta.id] = av; LG.idx.sort((p, q) => String(p.date || '').localeCompare(String(q.date || '')) || p.id - q.id);
+        meta.srv = 1; try { lgPartySave(meta.id, party); } catch (e) {} LG.idx.push(meta); LG.data[meta.id] = msgs; LG.av[meta.id] = av; LG.idx.sort((p, q) => String(p.date || '').localeCompare(String(q.date || '')) || p.id - q.id);
         lgList(); lgShow(meta.id); showToast('로그를 저장했어요'); try { if (AUTH_S.gm && !plView()) setTimeout(() => sessSumOpen(), 600); } catch (e) {}
       } catch (e) { jAlert('로그 저장 실패: ' + (e.message || e) + '\n(앱스크립트 서버 코드를 새 버전으로 다시 배포했는지 확인해주세요)'); }
     }
@@ -4027,7 +4042,7 @@
             return `<div class="lg-cg"><button class="lg-cgt ic" onclick="lgCastToggle('${key}')" title="${open ? '접기' : '펼치기 (' + arr.length + ')'}" aria-label="${open ? '접기' : '펼치기'}"><img src="${open ? LGI.bko : LGI.bkc}" alt=""></button>${shown.map(n => card(n, isPc)).join('')}</div>`; };
           if (pcs.length || npcs.length || Object.keys(dl).some(k => dl[k] === 1)) h += `<div class="lg-cast${(!cs.pcOpen && !cs.npcOpen && pcs.length && npcs.length) ? ' row2' : ''}">${grp(pcs, true, 'pcOpen')}${grp(npcs, false, 'npcOpen')}${lgCastMemoPanel(id)}${Object.keys(dl).some(k => dl[k] === 1) ? `<div style="margin-top:6px"><button class="lg-cgt" onclick="lgCastRestore(${id})">숨긴 카드 복원 (${Object.keys(dl).filter(k => dl[k] === 1).length})</button></div>` : ''}</div>`;
         }
-        h += lgQuestHtml(id);
+        h += lgPartyHtml(id); h += lgQuestHtml(id);
         h = '<div class="lg-pmpop' + (LG.pmOpen ? ' on' : '') + '" id="lg-pmpop">' + pmH + '</div>' + h;
         const hpl = lgPlHide(), plSet = new Set(); if (hpl) { const add = x => { const k = nameKey(x); if (k) plSet.add(k); }; (state.boardTex.tokens || []).forEach(t => String(t.n || '').split(/[,，]/).forEach(add)); (state.boardTex.pcs || []).forEach(p => { add(p.name); add(p.key); }); Object.keys(LG_TOK).forEach(add); }
         const isPl = n => plSet.has(nameKey(n)) && !/^시금치/.test(String(n).replace(/\s+/g, ''));
@@ -7588,12 +7603,13 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const trades = []; ((state.boardTex || {}).pcs || []).forEach(p => (((p.sheet || {}).detail || {}).ledger || []).forEach(l => { const t = l.id ? parseInt(String(l.id).slice(1, 9), 36) : 0; if (t >= since && (l.buy || l.sell || l.trade)) trades.push({ t, who: p.name || 'PC', text: l.text || '' }); }));
       try { (((state.boardTex || {}).sharedMoney || {}).log || []).forEach(l => { if (l.t >= since && /구매|판매/.test(l.m || '')) trades.push({ t: l.t, who: '공용 가방', text: l.m }); }); } catch (e) {}
       const seenT = new Set(); const tr = trades.sort((a, b) => a.t - b.t).filter(x => { const k = x.who + x.text + Math.round(x.t / 1000); if (seenT.has(k)) return false; seenT.add(k); return true; });
+      let ssParty = []; { const L = (state.boardTex || {}).lgParty || {}, k = Object.keys(L).filter(k => L[k] && L[k].t >= since).sort((a, b) => L[b].t - L[a].t)[0]; if (k) ssParty = (L[k].pcs || []).map(lgPartyLine); }
       const shops = shopsList().filter(s => !s.off).map(s => s.name + (s.merchant && s.merchant !== s.name ? ' · ' + s.merchant : ''));
       const sec = (t, L) => `<div style="min-width:0"><div style="margin:8px 0 2px;font-weight:800">${t} <span style="font-weight:400;opacity:.6">${L.length}</span></div>` + (L.length ? '<ul style="margin:0 0 0 18px;padding:0">' + L.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '<div style="opacity:.55;font-size:12px">없어요</div>') + '</div>';
       const old = document.getElementById('jask'); if (old && old._done) old._done();
       const ov = document.createElement('div'); ov.id = 'jask';
       ov.innerHTML = `<div class="jask-b" style="width:min(900px,94vw);max-width:none"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:16px;white-space:nowrap">세션 정리</b><span style="flex:1;font-size:12px;opacity:.65">세션 중 공개한 것, 거래, 저널에 옮길 메모</span><select id="ss-h" style="flex:none;width:auto;font:12px sans-serif;border:1px solid #c9bb98;border-radius:6px;background:#fffaf0;padding:2px 4px">${[3, 6, 12, 24, 72].map(h => `<option value="${h}"${h === H ? ' selected' : ''}>최근 ${h}시간</option>`).join('')}</select></div>
-        <div style="max-height:62vh;overflow:auto;font-size:13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px;align-items:start">${sec('공개한 인물', npcs.map(n => E(n.name || '이름 없음')))}${gmv ? sec('GM 보드에서 공개함', gbPub) + sec('저널에 옮길 메모' + (gbBoard ? ' <span style="font-weight:400;font-size:11px;opacity:.6">(' + E(gbBoard) + ')</span>' : ''), gbTodo) : ''}${sec('거래', tr.map(x => '<b>' + E(x.who) + '</b> ' + E(x.text)))}${sec('아직 열린 상점', shops.map(E))}</div>
+        <div style="max-height:62vh;overflow:auto;font-size:13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px;align-items:start">${sec('공개한 인물', npcs.map(n => E(n.name || '이름 없음')))}${ssParty.length ? sec('전투 도중에 끝남 · 파티', ssParty) : ''}${gmv ? sec('GM 보드에서 공개함', gbPub) + sec('저널에 옮길 메모' + (gbBoard ? ' <span style="font-weight:400;font-size:11px;opacity:.6">(' + E(gbBoard) + ')</span>' : ''), gbTodo) : ''}${sec('거래', tr.map(x => '<b>' + E(x.who) + '</b> ' + E(x.text)))}${sec('아직 열린 상점', shops.map(E))}</div>
         <div class="jask-r" style="margin-top:10px"><button type="button" class="jask-x" id="ss-copy">글로 복사</button><button type="button" class="jask-o">닫기</button></div></div>`;
       const close = () => ov.remove(); ov._done = close; ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); }); ov.querySelector('.jask-o').onclick = close;
       ov.querySelector('#ss-h').onchange = e => { try { localStorage.setItem('adv_sess_h', e.target.value); } catch (x) {} sessSumOpen(Number(e.target.value)); };
@@ -10239,7 +10255,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const title = (await jPrompt('한 줄 제목 (선택)', d.title || '')) || '';
       const dt = (await jPrompt('날짜 (YYYY-MM-DD)', d.date || calYmd(new Date()))) || calYmd(new Date());
       try { lgOpen(); } catch (e) {}
-      return lgSaveLog(r.msgs, av, label, title, dt, dt);
+      return lgSaveLog(r.msgs, av, label, title, dt, dt, d.party);
     }
     window.addEventListener('message', e => {
       if (e.source !== window) return; const d = e.data; if (!d || d.src !== 'r20jh-ext') return;
