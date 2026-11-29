@@ -3468,17 +3468,31 @@
     // 2026-11-29: 전투 도중에 세션이 끝났을 때만 확장이 파티 상태를 같이 보내요 (d.party = { combat: true, round, pcs: [{ name, hp, max, temp, hd, cond }] })
     function lgPartyOk(p) { return !!(p && p.combat && Array.isArray(p.pcs) && p.pcs.length); }
     function lgPartySave(id, p) {
-      if (!lgPartyOk(p)) return; const S = (v, n) => String(v == null ? '' : v).slice(0, n), bt = state.boardTex;
-      (bt.lgParty = bt.lgParty || {})[id] = { t: Date.now(), round: Number(p.round) || 0, pcs: p.pcs.slice(0, 12).map(c => ({ name: S(c.name, 40), hp: S(c.hp, 8), max: S(c.max, 8), temp: S(c.temp, 8), hd: S(c.hd, 24), cond: S(c.cond, 80) })) };
+      if (!lgPartyOk(p)) return; const S = (v, n) => String(v == null ? '' : v).slice(0, n), N = v => Math.max(0, Math.min(3, parseInt(v, 10) || 0)), bt = state.boardTex;
+      const pcs = p.pcs.slice(0, 12).map(c => { let cond = S(c.cond, 80), ds = c.ds && typeof c.ds === 'object' ? { s: N(c.ds.s), f: N(c.ds.f) } : null;
+        const m = /사망\s*내성\s*(\d)\s*성공\s*(\d)\s*실패/.exec(cond); if (m) { if (!ds) ds = { s: N(m[1]), f: N(m[2]) }; cond = cond.replace(/\s*(?:·\s*)?사망\s*내성\s*\d\s*성공\s*\d\s*실패/, '').replace(/^\s*·\s*|\s*·\s*$/g, ''); }
+        if (/^쓰러짐$/.test(cond.trim()) && ds) cond = '';
+        const o = { name: S(c.name, 40), hp: S(c.hp, 8), max: S(c.max, 8), temp: S(c.temp, 8), hd: S(c.hd, 24), cond }; if (ds) o.ds = ds; return o; });
+      const turn = Array.isArray(p.turn) ? p.turn.slice(0, 40).map(t => ({ name: S(t.name, 40), init: S(t.init, 8), cur: !!t.cur })).filter(t => t.name) : [];
+      const map = /^https:\/\/[^\s"'<>]{1,1500}$/.test(String(p.map || '')) ? String(p.map) : '';
+      (bt.lgParty = bt.lgParty || {})[id] = { t: Date.now(), round: Number(p.round) || 0, pcs, turn, map };
       persistState();
     }
-    function lgPartyLine(c) { const E = escapeHtml; return `<b>${E(c.name || 'PC')}</b> HP ${E(c.hp || '?')}${c.max ? '/' + E(c.max) : ''}${c.temp && c.temp !== '0' ? ' (임시 ' + E(c.temp) + ')' : ''}${c.hd ? ' · 히트 다이스 ' + E(c.hd) : ''}${c.cond ? ' · ' + E(c.cond) : ''}`; }
-    function lgPartyHtml(id) {
-      const p = ((state.boardTex || {}).lgParty || {})[id]; if (!p || !(p.pcs || []).length) return '';
-      const del = AUTH_S.gm && !plView() ? `<button class="btn-mini" style="margin-left:auto" onclick="lgPartyDel(${Number(id)})">지우기</button>` : '';
-      return `<div class="lg-party" style="margin:6px 0 10px;padding:8px 12px;border:1.5px solid #b8893a;border-radius:10px;background:rgba(255,250,235,.75);color:#3b2a14;font-size:13px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b>전투 도중에 끝남</b><span style="opacity:.65">${p.round ? p.round + '라운드 · ' : ''}다음 세션은 이 상태로 시작해요</span>${del}</div>${p.pcs.map(c => '<div>' + lgPartyLine(c) + '</div>').join('')}</div>`;
+    function lgDsHtml(ds) {
+      if (!ds) return ''; const dot = (on, c) => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid ${c};background:${on ? c : 'transparent'};margin-right:2px;vertical-align:-1px"></span>`;
+      let h = ''; for (let i = 0; i < 3; i++) h += dot(i < ds.s, '#2f6fd0'); h += '<span style="display:inline-block;width:6px"></span>'; for (let i = 0; i < 3; i++) h += dot(i < ds.f, '#c0392b');
+      return ` <span title="사망 내성 성공 ${ds.s} · 실패 ${ds.f}" style="white-space:nowrap">${h}<span style="font-size:0">사망 내성 성공 ${ds.s} 실패 ${ds.f}</span></span>`;
     }
-    async function lgPartyDel(id) { if (!(await jConfirm('이 회차에 붙은 파티 상태를 지울까요?'))) return; const L = (state.boardTex || {}).lgParty || {}; delete L[id]; persistState(); lgKeepShow(); }
+    function lgPartyLine(c) { const E = escapeHtml; return `<b>${E(c.name || 'PC')}</b> HP ${E(c.hp || '?')}${c.max ? '/' + E(c.max) : ''}${c.temp && c.temp !== '0' ? ' (임시 ' + E(c.temp) + ')' : ''}${c.hd ? ' · HD ' + E(c.hd) : ''}${lgDsHtml(c.ds)}${c.cond ? ' · ' + E(c.cond) : ''}`; }
+    function lgPartyHtml(id) {
+      const p = ((state.boardTex || {}).lgParty || {})[id]; if (!p || !(p.pcs || []).length) return ''; const E = escapeHtml;
+      const del = AUTH_S.gm && !plView() ? `<button class="btn-mini" style="margin-left:auto" onclick="lgPartyDel(${Number(id)})">지우기</button>` : '';
+      const map = p.map ? `<a href="${E(p.map)}" target="_blank" rel="noopener" style="flex:1 1 260px;max-width:420px;min-width:0"><img src="${E(p.map)}" alt="전투 맵" loading="lazy" style="width:100%;max-height:300px;object-fit:contain;border-radius:8px;border:1px solid #c9bb98;background:#e9dfc6;display:block"></a>` : '';
+      const turn = (p.turn || []).length ? `<div style="min-width:0"><div style="font-weight:800;margin-bottom:2px">턴 순서</div>${p.turn.map(t => `<div style="padding:1px 6px;border-radius:5px;${t.cur ? 'background:#b8481f;color:#fff8ea;font-weight:700' : ''}">${t.init !== '' ? '<span style="display:inline-block;min-width:22px;opacity:.7">' + E(t.init) + '</span>' : ''}${E(t.name)}</div>`).join('')}</div>` : '';
+      const party = `<div style="min-width:0"><div style="font-weight:800;margin-bottom:2px">파티</div>${p.pcs.map(c => '<div>' + lgPartyLine(c) + '</div>').join('')}</div>`;
+      return `<div class="lg-party" style="margin:6px 0 10px;padding:8px 12px;border:1.5px solid #b8893a;border-radius:10px;background:rgba(255,250,235,.75);color:#3b2a14;font-size:13px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>전투 도중에 끝남</b>${p.round ? '<span style="opacity:.65">' + p.round + '라운드</span>' : ''}${del}</div><div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start">${map}<div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:8px">${turn}${party}</div></div></div>`;
+    }
+    async function lgPartyDel(id) { if (!(await jConfirm('이 회차에 붙은 전투 상태를 지울까요?'))) return; const L = (state.boardTex || {}).lgParty || {}; delete L[id]; persistState(); lgKeepShow(); }
     window.lgPartyDel = lgPartyDel;
     async function lgSaveLog(msgs, av, label, title, dt, date, party) {
       const meta = { id: 1000 + Date.now() % 100000000, label, title, date: dt, n: msgs.length };
@@ -7609,7 +7623,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const old = document.getElementById('jask'); if (old && old._done) old._done();
       const ov = document.createElement('div'); ov.id = 'jask';
       ov.innerHTML = `<div class="jask-b" style="width:min(900px,94vw);max-width:none"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:16px;white-space:nowrap">세션 정리</b><span style="flex:1;font-size:12px;opacity:.65">세션 중 공개한 것, 거래, 저널에 옮길 메모</span><select id="ss-h" style="flex:none;width:auto;font:12px sans-serif;border:1px solid #c9bb98;border-radius:6px;background:#fffaf0;padding:2px 4px">${[3, 6, 12, 24, 72].map(h => `<option value="${h}"${h === H ? ' selected' : ''}>최근 ${h}시간</option>`).join('')}</select></div>
-        <div style="max-height:62vh;overflow:auto;font-size:13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px;align-items:start">${sec('공개한 인물', npcs.map(n => E(n.name || '이름 없음')))}${ssParty.length ? sec('전투 도중에 끝남 · 파티', ssParty) : ''}${gmv ? sec('GM 보드에서 공개함', gbPub) + sec('저널에 옮길 메모' + (gbBoard ? ' <span style="font-weight:400;font-size:11px;opacity:.6">(' + E(gbBoard) + ')</span>' : ''), gbTodo) : ''}${sec('거래', tr.map(x => '<b>' + E(x.who) + '</b> ' + E(x.text)))}${sec('아직 열린 상점', shops.map(E))}</div>
+        <div style="max-height:62vh;overflow:auto;font-size:13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px;align-items:start">${sec('공개한 인물', npcs.map(n => E(n.name || '이름 없음')))}${ssParty.length ? sec('전투 도중에 끝남', ssParty) : ''}${gmv ? sec('GM 보드에서 공개함', gbPub) + sec('저널에 옮길 메모' + (gbBoard ? ' <span style="font-weight:400;font-size:11px;opacity:.6">(' + E(gbBoard) + ')</span>' : ''), gbTodo) : ''}${sec('거래', tr.map(x => '<b>' + E(x.who) + '</b> ' + E(x.text)))}${sec('아직 열린 상점', shops.map(E))}</div>
         <div class="jask-r" style="margin-top:10px"><button type="button" class="jask-x" id="ss-copy">글로 복사</button><button type="button" class="jask-o">닫기</button></div></div>`;
       const close = () => ov.remove(); ov._done = close; ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); }); ov.querySelector('.jask-o').onclick = close;
       ov.querySelector('#ss-h').onchange = e => { try { localStorage.setItem('adv_sess_h', e.target.value); } catch (x) {} sessSumOpen(Number(e.target.value)); };
