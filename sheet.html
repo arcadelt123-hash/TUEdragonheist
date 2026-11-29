@@ -195,70 +195,6 @@
       border-radius: 999px;
     }
 
-    .badge-crest {
-      background-color: rgba(var(--box-bg-rgb), calc(var(--box-opacity) + 0.14));
-      border: 1.5px solid var(--border-color);
-      border-radius: 14px 14px 24px 24px;
-      position: relative;
-    }
-    .badge-crest::before {
-      content: '';
-      position: absolute;
-      inset: 3px;
-      border: 1px dashed var(--border-color);
-      border-radius: 11px 11px 20px 20px;
-      opacity: 0.55;
-      pointer-events: none;
-    }
-
-    .badge-grimoire-medallion {
-      background: radial-gradient(circle at 35% 30%, rgba(255, 252, 242, 0.96), rgba(235, 214, 175, 0.92));
-      border: 2.5px solid var(--accent-secondary);
-      border-radius: 50%;
-      box-shadow: inset 0 0 0 3px rgba(138, 90, 43, 0.3), 0 5px 14px rgba(51, 32, 15, 0.18);
-    }
-
-    .badge-paladin-filigree {
-      background: rgba(255, 255, 255, 0.86);
-      backdrop-filter: blur(4px);
-      border: 2px solid var(--accent-color);
-      border-radius: 999px;
-      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.65), 0 0 0 4.5px var(--border-color), 0 4px 10px rgba(37, 41, 58, 0.12);
-    }
-
-    .badge-pastel-circle {
-      background-color: rgba(var(--box-bg-rgb), calc(var(--box-opacity) + 0.16));
-      border: 2px solid var(--accent-color);
-      border-radius: 999px;
-      box-shadow: 0 3px 10px rgba(158, 107, 153, 0.14);
-    }
-
-    .badge-d20-wrapper {
-      filter: drop-shadow(0 3px 6px rgba(59, 35, 19, 0.15));
-    }
-    .badge-d20-hex {
-      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
-      background-color: var(--accent-secondary);
-      padding: 2px;
-    }
-    .badge-d20-inner {
-      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
-      background-color: rgba(250, 241, 230, 0.94);
-    }
-
-    .badge-arcane-diamond {
-      background: rgba(36, 30, 50, 0.82);
-      border: 1.5px solid var(--accent-color);
-      border-radius: 14px;
-      box-shadow: 0 0 18px rgba(167, 139, 250, 0.18);
-    }
-
-    .vertical-name-text {
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-      letter-spacing: 0.14em;
-    }
-
     input[type="range"] {
       accent-color: #3f4f6b;
     }
@@ -2029,49 +1965,6 @@ function dpLedEdit(i, el) {
       return mod >= 0 ? `+${mod}` : `${mod}`;
     }
 
-    function renderDetailBoxesMarkup(pc, gridColsClass = 'grid-cols-1 sm:grid-cols-2', compact = false) {
-      const cardsHtml = pc.boxes.map((box, idx) => {
-        const spanClass = (gridColsClass.includes('sm:grid-cols-2') && pc.boxes.length % 2 === 1 && idx === pc.boxes.length - 1)
-          ? 'sm:col-span-2'
-          : '';
-        return `
-          <div class="translucent-box rounded-xl ${compact ? 'p-3' : 'p-3.5'} flex flex-col gap-1.5 group relative ${spanClass}">
-            <div class="flex items-center justify-between gap-2 border-b pb-1" style="border-color: var(--border-color);">
-              <input type="text" value="${escapeHtml(box.title)}" placeholder="항목 제목"
-                oninput="updateBoxTitle(${idx}, this.value)"
-                class="sheet-input font-bold text-sm w-full px-1 -mx-1"
-                style="font-family: var(--font-heading); color: var(--accent-color);" />
-              ${pc.boxes.length > 1 ? `
-                <button onclick="removeDetailBox(${idx})" title="박스 삭제"
-                  class="opacity-0 group-hover:opacity-100 text-xs px-1.5 py-0.5 rounded hover:bg-rose-500/15 text-rose-700 transition">
-                  ×
-                </button>
-              ` : ''}
-            </div>
-            <textarea rows="${compact ? 3 : 4}" placeholder="세부 사항을 자유롭게 입력하세요..."
-              oninput="updateBoxContent(${idx}, this.value)"
-              class="sheet-input text-xs sm:text-[13px] leading-relaxed w-full resize-none px-1 -mx-1">${escapeHtml(box.content)}</textarea>
-          </div>
-        `;
-      }).join('');
-
-      return `
-        <div class="flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold tracking-widest uppercase opacity-80" style="color: var(--accent-color);">
-              세부 사항 & 노트
-            </span>
-            <button onclick="addDetailBox()" title="박스 추가" aria-label="박스 추가" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border transition hover:opacity-80"
-              style="border-color: var(--border-color); color: var(--accent-color); background: rgba(var(--box-bg-rgb), 0.65);">
-              ＋
-            </button>
-          </div>
-          <div class="grid ${gridColsClass} gap-3">
-            ${cardsHtml}
-          </div>
-        </div>
-      `;
-    }
 
     /* ==========================================================================
        6. SIX THEME LAYOUT RENDERERS
@@ -2246,16 +2139,10 @@ function dpLedEdit(i, el) {
     document.addEventListener('click', e => { if (!window.__nsFire && e.target.closest && e.target.closest('.ns-f button')) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } }, true);
     document.addEventListener('click', e => { const f = e.target.closest && e.target.closest('.ns-f'); document.querySelectorAll('.ns-f.sel').forEach(x => { if (x !== f) x.classList.remove('sel'); }); if (f && !e.target.closest('.ft')) f.classList.add('sel'); }, true);
     function nsFloatBy(id) { return nsFloats(getActiveCharacter()).find(f => f.id === id); }
-    function nsFloatField(id, k, v) { const f = nsFloatBy(id); if (f) { f[k] = v; saveRoster(); } }
     function nsFloatMode(id) { const f = nsFloatBy(id); if (!f) return; f.mode = f.mode === 'img' ? 'card' : 'img'; delete f.w; renderCurrentSheet(); saveRoster(); }
     function nsFloatSize(id, dw) { const f = nsFloatBy(id); if (!f) return; f.w = Math.max(50, Math.min(420, (f.w || (f.mode === 'img' ? 100 : 120)) + dw)); renderCurrentSheet(); saveRoster(); }
     document.addEventListener('keydown', e => { if ((e.key === 'Delete' || e.key === 'Backspace') && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||'')) && !(e.target.isContentEditable)) { const f = document.querySelector('.ns-f.sel'); if (f) { e.preventDefault(); nsFloatDel(f.dataset.fid); } } });
     function nsFloatDel(id) { const pc = getActiveCharacter(); pc.floats = nsFloats(pc).filter(f => f.id !== id); renderCurrentSheet(); saveRoster(); }
-    function nsFloatImg(id) {
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-      inp.onchange = () => { const fl = inp.files && inp.files[0]; if (!fl) return; nsDown(fl, 360, u => { const f = nsFloatBy(id); if (f) { f.img = u; renderCurrentSheet(); saveRoster(); } }); };
-      inp.click();
-    }
     function nsDown(file, max, cb) {
       const rd = new FileReader();
       rd.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/png')); }; im.src = String(rd.result); };
@@ -2352,436 +2239,11 @@ function dpLedEdit(i, el) {
       </div>${nsRestoreHtml(pc)}`;
     }
 
-    function renderBotanicalLayout(pc) {
-      const statsHtml = pc.stats.map((st, idx) => `
-        <div class="badge-crest pt-2.5 pb-3.5 px-1.5 flex flex-col items-center justify-between text-center shadow-sm">
-          <span class="text-[10px] font-extrabold tracking-widest uppercase" style="color: var(--accent-color);">${st.id}</span>
-          <span class="text-[10px] opacity-70 mb-0.5">${st.label}</span>
-          <input type="number" min="1" max="30" value="${st.score}" oninput="updateStatScore(${idx}, this.value)"
-            class="sheet-input w-12 text-center text-2xl font-bold leading-none py-0.5"
-            style="font-family: var(--font-heading);" />
-          <span id="mod-${st.id}" class="mt-1 px-2.5 py-0.5 text-xs font-bold rounded-full border"
-            style="background: var(--bg-canvas); border-color: var(--border-color); color: var(--accent-color);">
-            ${calculateModifier(st.score)}
-          </span>
-        </div>
-      `).join('');
 
-      return `
-        <div class="w-full h-full min-h-[690px] border border-[var(--border-color)] rounded-xl p-4 sm:p-6 relative overflow-hidden flex flex-col md:flex-row gap-6">
-          <div class="w-full md:w-[36%] min-h-[340px] md:min-h-full relative flex items-end justify-center pointer-events-none">
-            <div class="absolute inset-0 flex items-center justify-center opacity-15 scale-125 -translate-y-4 blur-[1px]">
-              ${renderArtworkMarkup(pc, 'full')}
-            </div>
-            <div class="relative z-10 w-full h-[94%] flex items-end justify-center">
-              ${renderArtworkMarkup(pc, 'full')}
-            </div>
-          </div>
 
-          <div class="w-full md:w-[64%] relative z-20 flex flex-col justify-between gap-4">
-            <div class="border-b pb-3" style="border-color: var(--border-color);">
-              <div class="flex items-center justify-between">
-                <span class="text-[10px] font-bold tracking-[0.25em] uppercase opacity-75" style="color: var(--accent-color);">BOTANICAL ARCHIVE</span>
-                <input type="text" value="${escapeHtml(pc.charTag)}" oninput="updateHeaderField('charTag', this.value)"
-                  class="sheet-input text-right text-xs font-bold px-2 py-0.5 w-48" style="color: var(--accent-color);" />
-              </div>
-              <input type="text" value="${escapeHtml(pc.name)}" oninput="updateHeaderField('name', this.value)"
-                class="sheet-input text-3xl sm:text-4xl font-bold leading-tight w-full px-1 -mx-1 mt-0.5"
-                style="font-family: var(--font-display);" />
-              <input type="text" value="${escapeHtml(pc.charClass)}" oninput="updateHeaderField('charClass', this.value)"
-                class="sheet-input text-sm sm:text-base font-semibold w-full px-1 -mx-1 mt-1"
-                style="font-family: var(--font-heading); color: var(--text-secondary);" />
-            </div>
 
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">${statsHtml}</div>
-            ${renderDetailBoxesMarkup(pc, 'grid-cols-1 sm:grid-cols-2')}
-          </div>
-        </div>
-      `;
-    }
 
-    function renderGrimoireLayout(pc) {
-      const statPositions = [
-        { id: 'STR', left: '58%', top: '22%' },
-        { id: 'DEX', left: '76%', top: '30%' },
-        { id: 'CON', left: '88%', top: '48%' },
-        { id: 'INT', left: '92%', top: '70%' },
-        { id: 'WIS', left: '88%', top: '94%' },
-        { id: 'CHA', left: '70%', top: '106%' }
-      ];
 
-      const customMedallionsHtml = pc.stats.map((st, idx) => {
-        const pos = statPositions.find(p => p.id === st.id) || { left: '50%', top: '50%' };
-        return `
-          <div class="absolute -translate-x-1/2 -translate-y-1/2 z-30" style="left: ${pos.left}; top: ${pos.top};">
-            <div class="badge-grimoire-medallion w-18 h-18 sm:w-21 sm:h-21 flex flex-col items-center justify-center text-center p-1 relative shadow-lg">
-              <span class="text-[8px] font-extrabold tracking-wider uppercase" style="color: var(--accent-color);">${st.id}</span>
-              <div class="flex items-center justify-center w-full my-0.5">
-                <input type="number" min="1" max="30" value="${st.score}" oninput="updateStatScore(${idx}, this.value)"
-                  class="sheet-input w-11 text-center text-base sm:text-lg font-black p-0 mx-auto block"
-                  style="font-family: var(--font-display); color: #2b1808;" title="점수" />
-              </div>
-              <span class="text-[7px] font-bold opacity-75">${st.label}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      const tomeBox = pc.boxes[0] || { title: '스펠북', content: '' };
-      const bottomBoxes = pc.boxes.slice(1);
-
-      const bottomBoxesHtml = bottomBoxes.map((box, idx) => {
-        const realIdx = idx + 1;
-        return `
-          <div class="translucent-box rounded-xl p-3.5 border-2 flex flex-col gap-1.5 group relative" style="border-color: var(--accent-color);">
-            <div class="flex items-center justify-between border-b pb-1" style="border-color: var(--accent-secondary);">
-              <input type="text" value="${escapeHtml(box.title)}" oninput="updateBoxTitle(${realIdx}, this.value)"
-                class="sheet-input font-bold text-sm w-full px-1 -mx-1"
-                style="font-family: var(--font-heading); color: var(--accent-color);" />
-              ${pc.boxes.length > 1 ? `
-                <button onclick="removeDetailBox(${realIdx})" class="opacity-0 group-hover:opacity-100 text-xs px-1.5 text-rose-700">×</button>
-              ` : ''}
-            </div>
-            <textarea rows="3" oninput="updateBoxContent(${realIdx}, this.value)"
-              class="sheet-input text-xs leading-relaxed w-full resize-none px-1 -mx-1">${escapeHtml(box.content)}</textarea>
-          </div>
-        `;
-      }).join('');
-
-      return `
-        <div class="w-full h-full min-h-[690px] border-2 rounded-xl p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between gap-4"
-          style="border-color: var(--accent-secondary);">
-
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch z-20">
-            <div class="md:col-span-5 translucent-box rounded-xl px-4 py-2.5 border-2 relative flex flex-col justify-center"
-              style="border-color: var(--accent-secondary); box-shadow: inset 0 0 0 2px rgba(138, 90, 43, 0.25);">
-              <span class="text-[9px] font-extrabold tracking-[0.25em] uppercase" style="color: var(--accent-color);">CHARACTER CHRONICLE</span>
-              <input type="text" value="${escapeHtml(pc.name)}" oninput="updateHeaderField('name', this.value)"
-                class="sheet-input text-2xl sm:text-3xl font-black w-full px-1 -mx-1"
-                style="font-family: var(--font-display);" />
-            </div>
-
-            <div class="md:col-span-7 translucent-box rounded-xl px-4 py-2.5 border-2 flex flex-col justify-center"
-              style="border-color: var(--accent-color);">
-              <div class="flex items-center justify-between text-[10px] font-bold uppercase opacity-75">
-                <span>CLASS · RACE · ALIGNMENT</span>
-                <button onclick="addDetailBox()" title="박스 추가" aria-label="박스 추가" class="px-2 py-0.5 rounded border text-[10px]" style="border-color: var(--accent-color); color: var(--accent-color);">＋</button>
-              </div>
-              <input type="text" value="${escapeHtml(pc.charClass)}" oninput="updateHeaderField('charClass', this.value)"
-                class="sheet-input text-sm sm:text-base font-bold w-full px-1 -mx-1 mt-0.5"
-                style="font-family: var(--font-heading);" />
-              <input type="text" value="${escapeHtml(pc.charTag)}" oninput="updateHeaderField('charTag', this.value)"
-                class="sheet-input text-xs font-semibold w-full px-1 -mx-1 opacity-80" />
-            </div>
-          </div>
-
-          <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-4 items-center my-1 z-20">
-            <div class="lg:col-span-4 translucent-box rounded-r-2xl rounded-l-md p-4 border-2 shadow-md relative z-30"
-              style="border-color: #6b4423; border-left-width: 8px;">
-              <div class="text-center border-b-2 pb-1.5 mb-2" style="border-color: var(--accent-secondary);">
-                <input type="text" value="${escapeHtml(tomeBox.title)}" oninput="updateBoxTitle(0, this.value)"
-                  class="sheet-input text-center font-bold text-base w-full"
-                  style="font-family: var(--font-display); color: var(--accent-color);" />
-              </div>
-              <textarea rows="8" oninput="updateBoxContent(0, this.value)"
-                class="sheet-input text-xs sm:text-[13px] leading-relaxed w-full resize-none"
-                style="background-image: repeating-linear-gradient(transparent, transparent 23px, rgba(138, 90, 43, 0.16) 24px);">${escapeHtml(tomeBox.content)}</textarea>
-            </div>
-
-            <div class="lg:col-span-8 relative min-h-[460px] flex items-center justify-center">
-              <div class="w-[380px] h-[380px] absolute flex items-center justify-center pointer-events-none z-10" style="left: 48%; top: 50%; transform: translate(-50%, -50%);">
-                <svg viewBox="0 0 360 360" class="w-full h-full opacity-60" fill="none">
-                  <circle cx="180" cy="180" r="170" stroke="var(--accent-secondary)" stroke-width="2.2"/>
-                  <circle cx="180" cy="180" r="154" stroke="var(--accent-color)" stroke-width="1" stroke-dasharray="6 4"/>
-                  <circle cx="180" cy="180" r="120" stroke="var(--accent-secondary)" stroke-width="1.5"/>
-                  <polygon points="180,14 324,263 36,263" stroke="var(--accent-color)" stroke-width="1.3" fill="none"/>
-                </svg>
-              </div>
-
-              <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-20" style="transform: translateX(-10px);">
-                <div class="w-full h-full flex items-center justify-center">
-                  ${renderArtworkMarkup(pc, 'full')}
-                </div>
-              </div>
-
-              <div class="w-[380px] h-[380px] absolute inset-0 m-auto pointer-events-auto z-30" style="left: 48%; top: 50%; transform: translate(-50%, -50%);">
-                ${customMedallionsHtml}
-              </div>
-            </div>
-          </div>
-
-          ${bottomBoxes.length > 0 ? `
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 z-20">
-              ${bottomBoxesHtml}
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    function renderPaladinLayout(pc) {
-      const midPoint = Math.ceil(pc.boxes.length / 2);
-      const leftPanels = pc.boxes.slice(0, midPoint);
-      const rightPanels = pc.boxes.slice(midPoint);
-
-      const renderFrostedCard = (box, realIdx) => `
-        <div class="translucent-box rounded-xl p-3 flex flex-col gap-1 group relative w-full"
-          style="border-color: var(--border-color); box-shadow: 0 4px 20px rgba(37, 41, 58, 0.08);">
-          <div class="flex items-center justify-between border-b pb-0.5" style="border-color: rgba(140, 147, 171, 0.45);">
-            <input type="text" value="${escapeHtml(box.title)}" oninput="updateBoxTitle(${realIdx}, this.value)"
-              class="sheet-input font-bold text-xs sm:text-sm w-full px-1 -mx-1"
-              style="font-family: var(--font-heading); color: var(--accent-color);" />
-            ${pc.boxes.length > 1 ? `
-              <button onclick="removeDetailBox(${realIdx})" class="opacity-0 group-hover:opacity-100 text-xs px-1 text-rose-700">×</button>
-            ` : ''}
-          </div>
-          <textarea rows="3" oninput="updateBoxContent(${realIdx}, this.value)"
-            class="sheet-input text-xs leading-snug w-full resize-none px-1 -mx-1 font-medium">${escapeHtml(box.content)}</textarea>
-        </div>
-      `;
-
-      const renderFiligreeBadge = (st, idx) => `
-        <div class="flex items-center justify-center z-20">
-          <div class="badge-paladin-filigree w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center shrink-0">
-            <span class="text-[8px] font-extrabold tracking-wider uppercase" style="color: var(--accent-color);">${st.id}</span>
-            <input type="number" min="1" max="30" value="${st.score}" oninput="updateStatScore(${idx}, this.value)"
-              class="sheet-input w-8 text-center text-base sm:text-lg font-extrabold leading-none p-0"
-              style="font-family: var(--font-display);" />
-            <span id="mod-${st.id}" class="text-[9px] font-extrabold" style="color: var(--accent-secondary);">
-              ${calculateModifier(st.score)}
-            </span>
-          </div>
-        </div>
-      `;
-
-      const topFiligreeStatsHtml = pc.stats.slice(0, 3).map((st, idx) => renderFiligreeBadge(st, idx)).join('');
-      const bottomFiligreeStatsHtml = pc.stats.slice(3, 6).map((st, idx) => renderFiligreeBadge(st, idx + 3)).join('');
-
-      return `
-        <div class="w-full h-full min-h-[710px] rounded-xl p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between">
-          <div class="absolute inset-0 flex items-end justify-center pointer-events-none z-10 pt-4">
-            <div class="h-[96%] w-full max-w-lg flex items-end justify-center">
-              ${renderArtworkMarkup(pc, 'full')}
-            </div>
-          </div>
-
-          <div class="relative z-20 w-full h-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div class="lg:col-span-4 flex flex-col gap-2.5">
-              <div class="translucent-box rounded-xl p-3.5 border-2"
-                style="border-color: var(--accent-color); background: rgba(255, 255, 255, 0.85);">
-                <div class="flex items-center justify-between text-[9px] font-extrabold tracking-[0.22em] uppercase" style="color: var(--accent-secondary);">
-                  <span>PALADIN SCROLL</span>
-                  <button onclick="addDetailBox()" class="hover:underline" style="color: var(--accent-color);" title="박스 추가" aria-label="박스 추가">＋</button>
-                </div>
-                <input type="text" value="${escapeHtml(pc.name)}" oninput="updateHeaderField('name', this.value)"
-                  class="sheet-input text-xl sm:text-2xl font-black w-full px-1 -mx-1 mt-0.5"
-                  style="font-family: var(--font-display); color: var(--text-primary);" />
-                <input type="text" value="${escapeHtml(pc.charClass)}" oninput="updateHeaderField('charClass', this.value)"
-                  class="sheet-input text-xs font-bold w-full px-1 -mx-1"
-                  style="font-family: var(--font-heading); color: var(--accent-color);" />
-              </div>
-
-              ${leftPanels.map((b, i) => renderFrostedCard(b, i)).join('')}
-            </div>
-
-            <div class="lg:col-span-4 hidden lg:block pointer-events-none min-h-[400px]"></div>
-
-            <div class="lg:col-span-4 flex flex-col gap-2.5">
-              <div class="translucent-box rounded-xl py-3 px-4 border flex flex-col items-center justify-center gap-2.5">
-                <div class="flex items-center justify-center gap-4 -translate-x-2.5">
-                  ${topFiligreeStatsHtml}
-                </div>
-                <div class="flex items-center justify-center gap-4 translate-x-2.5">
-                  ${bottomFiligreeStatsHtml}
-                </div>
-              </div>
-
-              ${rightPanels.map((b, i) => renderFrostedCard(b, i + leftPanels.length)).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderPastelLayout(pc) {
-      const verticalStatsHtml = pc.stats.map((st, idx) => `
-        <div class="flex items-center gap-2">
-          <div class="badge-pastel-circle w-14 h-14 flex flex-col items-center justify-center shrink-0">
-            <span class="text-[9px] font-extrabold tracking-wider uppercase" style="color: var(--accent-color);">${st.id}</span>
-            <input type="number" min="1" max="30" value="${st.score}" oninput="updateStatScore(${idx}, this.value)"
-              class="sheet-input w-10 text-center text-lg font-bold leading-none p-0"
-              style="font-family: var(--font-heading);" />
-          </div>
-          <div class="translucent-box px-2.5 py-1 rounded-r-xl rounded-l-md flex flex-col justify-center min-w-[68px]">
-            <span class="text-[10px] font-bold opacity-75">${st.label}</span>
-            <span id="mod-${st.id}" class="text-xs font-extrabold" style="color: var(--accent-color);">
-              수정치 ${calculateModifier(st.score)}
-            </span>
-          </div>
-        </div>
-      `).join('');
-
-      return `
-        <div class="w-full h-full min-h-[690px] rounded-xl relative overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
-          ${renderPortraitFrame(pc)}
-
-          <div class="lg:col-span-2 flex flex-row lg:flex-col flex-wrap justify-start gap-1 z-20 pt-0.5 pb-1">
-            ${verticalStatsHtml}
-          </div>
-
-          <div class="lg:col-span-8 relative flex flex-col justify-between gap-4 z-20">
-            <div class="translucent-box rounded-2xl p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-dashed">
-              <div class="flex-1">
-                <span class="text-[10px] font-bold tracking-[0.22em] uppercase" style="color: var(--accent-color);">ILLUSTRATED SKETCHBOOK</span>
-                <input type="text" value="${escapeHtml(pc.name)}" oninput="updateHeaderField('name', this.value)"
-                  class="sheet-input text-3xl sm:text-4xl font-bold w-full px-1 -mx-1"
-                  style="font-family: var(--font-display);" />
-                <input type="text" value="${escapeHtml(pc.charClass)}" oninput="updateHeaderField('charClass', this.value)"
-                  class="sheet-input text-sm font-semibold w-full px-1 -mx-1 mt-0.5"
-                  style="color: var(--text-secondary);" />
-              </div>
-              <input type="text" value="${escapeHtml(pc.charTag)}" oninput="updateHeaderField('charTag', this.value)"
-                class="sheet-input text-left sm:text-right text-xs font-bold px-2 py-1 rounded-lg border"
-                style="border-color: var(--border-color); color: var(--accent-color);" />
-            </div>
-
-            <div class="w-full lg:w-[65%] z-20">
-              ${renderDetailBoxesMarkup(pc, 'grid-cols-1', true)}
-            </div>
-
-            <div class="lg:absolute lg:-bottom-6 lg:-right-4 w-full lg:w-[44%] h-[360px] lg:h-[470px] flex items-end justify-end pointer-events-none z-10 mt-2 lg:mt-0">
-              <div class="hidden sm:flex flex-col items-center mr-1 mb-6 opacity-80 border-l pl-2" style="border-color: var(--accent-color);">
-                <span class="vertical-name-text text-lg font-extrabold uppercase" style="font-family: var(--font-display); color: var(--text-primary);">
-                  ${escapeHtml(pc.name.split(' ')[0] || 'HERO')}
-                </span>
-              </div>
-              <div class="h-full w-full flex items-end justify-center">
-                ${renderArtworkMarkup(pc, 'full')}
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderKraftLayout(pc) {
-      const d20StatsHtml = pc.stats.map((st, idx) => `
-        <div class="flex flex-col items-center">
-          <span class="text-[11px] font-extrabold tracking-widest uppercase mb-1" style="color: var(--accent-color);">${st.id}</span>
-          <div class="badge-d20-wrapper w-16 h-[72px] sm:w-[70px] sm:h-[78px]">
-            <div class="badge-d20-hex w-full h-full flex items-center justify-center">
-              <div class="badge-d20-inner w-full h-full flex flex-col items-center justify-center relative">
-                <svg viewBox="0 0 60 68" class="absolute inset-0 w-full h-full pointer-events-none opacity-25" fill="none">
-                  <polygon points="30,6 54,48 6,48" stroke="var(--accent-secondary)" stroke-width="1.2"/>
-                </svg>
-                <input type="number" min="1" max="30" value="${st.score}" oninput="updateStatScore(${idx}, this.value)"
-                  class="sheet-input w-11 text-center text-xl sm:text-2xl font-extrabold leading-none p-0 z-10"
-                  style="font-family: var(--font-heading);" />
-                <span id="mod-${st.id}" class="text-[11px] font-extrabold z-10" style="color: var(--accent-secondary);">
-                  ${calculateModifier(st.score)}
-                </span>
-              </div>
-            </div>
-          </div>
-          <span class="text-[10px] font-bold opacity-75 mt-1">${st.label}</span>
-        </div>
-      `).join('');
-
-      return `
-        <div class="w-full h-full min-h-[690px] rounded-xl p-4 sm:p-6 relative overflow-hidden flex flex-col md:flex-row gap-6">
-          <div class="w-full md:w-[37%] min-h-[340px] md:min-h-full relative flex flex-col justify-between pointer-events-none">
-            <div class="z-20 pointer-events-auto flex items-center gap-2 border-l-2 pl-2.5 py-0.5" style="border-color: var(--accent-color);">
-              <input type="text" value="${escapeHtml(pc.charTag)}" oninput="updateHeaderField('charTag', this.value)"
-                class="sheet-input text-xs sm:text-sm font-bold w-full px-1" style="color: var(--accent-color);" />
-            </div>
-            <div class="relative z-10 w-full flex-1 flex items-end justify-center">
-              ${renderArtworkMarkup(pc, 'full')}
-            </div>
-          </div>
-
-          <div class="w-full md:w-[63%] relative z-20 flex flex-col justify-between gap-4">
-            <div class="flex flex-col">
-              <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                <input type="text" value="${escapeHtml(pc.name)}" oninput="updateHeaderField('name', this.value)"
-                  class="sheet-input text-3xl sm:text-4xl lg:text-5xl font-black tracking-wide px-1 -mx-1 flex-1"
-                  style="font-family: var(--font-display); color: var(--text-primary);" />
-                <div class="sm:w-48">
-                  <input type="text" value="${escapeHtml(pc.charClass)}" oninput="updateHeaderField('charClass', this.value)"
-                    class="sheet-input text-sm sm:text-base font-bold w-full px-1 -mx-1"
-                    style="font-family: var(--font-heading); color: var(--accent-color);" />
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 py-1">${d20StatsHtml}</div>
-            ${renderDetailBoxesMarkup(pc, 'grid-cols-1 sm:grid-cols-2')}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderArcaneLayout(pc) {
-      const leftStats = pc.stats.slice(0, 3);
-      const rightStats = pc.stats.slice(3, 6);
-
-      const renderDiamondStack = (items, offset) => items.map((st, i) => {
-        const realIdx = offset + i;
-        return `
-          <div class="badge-arcane-diamond px-3 py-2.5 flex items-center justify-between gap-3 w-full max-w-[165px]">
-            <div class="flex flex-col">
-              <span class="text-[10px] font-extrabold tracking-widest uppercase" style="color: var(--accent-color);">${st.id}</span>
-              <span class="text-[10px] opacity-75">${st.label}</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <input type="number" min="1" max="30" value="${st.score}" oninput="updateStatScore(${realIdx}, this.value)"
-                class="sheet-input w-11 text-center text-xl font-bold p-0"
-                style="font-family: var(--font-heading);" />
-              <span id="mod-${st.id}" class="text-xs font-extrabold px-1.5 py-0.5 rounded bg-purple-950/80 border border-purple-500/40" style="color: var(--accent-color);">
-                ${calculateModifier(st.score)}
-              </span>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      return `
-        <div class="w-full h-full min-h-[690px] border rounded-xl p-4 sm:p-6 relative overflow-hidden flex flex-col justify-between gap-4"
-          style="border-color: var(--border-color);">
-          
-          <div class="text-center z-20 border-b pb-3" style="border-color: rgba(230, 195, 122, 0.25);">
-            <input type="text" value="${escapeHtml(pc.charTag)}" oninput="updateHeaderField('charTag', this.value)"
-              class="sheet-input text-center text-xs font-bold tracking-[0.2em] uppercase w-full" style="color: var(--accent-secondary);" />
-            <input type="text" value="${escapeHtml(pc.name)}" oninput="updateHeaderField('name', this.value)"
-              class="sheet-input text-center text-3xl sm:text-4xl font-bold w-full mt-0.5"
-              style="font-family: var(--font-display); color: var(--accent-color);" />
-            <input type="text" value="${escapeHtml(pc.charClass)}" oninput="updateHeaderField('charClass', this.value)"
-              class="sheet-input text-center text-sm font-medium w-full mt-0.5"
-              style="color: var(--text-secondary);" />
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-12 items-center gap-4 my-1 z-20">
-            <div class="md:col-span-3 flex flex-row md:flex-col items-center justify-center gap-3">
-              ${renderDiamondStack(leftStats, 0)}
-            </div>
-
-            <div class="md:col-span-6 h-[330px] relative flex items-end justify-center pointer-events-none">
-              <div class="w-64 h-64 sm:w-72 sm:h-72 rounded-full border border-amber-300/35 shadow-[0_0_50px_rgba(167,139,250,0.22)] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
-              <div class="relative z-10 w-full h-full flex items-end justify-center">
-                ${renderArtworkMarkup(pc, 'full')}
-              </div>
-            </div>
-
-            <div class="md:col-span-3 flex flex-row md:flex-col items-center justify-center gap-3">
-              ${renderDiamondStack(rightStats, 3)}
-            </div>
-          </div>
-
-          <div class="z-20">
-            ${renderDetailBoxesMarkup(pc, 'grid-cols-1 sm:grid-cols-2')}
-          </div>
-        </div>
-      `;
-    }
 
     /* ==========================================================================
        7. SHEET RENDER & EVENT HANDLERS
@@ -2810,14 +2272,6 @@ function dpLedEdit(i, el) {
 
       canvas.classList.toggle('bg3-on', pc.viewMode === 'bg3' && !!window.bg3Html);
       root.innerHTML = (pc.viewMode === 'bg3' && window.bg3Html) ? window.bg3Html(pc) : renderNewLayout(pc);
-      if (pc.theme === '__legacy__') switch (pc.theme) {
-        case 'grimoire':  root.innerHTML = renderGrimoireLayout(pc); break;
-        case 'paladin':   root.innerHTML = renderPaladinLayout(pc); break;
-        case 'pastel':    root.innerHTML = renderPastelLayout(pc); break;
-        case 'kraft':     root.innerHTML = renderKraftLayout(pc); break;
-        case 'arcane':    root.innerHTML = renderArcaneLayout(pc); break;
-        default:          root.innerHTML = renderBotanicalLayout(pc); break;
-      }
       requestAnimationFrame(layoutSheetPortraits);
 
       updateThemeButtonsUI(pc.theme);
@@ -4002,10 +3456,6 @@ function dpLedEdit(i, el) {
       dpEl('sheet-view').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    function detailToRoster() {
-      dpEl('detail-view').classList.add('hidden');
-      backToRoster();
-    }
 
     function dpRenderSummary() {
       const d = dpData();
@@ -4035,18 +3485,6 @@ function dpLedEdit(i, el) {
     }
     function dpLedDel(i) { const d = dpData(); d.ledger.splice(i, 1); dpRenderLedger(); dpTouch(); }
     function dpSetCoin(k, v) { dpData().money[k] = Math.max(0, Math.floor(Number(v) || 0)); dpTouch(); }
-    function dpApplyTx(sign) {
-      const d = dpData();
-      const amt = Math.floor(Number(dpEl('dp-tx-amt').value));
-      const coin = dpEl('dp-tx-coin').value;
-      const note = dpEl('dp-tx-note').value.trim();
-      if (!amt || amt < 1) return showToast('금액을 입력하세요');
-      if (sign < 0 && amt > d.money[coin]) return showToast(`${coin}이(가) 부족해요. 위 칸에서 환전해 주세요`);
-      d.money[coin] += sign * amt;
-      d.ledger.unshift({ d: dpToday(), s: sign, text: `${sign > 0 ? '+' : '−'}${amt} ${coin}${note ? ' · ' + note : ''}` });
-      d.ledger = d.ledger.slice(0, 50);
-      dpRenderMoney(); dpTouch();
-    }
 
     let dpInvFilter = '';
     function dpRenderItems() {
@@ -4519,13 +3957,6 @@ function dpLedEdit(i, el) {
       <div id="dp-ledger" class="flex flex-col gap-1 max-h-28 overflow-y-auto text-[11px]"></div>`;
     dpRenderLedger();
   };
-  window.dpApplyTx=function(sign){
-    const d=dpData(),amt=Math.floor(Number(dpEl('dp-tx-amt').value)),coin=dpEl('dp-tx-coin').value,note=dpEl('dp-tx-note').value.trim();
-    if(!amt||amt<1)return showToast('금액을 입력하세요');
-    if(!moneyApply(d.money,sign,amt,coin))return showToast('소지금이 부족해요');
-    d.ledger.unshift({d:dpToday(),s:sign,text:`${sign>0?'+':'−'}${amt} ${coin}${note?' · '+note:''}`});d.ledger=d.ledger.slice(0,100);
-    dpRenderMoney();dpTouch();
-  };
 
   // ---------- 소지품: 창고처럼 보기 카드 → 깃펜 → 수정창
   const norm=s=>String(s||'').trim().toLowerCase();
@@ -4641,7 +4072,6 @@ new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(fu
 /* 시트 꾸미기: 텍스처 · 스티커 (캐릭터별) */
 (function(){
 function svgT(bf,oct,rgb,k,off,sz,type,seed){var s="<svg xmlns='http://www.w3.org/2000/svg' width='"+sz+"' height='"+sz+"'><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='"+(type||'fractalNoise')+"' baseFrequency='"+bf+"' numOctaves='"+oct+"' seed='"+(seed||3)+"' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 "+(rgb[0]/255)+" 0 0 0 0 "+(rgb[1]/255)+" 0 0 0 0 "+(rgb[2]/255)+" "+k+" 0 0 0 "+off+"'/></filter><rect width='100%' height='100%' filter='url(#f)'/></svg>";return {u:'url("data:image/svg+xml;utf8,'+encodeURIComponent(s)+'")',s:sz};}
-function patT(inner,sz){var s="<svg xmlns='http://www.w3.org/2000/svg' width='"+sz+"' height='"+sz+"'>"+inner+"</svg>";return {u:'url("data:image/svg+xml;utf8,'+encodeURIComponent(s)+'")',s:sz};}
 var TEX={
  paper:['종이결',svgT('.9',3,[100,80,45],1.7,-.4,240)],
  leather:['가죽',svgT('.5',2,[60,40,25],2.3,-.5,160,'turbulence')],
@@ -5578,13 +5008,6 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
   // ---- 소지품 = 저널 가방 (Roll20 시트 소지품과 같은 것) ----
   // 상세 기록 페이지의 가방 화면(#dp-inv-view)을 그대로 빌려 와서 이 탭 안에 붙여요. 다른 화면으로 가기 전에 제자리로 돌려놔요.
   let bagHome = null, SHOP = null;
-  function bagMount() {
-    const slot = document.getElementById('r20-bag'), v = document.getElementById('dp-inv-view'); if (!slot || !v) return;
-    if (!bagHome) bagHome = { p: v.parentNode, n: v.nextSibling, hid: v.classList.contains('hidden') };
-    slot.appendChild(v); v.classList.remove('hidden');
-    try { dpRenderItems(); } catch (e) {}
-    r20Only();
-  }
   function bagUnmount() {
     const v = document.getElementById('dp-inv-view'); if (!v || !bagHome) return;
     try { if (bagHome.n && bagHome.n.parentNode === bagHome.p) bagHome.p.insertBefore(v, bagHome.n); else bagHome.p.appendChild(v); } catch (e) {}

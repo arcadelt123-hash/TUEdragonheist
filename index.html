@@ -1061,11 +1061,8 @@
     .lg-pm { color: var(--pm-fg, inherit); resize: both; overflow: auto; min-width: 220px; max-width: 100%; min-height: 40px; box-sizing: border-box; margin: 6px 0 12px; padding: 6px 10px; border: 1px var(--pm-bs, dashed) var(--pm-bc, #c9bb98); border-radius: var(--pm-r, 10px); background: var(--pm-img, none) center / 100% 100% no-repeat, var(--pm-bg, rgba(255,250,235,.55)); } .lg-pmimg .lg-pm { border-style: solid; border-color: transparent; border-width: var(--pm-bw); border-image: var(--pm-bimg); border-radius: 0; background: var(--pm-bg, transparent); background-clip: padding-box; padding: 2px 4px; } .lg-pm summary { cursor: pointer; font-weight: 800; font-size: .82rem; color: var(--pm-fg, #5a3d12); }
     .lg-pmi { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid rgba(120,90,40,.15); } .lg-pmi .pcib { width: 30px; height: 30px; background: #eadfc3; } .lg-pmb { flex: 1; min-width: 0; font-size: .85rem; word-break: break-word; } .lg-pmimg { display: block; max-width: min(100%, 280px); max-height: 220px; border-radius: 8px; margin-top: 4px; cursor: zoom-in; border: 1px solid #d8cdb4; }
     .lg-pmf textarea { width: calc(100% - 18px); resize: none; height: 34px; transition: height .12s; max-width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 8px; border: 1px solid #c9bb98; border-radius: 8px; background: #fffaf0; font: inherit; font-size: .85rem; } .lg-pmr { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
-    .lg-selbtn { border: 1px solid #c9bb98; background: #fffaf0; border-radius: 999px; padding: 1px 9px; font-size: .72rem; cursor: pointer; float: right; margin-right: 6px; color: #5a3d12; } .lg-selbtn.on { background: #e4d3a8; font-weight: 800; }
-    #lg-main.lg-selmode .lg-m[data-i] { cursor: pointer; } #lg-main.lg-selmode .lg-m[data-i]:hover { background: rgba(228,211,168,.35); } .lg-m.lg-sel { background: rgba(230,178,74,.32) !important; outline: 1px solid rgba(184,137,58,.7); }
     .lg-m.lg-cmh { box-shadow: inset 3px 0 0 #e6b24a; }
     .lg-cb { margin: 4px 0 10px 40px; padding: 6px 10px; background: #fff6d8; border: 1px solid #e0c978; border-radius: 10px; font-size: .82rem; position: relative; } .lg-cb .q { font-size: .7rem; opacity: .65; margin-bottom: 2px; } .lg-cb .by { display: flex; align-items: center; gap: 6px; font-weight: 800; } .lg-cb .pcib { width: 20px; height: 20px; } .lg-cb .lg-rune { position: absolute; right: 4px; top: 4px; }
-    .lg-cbar { position: sticky; bottom: -30px; z-index: 4; margin-top: 16px; padding: 8px 10px; background: #fff3c9; border: 1px solid #d6b95a; border-radius: 10px; display: none; gap: 6px; align-items: center; box-shadow: 0 -4px 14px rgba(0,0,0,.15); } #lg-main.lg-selmode .lg-cbar { display: flex; } .lg-cbar textarea { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid #c9bb98; border-radius: 8px; font: inherit; font-size: .85rem; resize: none; background: #fffdf4; }
     .lg-top { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #d8cdb4; background: #f4ecd8; }
     .lg-top b { font-size: 16px; white-space: nowrap; color: #3b2a14; }
     .lg-top input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #c9bb98; border-radius: 8px; background: #fffaf0; font: inherit; font-size: 14px; }
@@ -1278,7 +1275,7 @@
     #lg-cctx .lg-ci { width: 42px; height: 42px; padding: 3px; border: 1.5px solid #8a6a2c66; border-radius: 10px; background: rgba(255,250,235,.9); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; } #lg-cctx .lg-ci img { width: 32px; height: 32px; object-fit: contain; } #lg-cctx .lg-ci.on { outline: 3px solid #e8a000; background: #fff0b8; } #lg-cctx .lg-ci .dx { display: none; } #lg-cctx .lg-ci .pcib { width: 32px; height: 32px; }
     #lg-cctx .lg-cr { display: flex; gap: 6px; } #lg-cctx .lg-cr + .lg-cr { border-top: 1px solid #0002; padding-top: 5px; }
     .lg-cc.on { outline: 3px solid #e8a000; outline-offset: -1px; background: #fff0b8; }
-    .lg-hb { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; } .lg-hb .lg-selbtn { float: none; margin: 0; }
+    .lg-hb { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
     .lg-m { display: flex; gap: 10px; padding: 2px 0; line-height: 1.55; font-size: 14px; }
     .lg-m.first { margin-top: 10px; }
     .lg-by { flex: none; width: 118px; text-align: right; font-weight: 700; font-size: 13px; padding-top: 1px; overflow-wrap: anywhere; }
@@ -2640,57 +2637,6 @@
     </div>
   </div>
 
-  <!-- 타임라인 퀘스트 상세 수정 모달 -->
-  <div class="modal-backdrop" id="tl-quest-modal">
-    <div class="modal-box">
-      <div class="modal-title">퀘스트 상세 수정</div>
-      <div class="field-group">
-        <label class="field-label">퀘스트 제목</label>
-        <input type="text" id="tlq-title" oninput="tlUpdateQuest('title', this.value)" />
-      </div>
-      <div class="field-grid-2">
-        <div class="field-group">
-          <label class="field-label">폴더 분류</label>
-          <select id="tlq-folder" onchange="tlUpdateQuest('folder', this.value)"></select>
-        </div>
-        <div class="field-group">
-          <label class="field-label">세션 회차</label>
-          <input type="number" min="1" id="tlq-session" oninput="tlUpdateQuest('sessionNum', this.value)" />
-        </div>
-      </div>
-      <div class="field-group">
-        <label class="field-label">진행 상태</label>
-        <select id="tlq-status" onchange="tlUpdateQuest('status', this.value)">
-          <option value="active">진행 중</option>
-          <option value="completed">완료</option>
-        </select>
-      </div>
-      <div class="field-group">
-        <label class="field-label">게임 속 날짜</label>
-        <input type="text" id="tlq-gamedate" placeholder="게임 내 날짜를 입력하세요" oninput="tlUpdateQuest('gameDate', this.value)" />
-      </div>
-      <div class="field-group">
-        <label class="field-label">배너(카드) 이미지 URL</label>
-        <div style="display:flex; gap:6px;">
-          <input type="text" id="tlq-banner" placeholder="https://..." oninput="tlUpdateQuest('bannerImage', this.value.trim())" style="flex:1;" />
-          <button class="btn btn-secondary" style="padding:6px 10px; font-size:0.78rem; white-space:nowrap;" onclick="triggerDriveUpload('tlQuestBanner', tlEditQuestId)">업로드</button>
-        </div>
-      </div>
-      <div class="field-group">
-        <label class="field-label">의뢰 내용 · 목표</label>
-        <textarea id="tlq-desc" oninput="tlUpdateQuest('description', this.value)"></textarea>
-      </div>
-      <div class="field-group">
-        <label class="field-label" style="color:var(--accent-bright);">의뢰 결과 · 결말 기록</label>
-        <textarea id="tlq-outcome" class="outcome-textarea" oninput="tlUpdateQuest('outcome', this.value)"></textarea>
-      </div>
-      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:4px;">
-        <button class="btn btn-secondary" onclick="tlGoToQuest()">↗ 퀘스트 목록에서 보기</button>
-        <button class="btn btn-primary" onclick="closeTlQuestModal()">확인</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 타임라인 연결선 모달 -->
   <div class="modal-backdrop" id="tl-link-modal">
     <div class="modal-box" style="max-width:420px;">
@@ -2926,7 +2872,6 @@
     function myPcs() { const raw = myRaw(), pls = raw.filter(isPlId); let out = raw.filter(x => !isPlId(x)).concat(plPcIds(pls)); let me = ''; try { me = localStorage.getItem('adv_me_pl') || ''; } catch (e) {} if (me && !out.includes(me) && !pls.length) out.unshift(me); return uniq(out); }
     function myPcsSave(list, active) { const raw = myRaw(), pls = raw.filter(isPlId), owned = plPcIds(pls); list = uniq(list); const keep = list.filter(x => !isPlId(x) && !owned.includes(x)); myRawSave(pls.concat(keep)); const all = uniq(list.concat(owned)); if (!active || !all.includes(active)) active = all[0] || ''; try { if (active) localStorage.setItem('adv_me_pl', active); else localStorage.removeItem('adv_me_pl'); } catch (e) {} }
     function myPcsAdd(id, activate) { const l = myPcs(); if (!l.includes(id)) l.push(id); myPcsSave(l, activate ? id : (landMe() || l[0])); }
-    function dvLabel(d) { const ks = String(d.pc || '').split(',').filter(Boolean), ns = ks.map(dvPlName).filter(Boolean).filter(n => n !== d.name); return ns.length ? ns.join(' · ') + ' · ' + d.name : d.name; }
     function dvPlName(id) { try { if (isPlId(id)) return (plsList().find(x => x.id === id) || {}).name || ''; const p = landPls().find(x => x.id === id); if (!p) return ''; const o = p.pl ? (plsList().find(x => x.id === p.pl) || {}).name : ''; return o || p.name || ''; } catch (e) { return ''; } }
     function authPcName(id) { try { if (isPlId(id)) return (plsList().find(x => x.id === id) || {}).name || ''; const p = landPls().find(x => x.id === id); return p ? (p.name || '') : ''; } catch (e) { return ''; } }
     function authPushPc() {
@@ -3010,17 +2955,9 @@
       authPost({ __auth: 'logout' }).catch(() => {}).then(() => { try { localStorage.removeItem('adv_dev_tk'); } catch (e) {} location.reload(); });
     }
     const dvT = n => { try { return new Date(n).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
-    function dvPcMulti(d) {
-      const ids = String(d.pc || '').split(',').filter(Boolean), pls = [{ id: 'gm', name: '시금치 (GM)' }].concat(plsList()), nm = id => dvPlName(id) || (pls.find(p => p.id === id) || {}).name || id, rest = pls.filter(p => !ids.includes(p.id));
-      return `<div class="dv-pcs">${ids.map(id => `<span class="dv-chip">${escapeHtml(nm(id))}<button type="button" title="연결 해제" onclick="devPcSet('${d.id}','${escapeHtml(ids.filter(x => x !== id).join(','))}')">×</button></span>`).join('') || '<em style="opacity:.6;font-size:.78rem">연결 안 됨</em>'}${rest.length ? `<select onchange="if(this.value)devPcSet('${d.id}','${escapeHtml(ids.concat('__X__').join(','))}'.replace('__X__',this.value))"><option value="">+ PL 연결</option>${rest.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name || 'PL')}</option>`).join('')}</select>` : ''}</div>`;
-    }
     function devPcSet(id, list) { if (id === (AUTH_S.st || {}).id) { const l = list.split(',').filter(Boolean); myRawSave(l); const a = myPcs(); try { localStorage.setItem('adv_me_pl', a[0] || ''); } catch (e) {} authPushPc().then(() => devRender()); try { landRender(); } catch (e) {} return; } devSetPc(id, list); }
-    function plAdd() { const b = state.boardTex; b.pls = b.pls || []; b.pls.push({ id: 'pl_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36), name: 'PL ' + (b.pls.length + 1) }); persistState(); devRender(); }
     function plRename(id, v) { const p = plsList().find(x => x.id === id); if (!p) return; p.name = String(v || '').trim().slice(0, 20) || p.name; persistState(); devRender(); }
     function plDel(id) { const p = plsList().find(x => x.id === id); if (!p) return; delHint(); state.boardTex.pls = plsList().filter(x => x.id !== id); (state.boardTex.pcs || []).forEach(c => { if (c.pl === id) delete c.pl; }); persistState(); devRender(); try { renderAll(); } catch (e) {} }
-    function dvPcSel(cur, onch) {
-      const pls = landPls(); return `<select onchange="${onch}"><option value="">연결 안 함</option>${pls.map(p => `<option value="${escapeHtml(p.id)}"${cur === p.id ? ' selected' : ''}>${escapeHtml(p.name || 'PL')}</option>`).join('')}</select>`;
-    }
     function myPlId() { const r = myRaw(), p = r.find(isPlId); if (p) return p; if (r.includes('gm')) return 'gm'; let me = ''; try { me = landMe(); } catch (e) {} if (me === 'gm') return 'gm'; const c = (state.boardTex.pcs || []).find(x => x.id === me); return c && c.pl && plsList().some(x => x.id === c.pl) ? c.pl : ''; }
     function devSetMyPl(v) { if (plView() || !v) return; myRawSave([v]); try { localStorage.setItem('adv_me_pl', myPcs()[0] || ''); } catch (e) {} authPushPc().then(() => devRender()); try { landRender(); presencePing(); } catch (e) {} }
     function devToPl(id, v) { if (id === (AUTH_S.st || {}).id) { if (v) devSetMyPl(v); else showToast('이 기기는 연결을 해제할 수 없어요.'); return; } devSetPc(id, v); }
@@ -3066,7 +3003,6 @@
     function plViewExit() { try { sessionStorage.removeItem('adv_plview'); } catch (e) {} location.reload(); }
     function plBanner() { if (!plView() || document.getElementById('pl-banner')) return; const b = document.createElement('div'); b.id = 'pl-banner'; b.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:9500;background:rgba(60,44,22,.92);color:#f3e3b4;border:1px solid #b8893a;border-radius:999px;padding:6px 8px 6px 14px;font-size:.8rem;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35)'; b.innerHTML = '<span>PL 시점 · <b id="pl-banner-n"></b></span><button style="border:0;border-radius:999px;background:#d7a94a;color:#3b2a14;padding:4px 12px;font-weight:700;cursor:pointer" onclick="plViewExit()">GM으로 돌아가기</button>'; document.body.appendChild(b); const t = () => { try { b.querySelector('#pl-banner-n').textContent = authPcName(plView()) || plView(); } catch (e) {} }; t(); setTimeout(t, 3000); }
     setInterval(() => { try { if (plView()) plBanner(); } catch (e) {} }, 1500);
-    function devSetMe(v) { landSetMe(v); }
     async function devSetPc(id, pc) { const r = await authPost({ __auth: 'setpc', id, pc, pcn: String(pc).split(',').filter(Boolean).map(authPcName).join(' / ') }).catch(() => null); showToast(r && r.status === 'OK' ? '연결을 바꿨어요. 그 기기는 다음 접속 때 반영돼요.' : '바꾸지 못했어요.'); devRender(); }
     async function devSetGm(id, gm) { if (!(await jConfirm(gm ? '이 기기에 GM 권한을 줄까요?\n(기기 삭제·관리가 가능해져요)' : '이 기기의 GM 권한을 해제할까요?'))) return; const r = await authPost({ __auth: 'setgm', id, gm }).catch(() => null); showToast(r && r.status === 'OK' ? '바꿨어요.' : '바꾸지 못했어요.'); devRender(); }
     async function devDel(id) { if (!(await jConfirm('이 기기를 삭제할까요?\n삭제된 기기는 바로 접속이 막히고, 다시 들어오려면 비밀번호를 입력해야 해요.'))) return; const r = await authPost({ __auth: 'del', id }).catch(() => null); showToast(r && r.status === 'OK' ? '기기를 삭제했어요.' : '삭제하지 못했어요.'); devRender(); }
@@ -3111,20 +3047,9 @@
         p.innerHTML = '<b>어떤 PC로 들어올까요?</b>' + __act.map(id => { const pc = landPls().find(x => x.id === id); return pc ? `<button type="button" onclick="presPcPick('${escapeHtml(id)}')" style="display:flex;align-items:center;gap:8px;border:1.5px solid ${id === cur ? '#b8893a' : '#e3d3a6'};border-radius:10px;background:${id === cur ? '#fde7a8' : '#fff'};padding:5px 8px;cursor:pointer;font-weight:${id === cur ? 800 : 600};color:#3b2c12"><span class="pcib">${pcIconImg(pc)}${deadX(pc)}</span>${escapeHtml(pc.name || 'PC')}${id === cur ? ' ✓' : ''}</button>` : ''; }).join('') + '<small style="opacity:.6">한 번에 한 PC만 활성화돼요</small>';
         document.body.appendChild(p); return;
       }
-      return;   // 내 접속 표시(이름·색) 바꾸기 창은 쓰지 않아요 (여러 PC 고르기는 위에서 그대로)
-      const f = document.getElementById('pres-float'); const r = f ? f.getBoundingClientRect() : { left: 12, top: 100, bottom: 130 };
-      p = document.createElement('div'); p.id = 'pres-edit';
-      p.style.cssText = `position:fixed;z-index:410;left:${Math.max(8, Math.min(innerWidth - 232, Math.round(r.left)))}px;top:${Math.min(innerHeight - 150, Math.round(r.bottom + 6))}px;width:224px;background:#fffdf7;border:2px solid #b8893a;border-radius:12px;padding:10px;color:#3b2c12;display:flex;flex-direction:column;gap:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.3);`;
-      p.innerHTML = `<b>내 접속 표시</b><div style="display:flex;gap:6px;align-items:center"><input id="pe-name" type="text" maxlength="20" value="${escapeHtml(presShown())}" placeholder="이름" ${landMe() ? 'disabled title="연결된 PC 이름이 표시돼요"' : ''} style="flex:1;min-width:0;border:1.5px solid #e3d3a6;border-radius:8px;padding:4px 8px;background:#fff;color:#3b2c12"><input id="pe-col" type="color" value="${presHue(PRES.id, presColor())}" style="width:34px;height:30px;padding:0;border:1.5px solid #e3d3a6;border-radius:8px;background:#fff;cursor:pointer" title="내 색"></div>
-        <div style="display:flex;gap:6px;justify-content:space-between;align-items:center"><small style="opacity:.55" title="이 브라우저에 저장된 고정 ID">ID ${escapeHtml(PRES.id.slice(-6))}</small><span style="display:flex;gap:6px"><button type="button" onclick="document.getElementById('pres-edit').remove()" style="border:1px solid #b8893a;border-radius:8px;background:#fff;padding:3px 10px;cursor:pointer">취소</button><button type="button" onclick="presenceSave()" style="border:1px solid #b8893a;border-radius:8px;background:#f4e3b5;padding:3px 10px;cursor:pointer;font-weight:700">저장</button></span></div>`;
-      document.body.appendChild(p); document.getElementById('pe-name').focus();
+      return;
     }
     function presPcPick(id) { const e = document.getElementById('pres-edit'); if (e) e.remove(); landActivate(id); presencePing(); }
-    function presenceSave() {
-      const ne = document.getElementById('pe-name'), n = (ne.value || '').trim().slice(0, 20), c = document.getElementById('pe-col').value;
-      try { if (!ne.disabled) localStorage.setItem('adv_pres_name', n); localStorage.setItem('adv_pres_color', c); } catch (e) {}
-      document.getElementById('pres-edit').remove(); if (!ne.disabled) presLink(n, true); presencePing();
-    }
     function presDedupe(list) { const seen = new Map(), out = [], gone = window.__presGone || {}; (list || []).forEach(u => { if (gone[u.id] && Date.now() - gone[u.id] < 60000 && u.id !== PRES.id) return; const k = nameKey(u.name); if (!k) { out.push(u); return; } if (!seen.has(k)) { seen.set(k, out.length); out.push(Object.assign({}, u)); } else if (u.id === PRES.id) out[seen.get(k)] = Object.assign({}, u); }); return out; }
     const PRES_ROOT = '[data-mid],[data-nid],[data-qid],[data-pcid],[data-did],[data-sid],[data-lane],[id]';
     function presFieldKey(el) {
@@ -3280,15 +3205,6 @@
       try { window.__fbcWho && window.__fbcWho(ev); } catch (e) {}
     }
     // 새 기기에서 처음 열면 이름을 물어봐서 기존 설정과 연결
-    function nameAskOpen() {
-      if (document.getElementById('name-ask')) return; const pls = landPls().filter(p => p.id !== 'gm' || true).map(p => ({ id: p.id, n: String(p.key || p.name || '') })).filter(x => x.n);
-      const o = document.createElement('div'); o.id = 'name-ask'; o.style.cssText = 'position:fixed;inset:0;z-index:9700;background:rgba(10,8,5,.6);display:flex;align-items:center;justify-content:center;padding:16px;';
-      o.innerHTML = `<div style="width:min(340px,100%);background:#fffdf7;border:2px solid #b8893a;border-radius:16px;padding:16px;color:#3b2c12;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 34px rgba(0,0,0,.4);"><b style="font-size:1.05rem;">이름을 알려 주세요</b><div style="font-size:.82rem;opacity:.75;">전에 쓰던 이름과 같게 적으면 같은 사람으로 인식해서, 저장된 첫 화면 · 보기 방식이 이 기기에도 적용돼요.</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${pls.map(x => `<button type="button" class="na-chip" data-n="${escapeHtml(x.n)}" style="border:1px solid #b8893a;border-radius:999px;background:#fff;padding:3px 12px;cursor:pointer;color:inherit;">${escapeHtml(x.n)}</button>`).join('')}</div><input id="na-in" type="text" maxlength="20" placeholder="이름 직접 입력" style="border:1.5px solid #e3d3a6;border-radius:8px;padding:7px 10px;background:#fff;color:#3b2c12;"><div style="display:flex;gap:8px;justify-content:flex-end;"><button type="button" id="na-later" style="border:1px solid #b8893a;border-radius:8px;background:#fff;padding:5px 12px;cursor:pointer;color:inherit;">나중에</button><button type="button" id="na-ok" style="border:0;border-radius:8px;background:#ca8a04;color:#fff;padding:5px 16px;cursor:pointer;font-weight:700;">확인</button></div></div>`;
-      document.body.appendChild(o); const inp = o.querySelector('#na-in');
-      const done = (save) => { try { localStorage.setItem('adv_name_ask', '1'); } catch (e) {} const v = inp.value.trim().slice(0, 20); o.remove(); if (save && v) { try { localStorage.setItem('adv_pres_name', v); } catch (e) {} presLink(v, true); presencePing(); } };
-      o.querySelectorAll('.na-chip').forEach(b => b.onclick = () => { inp.value = b.dataset.n; o.querySelectorAll('.na-chip').forEach(x => x.style.background = x === b ? '#fde7a8' : '#fff'); });
-      o.querySelector('#na-ok').onclick = () => done(true); o.querySelector('#na-later').onclick = () => done(false); inp.onkeydown = e => { if (e.key === 'Enter') done(true); };
-    }
     // 처음 접속한 기기: 로그인 직후 같은 화면 스타일로 내 PC를 고르게 해요 (여러 개 가능, 나중에 설정에서 추가 가능)
     function pcAskOpen() {
       if (document.getElementById('auth-ov')) return; const gmDev = !!AUTH_S.gm; const pls = (gmDev ? [{ id: 'gm', name: '시금치 (GM)' }] : []).concat(plsList()); if (!pls.length) return;
@@ -3596,7 +3512,6 @@
     function lgCastState() { let s = {}; try { s = JSON.parse(localStorage.getItem('adv_lg_cast') || '{}'); } catch (e) {} s.pin = s.pin || {}; return s; }
     function lgCastStSave(s) { try { localStorage.setItem('adv_lg_cast', JSON.stringify(s)); } catch (e) {} }
     function lgCastToggle(k) { const s = lgCastState(); s[k] = !s[k]; lgCastStSave(s); lgKeepShow(); }
-    function lgCastPin(n) { const s = lgCastState(), k = nameKey(n); if (s.pin[k]) delete s.pin[k]; else s.pin[k] = 1; lgCastStSave(s); lgKeepShow(); }
     function lgCastExclude() { const s = new Set(), add = x => { const k = nameKey(x || ''); if (k) s.add(k); }; Object.keys(LG_TOK).forEach(add); (typeof plsList === 'function' ? plsList() : []).forEach(p => { add(p.name); add(p.key); add(p.pl); }); (state.boardTex.pcs || []).forEach(p => add(p.pl)); add('시금치'); add('GM'); return s; }
     const LG_ST2C = { out: 'dead', cap: 'missing', gray: 'gray', foe: 'foe' }, LG_C2ST = { dead: 'out', missing: 'cap', gray: 'gray', foe: 'foe' };
     function lgEnt(n) { const k = nameKey(n); return (state.boardTex.pcs || []).find(p => nameKey(p.name || '') === k) || (state.globalNpcs || []).find(x => nameKey(x.name || '') === k) || null; }
@@ -3738,17 +3653,6 @@
       }).catch(e => showToast('불러오지 못했어요'));
     }
     // ===== 회차 일지 (긴 글) — "## 제목" 줄은 장 제목, "- " 줄은 목록, 빈 줄로 문단을 나눠요 =====
-    function lgDiaryGet(id) { return ((state.boardTex || {}).lgDiary || {})[id] || ''; }
-    function lgMd(src) {
-      const E = escapeHtml, out = []; let para = [], list = [];
-      const fp = () => { if (para.length) out.push('<p>' + para.map(E).join('<br>') + '</p>'); para = []; }, fl = () => { if (list.length) out.push('<ul>' + list.map(l => '<li>' + E(l) + '</li>').join('') + '</ul>'); list = []; };
-      String(src || '').replace(/\r/g, '').split('\n').forEach(l => { const t = l.trim();
-        if (/^#{1,3}\s+/.test(t)) { fp(); fl(); out.push('<h4>' + E(t.replace(/^#{1,3}\s+/, '')) + '</h4>'); }
-        else if (/^[-*·]\s+/.test(t)) { fp(); list.push(t.replace(/^[-*·]\s+/, '')); }
-        else if (/^(-{3,}|\*{3,})$/.test(t)) { fp(); fl(); out.push('<div class="lgd-hr">◆</div>'); }
-        else if (!t) { fp(); fl(); } else { fl(); para.push(t); } });
-      fp(); fl(); return out.join('');
-    }
     // ===== 회차 일지: PC마다 포스트잇 한 장 (한 탭에 모두) — 각 PL은 자기 PC 것만, GM은 모두 쓸 수 있어요 =====
     const LGP_MAX = 4000, LGP_PAPER = ['m6', 'm8', 'm5', 'm9'];
     function lgpPaper(k) { const key = LGP_PAPER[k % LGP_PAPER.length], mp = NOTE_MEMO[key] || NOTE_MEMO[Object.keys(NOTE_MEMO)[0]], W = 250, H = Math.round(W / (mp.ar || 1)), pd = mp.pad || [.1, .1, .1, .1]; return `background-image:url(${mp.url});min-height:${Math.max(H, 170)}px;padding:${Math.round(Math.max(H, 170) * pd[0])}px ${Math.round(W * pd[1])}px ${Math.round(Math.max(H, 170) * pd[2])}px ${Math.round(W * pd[3])}px`; }
@@ -3871,17 +3775,6 @@
         out.push(['m', last, l, /\(GM\)|^시금치$/.test(last) ? 1 : 0]);
       }
       return { msgs: out, date, av: {} };
-    }
-    function lgPasteOpen() {
-      let el = document.getElementById('lg-paste');
-      if (!el) { el = document.createElement('div'); el.id = 'lg-paste'; el.className = 'lg-paste'; document.querySelector('#lg-modal .lg-box').appendChild(el); }
-      const next = lgNextNo();
-      el.innerHTML = `<div class="lg-pbox"><b>로그 붙여넣기</b><div class="lg-psub">채팅 창에서 복사한 글을 그대로 붙여넣어요. 롤20 복사본, FVTT 복사본(대괄호 시각 형식), "이름: 대사" 형식을 알아봐요. 캐릭터와 NPC 이미지는 이미 올려 둔 토큰과 도감에서 이름으로 찾아 붙여요.</div>
-      <textarea id="lg-ptx" placeholder="여기에 붙여넣기" oninput="lgPasteScan()"></textarea>
-      <div class="lg-prow"><input id="lg-plb" type="text" value="${next}회차" placeholder="회차 이름"><input id="lg-ptt" type="text" placeholder="한 줄 제목 (선택)"><input id="lg-pdt" type="text" placeholder="날짜 YYYY-MM-DD"></div>
-      <div id="lg-pscan" class="lg-psub"></div>
-      <div class="lg-prow"><button class="btn btn-secondary" onclick="lgPasteClose()">닫기</button><span style="flex:1"></span><button class="btn btn-primary" id="lg-pgo" onclick="lgPasteGo()">저장하고 열기</button></div></div>`;
-      el.style.display = 'flex'; setTimeout(() => document.getElementById('lg-ptx').focus(), 30);
     }
     function lgPasteClose() { const el = document.getElementById('lg-paste'); if (el) el.style.display = 'none'; }
     function lgPasteScan() {
@@ -4057,7 +3950,6 @@
     }
     window.__lgPmImg = '';
     document.addEventListener('mouseup', e => { const d = document.querySelector('#lg-main .lg-pmw'); if (d && (d.offsetWidth && d.offsetHeight) && (e.target.closest && e.target.closest('.lg-pmw'))) { const w = d.offsetWidth, hh = d.offsetHeight; if (!window.__pmSz || Math.abs(window.__pmSz[0] - w) > 2 || Math.abs(window.__pmSz[1] - hh) > 2) { if (d.style.width || d.style.height) window.__pmSz = [w, hh]; } } });
-    function lgPmImg() { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { const f = i.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const k = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); window.__lgPmImg = c.toDataURL('image/jpeg', .68); URL.revokeObjectURL(u); const n = document.getElementById('lg-pmn'); if (n) n.textContent = '이미지 첨부됨 ✓'; }; im.src = u; }; i.click(); }
     function lgPmAdd(id) {
       const me = lgMeId(), pc = (state.boardTex.pcs || []).find(p => p.id === me), nm0 = me === 'gm' ? '시금치 (GM)' : (pc ? pc.name : ''), au = memoAuthor(nm0), nm = au.n; if (!nm) return;
       const t = (document.getElementById('lg-pmt') || {}).value || '', img = window.__lgPmImg || ''; if (!t.trim() && !img) { showToast('내용이나 이미지를 넣어 주세요.'); return; }
@@ -4082,13 +3974,6 @@
         try { let ff; if (c.url) ff = new FontFace(fam, `url("${String(c.url).replace(/"/g, '%22')}")`); else { const buf = await fntGet(c.k); if (!buf) continue; ff = new FontFace(fam, buf); } await ff.load(); document.fonts.add(ff); added = true; } catch (e) { FNT.loaded[fam] = 0; }
       }
       if (added) { try { renderAll(); } catch (e) {} try { pcCfgPrev(); } catch (e) {} }
-    }
-    function fntAddFile() {
-      const i = document.createElement('input'); i.type = 'file'; i.accept = '.ttf,.otf,.woff,.woff2'; i.onchange = async () => {
-        const f = i.files[0]; if (!f) return; if (f.size > 25e6) { showToast('폰트 파일이 너무 커요. (25MB 이하)'); return; }
-        const k = Date.now().toString(36), nm = ((await jPrompt('이 글씨체 이름', f.name.replace(/\.[^.]+$/, ''))) || '').trim(); if (!nm) return;
-        try { await fntPut(k, await f.arrayBuffer()); (state.boardTex.customFonts = fntList()).push({ k, n: nm }); persistState(); await fntRegister(); fntUiRefresh(); showToast('글씨체를 추가했어요. (이 기기에서만 보여요)'); } catch (e) { showToast('폰트를 저장하지 못했어요.'); }
-      }; i.click();
     }
     async function fntAddUrl() {
       const u = ((await jPrompt('폰트 파일 주소 (https://….woff2 / .ttf / .otf)\n추가한 글씨체는 모든 PL이 볼 수 있어요.')) || '').trim(); if (!u) return; if (!/^https:\/\//.test(u)) { showToast('https 주소만 가능해요.'); return; }
@@ -4127,16 +4012,7 @@
         const d = document.createElement('div'); d.className = 'lg-cb'; d.innerHTML = `<div class="q">↳ ${idx.length}줄 · “${escapeHtml(q)}…”</div><div class="by"><span class="pcib">${c.pl ? plAvImg(plByName(c.n), 22) : (ap ? pcIconImg(ap) + deadX(ap) : '')}</span>${c.pl ? '<small style="opacity:.7">PL</small> ' : ''}${escapeHtml(c.n || '')}</div><div>${escapeHtml(c.t || '').replace(/\n/g, '<br>')}</div>${can ? `<button class="lg-rune" title="메모 삭제" aria-label="메모 삭제" onclick="lgCmtDel('${id}','${c.id}')"><img src="${IC_RUNE}" alt=""></button>` : ''}`;
         last.after(d);
       });
-      if (false && !main.querySelector('.lg-cbar')) main.insertAdjacentHTML('beforeend', `<div class="lg-cbar"><span id="lg-cn" style="font-size:.78rem;white-space:nowrap">0줄 선택</span><textarea id="lg-ct" rows="1" placeholder="선택한 대사에 메모…"></textarea><button class="btn btn-secondary" onclick="lgCmtAdd()">달기</button><button class="btn btn-secondary" onclick="lgSelToggle(false)">닫기</button></div>`);
-    }
-    function lgSelToggle(on) { const m = document.getElementById('lg-main'); if (!m) return; if (on === undefined) on = !m.classList.contains('lg-selmode'); m.classList.toggle('lg-selmode', !!on); document.querySelectorAll('.lg-selbtn').forEach(b => b.classList.toggle('on', !!on)); if (!on) { m.querySelectorAll('.lg-sel').forEach(e => e.classList.remove('lg-sel')); lgCmtCount(); } }
-    function lgCmtCount() { const n = document.querySelectorAll('#lg-main .lg-m.lg-sel').length, e = document.getElementById('lg-cn'); if (e) e.textContent = n + '줄 선택'; }
-    document.addEventListener('click', e => { const m = document.getElementById('lg-main'); if (!m || !m.classList.contains('lg-selmode')) return; const r = e.target.closest && e.target.closest('#lg-main .lg-m[data-i]'); if (!r) return; if (e.target.closest('a,button,textarea,input')) return; r.classList.toggle('lg-sel'); lgCmtCount(); }, false);
-    function lgCmtAdd() {
-      const U = lgCmtMe(); if (!U.nm) { showToast('PC를 먼저 골라 주세요.'); return; }
-      const rows = [...document.querySelectorAll('#lg-main .lg-m.lg-sel')], t = ((document.getElementById('lg-ct') || {}).value || '').trim(); if (!rows.length) { showToast('메모 달 대사를 눌러서 골라 주세요.'); return; } if (!t) { showToast('메모 내용을 써 주세요.'); return; }
-      const id = LG.cur, M = (state.boardTex.lgCmts = state.boardTex.lgCmts || {}); (M[id] = M[id] || []).push({ id: 'cm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), idx: rows.map(r => Number(r.dataset.i)), n: U.nm, by: U.me, t, ts: Date.now() });
-      persistState(); document.getElementById('lg-ct').value = ''; rows.forEach(r => r.classList.remove('lg-sel')); lgCmtApply(id); lgCmtCount();
+      
     }
     // 대사를 드래그해서 고른 뒤 우클릭 > 메모 추가
     function lgSelRows(e) {
@@ -4439,7 +4315,6 @@
     }
     function tokPick(id, f) { f = f || 'img'; const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { const f = i.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), w = im.width, h = im.height, m = Math.min(w, h); x.drawImage(im, (w - m) / 2, h > w ? 0 : (h - m) / 2, m, m, 0, 0, 96, 96); URL.revokeObjectURL(u); let d = c.toDataURL('image/webp', .82); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/png'); tokSet(id, f, d); tokRefresh(); }; im.src = u; }; i.click(); }
     function landOpenGet() { try { return JSON.parse(localStorage.getItem('adv_land_open') || '{}'); } catch (e) { return {}; } }
-    function landOpenSet(k, v) { const o = landOpenGet(); o[k] = v ? 1 : 0; try { localStorage.setItem('adv_land_open', JSON.stringify(o)); } catch (e) {} }
     function landSecOrder() { const sv = prefGet('landSec') || [], o = []; sv.concat(LAND_SECS.map(x => x[0])).forEach(k => { if (LAND_SECS.some(x => x[0] === k) && !o.includes(k)) o.push(k); }); return o; }
     function landTabSet(t) { if (landAllowed() && !landAllowed().includes(t)) return; landTab = t; landRender(); }
     function landArrowSet(pc, v) { if (landDeny(pc)) return;
@@ -5042,12 +4917,6 @@
       renderNpcCodex();
     }
 
-    function clearNpcSearchQuery() {
-      state.npcSearchQuery = '';
-      const input = document.getElementById('npc-codex-search-input');
-      if (input) input.value = '';
-      renderNpcCodex();
-    }
 
     function openFolderModal() {
       try { const g = document.getElementById('gb-box'); if (g) g.style.display = (AUTH_S.gm && !plView()) ? '' : 'none'; } catch (e) {}
@@ -5112,14 +4981,6 @@
       document.addEventListener('pointercancel', end);
     })();
 
-    function moveFolder(idx, direction) {
-      const targetIdx = idx + direction;
-      if (targetIdx < 0 || targetIdx >= state.folders.length) return;
-      const temp = state.folders[idx];
-      state.folders[idx] = state.folders[targetIdx];
-      state.folders[targetIdx] = temp;
-      renderFolderMgmtList();
-    }
 
     function toggleSection(questId, sectionKey) {
       const q = state.quests.find(item => item.id === questId);
@@ -5145,25 +5006,7 @@
       persistState();
     }
 
-    async function updateGlobalNpcImageUrl(npcId) {
-      const npc = state.globalNpcs.find(n => n.id === npcId);
-      if (!npc) return;
-      const url = (await jPrompt('인물 프로필 이미지 URL을 입력하세요:', npc.image || ''));
-      if (url === null) return;
-      npc.image = url.trim();
-      persistState();
-      renderNpcCodex();
-    }
 
-    function deleteGlobalNpc(npcId) {
-      delHint();
-      state.globalNpcs = state.globalNpcs.filter(n => n.id !== npcId);
-      state.quests.forEach(q => {
-        if (q.npcIds) q.npcIds = q.npcIds.filter(id => id !== npcId);
-      });
-      persistState();
-      renderAll();
-    }
 
     function npcLike(id) {
       if (typeof id === 'string' && id.startsWith('pc:')) { const pc = ((state.boardTex || {}).pcs || []).find(x => x.id === id.slice(3)); return pc ? { id, name: pc.name || 'PC', image: pc.img || '', isPc: true } : null; }
@@ -5559,15 +5402,6 @@
       if (field === 'title' || field === 'folder' || field === 'sessionNum') renderQuests();
     }
 
-    async function setBannerUrl(id) {
-      const q = state.quests.find(item => item.id === id);
-      if (!q) return;
-      const url = (await jPrompt('배너 이미지 URL을 입력하세요:', q.bannerImage || ''));
-      if (url === null) return;
-      q.bannerImage = url.trim();
-      persistState();
-      renderQuests();
-    }
 
     function addQuestReference(questId, targetQuestId) {
       if (!targetQuestId) return;
@@ -5873,7 +5707,7 @@
       document.addEventListener('keydown', e => {
         if (e.key !== 'Escape' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || busy) return;
         const t = e.target; if (t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName || '') || t.isContentEditable)) return;
-        if (anyOpen() || document.activeElement && /IFRAME/.test(document.activeElement.tagName || '') && 0) return;
+        if (anyOpen()) return;
         e.preventDefault(); navToggle();
       });
     })();
@@ -6189,9 +6023,6 @@
     }
     function armDel(btn, fn) {
       closeCtx(); fn(); delHint(); return;
-      if (btn.dataset.armed) { closeCtx(); fn(); return; }
-      btn.dataset.armed = '1'; btn.textContent = '한 번 더 누르면 떼져요';
-      setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = btn.dataset.label || '삭제'; } }, 3000);
     }
     function memoPaperKey(m) { return m.paper || ('y' + ((m.color || 0) % 4)); }
     function refreshMemoEl(id) {
@@ -6298,11 +6129,6 @@
       n.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); n.blur(); } else if (ev.key === 'Escape') { ev.preventDefault(); fin(false); n.blur(); } };
     }
     document.addEventListener('dblclick', e => { const card = e.target.closest && e.target.closest('.qnpc'); if (!card || !isBoardLike() || e.target.closest('.qn-resize')) return; e.preventDefault(); npcNameEdit(card.dataset.nid); });
-    function npcLabel(id, v) {
-      const c = (state.boardTex.npcs || []).find(n => n.id === id); if (!c) return; c.label = v;
-      const n = document.querySelector('.qnpc[data-nid="' + id + '"] .qnpc-n'); if (n) n.textContent = v;
-      clearTimeout(zoomSaveT); zoomSaveT = setTimeout(persistState, 600);
-    }
     const ST_ICON = { dead: 'data:image/webp;base64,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', out: 'img/img_da9d6a62.webp', gray: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#e5e5e5"/><stop offset="1" stop-color="#525252"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="url(#g)" stroke="#1c1917" stroke-width="3"/></svg>'), cap: 'img/img_f88b696d.webp', foe: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="6" fill="#f4f1ea" stroke="#b3262a" stroke-width="7"/></svg>') };
     const ST_OVER = { dead: 'big tall', out: 'big', cap: 'full' };
     const ST_NAME = { dead: '죽음 (검은 X)', out: '죽음 (빨간 X)', gray: '빠짐 (회색조)', cap: '행방불명 (물음표)', foe: '적대 (빨간 표시)' };
@@ -6488,7 +6314,6 @@
       if (ctxId === id) buildCtx();
     }
     function ctxLayerTop() { if (ctxId) setLayer(ctxId, layerMax()); }
-    function ctxLayerStep(d) { const r = document.getElementById('cx-rng'); if (!r || !ctxId) return; setLayer(ctxId, Number(r.value) + d); }
     function memoPickHtml(qid, noBlank) {
       const me0 = landMe(), pcs = (state.boardTex.pcs || []).filter(p => !p.off).slice().sort((x, y) => (y.id === me0) - (x.id === me0));
       const btns = pcs.map(p => `<button class="cx-b cx-pcimg" style="${p.id === me0 ? 'outline:2px solid #e6b24a;outline-offset:1px' : ''}" title="${escapeHtml(p.name || 'PC')}${p.id === me0 ? ' (내 PC)' : ''}" aria-label="${escapeHtml(p.name || 'PC')}" data-pc="${escapeHtml(p.id)}" onclick="ctxMemo(this.dataset.pc)">${pcIconImg(p)}${deadX(p)}</button>`).join('')
@@ -6609,7 +6434,6 @@
       } else { h = (state.viewMode === 'board' ? `<div class="cx-sec"><div class="cx-row cx-ico"><button class="cx-i" title="퀘스트 추가" aria-label="퀘스트 추가" onclick="ctxQuestAdd()"><img src="${IC_FEATHER}" alt=""></button></div></div>` : '') + memoPickHtml(null); }
       menu.innerHTML = h;
     }
-    function ctxJump(id) { const q = state.quests.find(x => x.id === id); if (q) { closeBoardPopup(true); jumpToQuest(id); } }
     function showCtx(kind, id, x, y, at) {
       closeCtx(); ctxKind = kind; ctxId = id; ctxAt = at || null; ctxArr = false;
       const menu = document.createElement('div'); menu.id = 'ctx-menu'; menu.className = 'ctx-menu';
@@ -6619,7 +6443,6 @@
       menu.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px';
       menu.style.top = Math.max(8, Math.min(y, innerHeight - hh - 8)) + 'px';
     }
-    function openMemoMenu(btn) { const r = btn.getBoundingClientRect(); showCtx('board', null, r.left, r.bottom + 4, null); }
     (function initCtx() {
       document.addEventListener('contextmenu', e => {
         if (!isBoardLike()) return;
@@ -7040,7 +6863,6 @@
     function scNorm(s) { return String(s || '').toLowerCase().replace(/[\s\-_'’.,:()+/]/g, ''); }
     function scMatch(o, q) { const a = scNorm(o.n), b = scNorm(koN(o)); return String(q).split(/\s+/).filter(Boolean).every(t => { const n = scNorm(t); return !n || a.includes(n) || b.includes(n); }); }
     function koD(id) { const u = koU(id), k = SHOP_KO[id]; return (u && u.d) || (k && k.d) || ''; }
-    function koHas(id) { const u = koU(id), k = SHOP_KO[id]; return !!((u && (u.n || u.d)) || (k && (k.n || k.d))); }
     function shopCatLoad(cb) {
       if (SHOP_CAT && SHOP_KOP) return cb && cb();
       if (!SHOP_CLOAD) SHOP_CLOAD = fetch('shop_data/items.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(a => { SHOP_CAT = Array.isArray(a) ? a : []; SHOP_CAT.forEach(o => { o.c = o.r && o.r !== 'common' ? 'magic' : (SHOP_FMAP[o.f] || ({ weapon: 'weapon', consumable: 'cons', tool: 'tool', loot: 'gem' }[o.t]) || 'gear'); SHOP_CMAP[o.id] = o; }); }).catch(() => { SHOP_CAT = []; SHOP_CERR = true; });
@@ -7090,7 +6912,6 @@
     /* 2026-11-29: 장부 줄 구분 id, 물건의 개요서 이름 (확장이 시트 수량을 맞출 때 써요) */
     function ledId() { return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
     function ledItem(x, qty) { x = x || {}; let r = null; try { r = shopSellRes(x); } catch (e) {} const c = x.ref && SHOP_CMAP[x.ref]; return { name: x.name || '', qty: Number(qty) || Number(x.qty) || 1, cn: (r && r.cn) || (c && c.n) || '', cb: (r && r.cb) || (c ? shopCb(c) : ''), ref: x.ref || '' }; }
-    function shopCp(it) { return shopRes(it).cp; }
     const SHOP_CN = { gp: 'img/img_9185b24a.png', sp: 'img/img_0ffaf88c.png', cp: 'img/img_7e7a28a0.png' };
     function shopPriceHtml(cp) { const g = Math.floor(cp / 100), s = Math.floor((cp % 100) / 10), c = cp % 10, o = [], k = (n, u) => `<span class="cn" title="${u}"><img src="${SHOP_CN[u]}" alt="${u}" draggable="false">${n}</span>`; if (g) o.push(k(g, 'gp')); if (s) o.push(k(s, 'sp')); if (c) o.push(k(c, 'cp')); return o.join('') || '무료'; }
     function shopPriceTxt(cp) { const g = Math.floor(cp / 100), s = Math.floor((cp % 100) / 10), c = cp % 10, o = []; if (g) o.push(g + ' gp'); if (s) o.push(s + ' sp'); if (c) o.push(c + ' cp'); return o.join(' ') || '무료'; }
@@ -7118,7 +6939,6 @@
     }
     function shopFundLog(sm, before, memo) { ['gp', 'sp', 'cp'].forEach(k => { const d = (Number(sm[k]) || 0) - (Number(before[k]) || 0); if (d) sm.log = [{ t: Date.now(), k, d, m: memo }].concat(sm.log || []).slice(0, 300); }); }
     // ---- 분류 아이콘 (GM 기본 + 내 기기 개별 설정) / 상점 그림 ----
-    function shopCicMine() { try { return JSON.parse(localStorage.getItem('adv_shop_cic') || '{}') || {}; } catch (e) { return {}; } }
     function shopCicGet(k, pc) { const bt = state.boardTex, P = (bt.shopCatIconsPc || {})[pc || ''] || {}; return P[k] || (bt.shopCatIcons || {})[k] || ''; }
     function shopCicTgt() { return state.shopIcTgt || 'all'; }
     function shopImgShrink(src, max, cb) { if (String(src).indexOf('data:') !== 0) { cb(src); return; } const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); let u = c.toDataURL('image/webp', 0.9); if (u.indexOf('image/webp') < 0) u = c.toDataURL('image/png'); cb(u); }; im.onerror = () => cb(src); im.src = src; }
@@ -7185,13 +7005,6 @@
       if (x.ref && SHOP_CMAP[x.ref]) return shopRes({ id: 'x', ref: x.ref });
       const nm = String(x.name || '').trim().toLowerCase(), b = SHOP_CAT && SHOP_CAT.find(o => o.n.toLowerCase() === nm);
       return b ? shopRes({ id: 'x', ref: b.id }) : null;
-    }
-    const BG_SL = [['head', '머리'], ['neck', '목걸이'], ['cloak', '망토'], ['body', '갑옷'], ['hands', '장갑'], ['feet', '신발'], ['ring1', '반지 1'], ['ring2', '반지 2'], ['main', '주무기'], ['off', '보조'], ['ranged', '원거리']];
-    function shopCharHtml(by, d) {
-      const p = by.pc, sh = p.sheet || {}, art = sh.artUrl || p.img || '', E = escapeHtml;
-      const cell = k => { const lab = BG_SL.find(s => s[0] === k)[1], i = d.items.findIndex(x => x.slot === k && x.equipped); if (i < 0) return `<div class="bg-es"><span>${lab}</span></div>`; const x = d.items[i]; return `<button class="bg-es has" title="${E(x.name || '')}" onclick="shopPick('m','${i}')">${x.img ? `<img src="${E(x.img)}" alt="" draggable="false" onerror="this.remove()">` : (shopCicGet(shopItemCat(x), p.id) ? `<img src="${E(shopCicGet(shopItemCat(x), p.id))}" alt="" draggable="false">` : `<span>${E([...(x.name || '?')][0])}</span>`)}</button>`; };
-      const col = ks => `<div class="bg-ec">${ks.map(cell).join('')}</div>`;
-      return `<div class="bg-char" title="${E(p.name || '')}"><div class="bg-cart">${art ? `<img src="${E(art)}" alt="" draggable="false" style="transform:translate(${Number(sh.artX) || 0}px,${Number(sh.artY) || 0}px) scale(${(Number(sh.artScale) || 100) / 100})">` : ''}</div><div class="bg-ecl">${col(['head', 'neck', 'cloak', 'body', 'hands'])}</div><div class="bg-ecr">${col(['feet', 'ring1', 'ring2'])}</div><div class="bg-ecb">${['main', 'off', 'ranged'].map(cell).join('')}</div></div>`;
     }
     // ===== PC끼리 거래 (상대 PC가 수락해야 처리 · GM은 모든 거래 내역을 봐요) =====
     function trList() { const b = state.boardTex; return (b.trades = Array.isArray(b.trades) ? b.trades : []); }
@@ -7312,8 +7125,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const ownArt = by.shared ? `<img src="${IC_BAG}" alt="" style="object-fit:contain">` : pcIconImg(by.pc), ownNm = by.shared ? '공용 가방' : (by.pc.name || 'PC');
       const own = `<div class="bg-own"><div class="bg-art" ${by.shared ? '' : pcIconSty(by.pc)} title="${escapeHtml(ownNm)}">${ownArt}</div><div class="bg-eq">${eq.length ? eq.map(r => `<button class="bg-mini" title="${escapeHtml(r.x.name || '')}" onclick="shopPick('m','${r.i}')">${r.x.img ? `<img src="${escapeHtml(r.x.img)}" alt="" draggable="false" onerror="this.remove()">` : `<span>${escapeHtml([...(r.x.name || '?')][0])}</span>`}</button>`).join('') : `<span class="bg-dim">${by.shared ? ownNm : '장비 중인 물건이 없어요'}</span>`}</div></div>`;
       const sArt = shopArtSrc(sh), shHead = `<div class="bg-own"><div class="bg-art" title="${escapeHtml(sh.name || '')}">${sArt ? `<img src="${escapeHtml(sArt)}" alt="" draggable="false">` : `<img src="${SHOP_COIN}" alt="" style="object-fit:contain">`}</div><div class="bg-eq"><b>${escapeHtml(sh.name || '')}</b>${sh.merchant && sh.merchant !== sh.name ? `<span class="bg-dim">상인: ${escapeHtml(sh.merchant)}</span>` : ''}${sh.desc ? `<span class="bg-dim">${escapeHtml(sh.desc)}</span>` : ''}</div></div>`;
-      const charOn = false;
-      h += `<div class="bg-cols${charOn ? ' wc' : ''}">${charOn ? shopCharHtml(by, d) : ''}<div class="bg-bdrop" ondragover="shopBOver(event,this)" ondragleave="this.classList.remove('sd-over')" ondrop="shopBDrop(event,this)">${charOn ? '' : own}<div class="bg-h">${by.shared ? '공용 가방' : '내 가방'}</div><div class="bg-grid">` + (bagRows.length ? bagRows.map(r => shopSlot({ ...r.o, cp: (shopSellRes(r.x) || { cp: 0 }).cp }, Number(r.x.qty) || 1, 'm', false, r.i)).join('') : '<span class="bg-dim">비어 있어요</span>') + '</div></div>';
+      h += `<div class="bg-cols"><div class="bg-bdrop" ondragover="shopBOver(event,this)" ondragleave="this.classList.remove('sd-over')" ondrop="shopBDrop(event,this)">${charOn ? '' : own}<div class="bg-h">${by.shared ? '공용 가방' : '내 가방'}</div><div class="bg-grid">` + (bagRows.length ? bagRows.map(r => shopSlot({ ...r.o, cp: (shopSellRes(r.x) || { cp: 0 }).cp }, Number(r.x.qty) || 1, 'm', false, r.i)).join('') : '<span class="bg-dim">비어 있어요</span>') + '</div></div>';
       h += `<div class="bg-sdrop" ondragover="shopDragOver(event,this)" ondragleave="this.classList.remove('sd-over')" ondrop="shopDrop(event,this)">${shHead}<div class="bg-h">상품<button type="button" class="bg-chip" id="shop-vt" style="margin-left:8px;font-weight:400" onclick="shopListToggle()" title="아이콘과 한 줄 목록을 번갈아 보기">${shopListOn() ? '아이콘으로 보기' : '목록으로 보기'}</button>${gm ? '<span style="font-weight:400;font-size:11px;opacity:.7;margin-left:8px">우클릭: 수량·숨기기·빼기 · Shift+클릭/드래그: 여러 개</span> <b id="shop-ms-n" style="font-size:11px;color:#8a5a00"></b>' : ''}</div><div class="bg-grid">` + (shopRows.length ? shopRows.map(r => { const inf = r.it.stock == null || r.it.stock === ''; return shopSlot(r.o, inf ? 1 : Number(r.it.stock) || 0, 's', !inf && !(Number(r.it.stock) > 0), r.it.id); }).join('') : `<span class="bg-dim">${gm ? '"+ 카탈로그에서 추가"로 물건을 진열하세요.' : '진열된 물건이 없어요.'}</span>`) + '</div></div></div>';
       // detail
       const S = state.shopSel; let dt = '<div class="bg-dim">칸을 누르면 설명과 가격이 나와요.</div>';
@@ -8091,7 +7903,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
     }, true);
     function pccNmSave() { const a = document.getElementById('pcc-ali'); if (a && !pccNpc) { const arr = []; a.value.split(/[,，\n]/).forEach(x => { x = x.trim().slice(0, 20); if (x && !arr.includes(x)) arr.push(x); }); pcCfgSet('aliases', arr.slice(0, 12)); } window.__nmEdit = false; pcCfgRender(); try { if (state.viewMode === 'journal') renderAll(); } catch (e) {} }
-    function jOp(v) { v = Math.max(0, Math.min(100, Number(v) || 0)); try { localStorage.setItem('adv_jop', String(v)); } catch (e) {} document.documentElement.style.setProperty('--jop', v / 100); }
     
     function pccNmEdit() { window.__nmEdit = true; pcCfgRender(); setTimeout(() => { const i = document.getElementById('pcc-nmi'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 30); }
     function jHeaderHtml() {
@@ -8147,12 +7958,9 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     const CLUE_BGS = [['g1', '아라베스크 남색'], ['g2', '아라베스크 크림'], ['g3', '아라베스크 청록'], ['p1', '문양 1'], ['p2', '문양 2'], ['p3', '문양 3'], ['m0', '문양 4'], ['m1', '문양 5'], ['m2', '문양 6'], ['m3', '문양 7'], ['m4', '문양 8']].concat(PAT_IMGS.map(x => ['i_' + x.k, x.n]));
     function hidList(t) { const h = (state.boardTex.hide = state.boardTex.hide || {}); return (h[t] = h[t] || []); }
     function isHid(t, k) { return hidList(t).indexOf(k) >= 0; }
-    function armIcon(el, fn) { fn(); delHint(); return; if (el.dataset.armed) { fn(); return; } el.dataset.armed = '1'; el.classList.add('armed'); showToast('삭제하려면 한 번 더 눌러주세요.'); setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.classList.remove('armed'); } }, 3000); }
+    function armIcon(el, fn) { fn(); delHint(); return; }
     function armX(el, fn) {
       fn(); delHint(); return;
-      if (el.dataset.armed) { fn(); return; }
-      el.dataset.armed = '1'; el.classList.add('armed'); showToast('지우려면 한 번 더 눌러주세요. (나중에 복원할 수 있어요)');
-      setTimeout(() => { if (el.isConnected) { delete el.dataset.armed; el.classList.remove('armed'); } }, 3000);
     }
     function hideItem(t, k) { if (!isHid(t, k)) hidList(t).push(k); persistState(); hiddenRefresh(); }
     function restoreHidden(t) { hidList(t).length = 0; persistState(); hiddenRefresh(); }
@@ -8161,12 +7969,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (document.getElementById('patmgr')) patMgrRender();
       fbMgrRender();
       try { if (state.viewMode === 'board') renderBoard(); } catch (e) {}
-    }
-    function bgOptions() { return clueBgList().filter(x => !isHid('bg', x[0])); }
-    function patMgrOpen() {
-      let ov = document.getElementById('patmgr');
-      if (!ov) { ov = document.createElement('div'); ov.id = 'patmgr'; ov.onclick = e => { if (e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
-      patMgrRender();
     }
     function patMgrRender() {
       const ov = document.getElementById('patmgr'); if (!ov) return;
@@ -8330,10 +8132,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     function mbImagePick(pt, kind) {
       closeCtx(); kind = kind || 'img';
       imgAskThen((data, r) => openItemModal(null, { mode: 'new', dest: 'clue', pt, data, ratio: r || 1, kind }), kind);
-    }
-    function mbNpcSelect(pt) {
-      const all = (state.globalNpcs || []), pcs = (state.boardTex || {}).pcs || [];
-      return `<select onchange="mbAddNpc(this.value, ${pt ? JSON.stringify(pt).replace(/"/g, '&quot;') : 'null'})" aria-label="NPC 붙이기"><option value="">NPC · PC 붙이기…</option>${all.map(n => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.name || 'NPC')}</option>`).join('')}${pcs.map(p => `<option value="pc:${escapeHtml(p.id)}">PC · ${escapeHtml(p.name || 'PC')}</option>`).join('')}</select>`;
     }
     async function mbRename(id) { const c = mbById('clue', id); if (!c) return; closeCtx(); const v = (await jPrompt('이 카드에 표시할 이름 (원래 이름은 바뀌지 않아요)', c.label != null ? c.label : '')); if (v === null) return; c.label = v.trim(); persistState(); renderMini('clue'); }
     function mbText(id, v) { const c = mbById('clue', id); if (c) { c.text = v; mbPersist(); } }
@@ -8694,7 +8492,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       tcgRender(true);
     }
     function tcgClose() { const ov = document.getElementById('tcg-ov'); if (ov) ov.remove(); tcgSpec = null; tcgMulti = []; tcgMSel = -1; tcgMN = 0; window.__tcgFan = 0; window.__drawn = null; }
-    function tcgReplay() { tcgRender(false); requestAnimationFrame(() => tcgRender(true)); }
     function tcgPanelToggle() { tcgPanel = !tcgPanel; tcgRender(false); }
     function tcgSet(k, v, keepFocus) {
       if (!tcgSpec) return; const d = tcgSpec.deco; if (v === '' || v == null) delete d[k]; else d[k] = v; if (tcgSpec.save) tcgSpec.save();
@@ -8801,7 +8598,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     function tcgBkReset() { const d = tcgSpec && tcgSpec.deco; if (!d) return; ['bkBd', 'bkBg', 'bkTc', 'bkHc', 'bkFont', 'bkBw'].forEach(k => { delete d[k]; }); tcgSave(); tcgRender(false); }
     function tcgBkAll(sp) { const d = sp.deco || {}, base = sp.bkItems ? sp.bkItems() : [], cu = (d.bkCustom || []).map(c => ['c_' + c.id, c.t || '텍스트 박스']), all = base.concat(cu), ks = tcgBkOrder(all.map(x => x[0]), d); return ks.map(k => all.find(x => x[0] === k)); }
     function tcgBkRefresh() { const el = document.querySelector('#tcg-ov .tbk'); if (el && tcgSpec && tcgSpec.backFn) el.outerHTML = tcgSpec.backFn(); }
-    function tcgBkMove(k, dir) { const sp = tcgSpec, d = sp && sp.deco; if (!d) return; const ks = tcgBkAll(sp).map(x => x[0]), i = ks.indexOf(k), j = i + dir; if (i < 0 || j < 0 || j >= ks.length) return; ks.splice(j, 0, ks.splice(i, 1)[0]); d.bkOrd = ks; tcgSave(); tcgRender(false); }
     function tcgBkAdd() { const d = tcgSpec && tcgSpec.deco; if (!d) return; (d.bkCustom = d.bkCustom || []).push({ id: Date.now().toString(36), t: '새 텍스트', x: '' }); tcgSave(); tcgRender(false); }
     function tcgBkDel(id) { const d = tcgSpec && tcgSpec.deco; if (!d) return; d.bkCustom = (d.bkCustom || []).filter(c => c.id !== id); d.bkOrd = (d.bkOrd || []).filter(k => k !== 'c_' + id); tcgSave(); tcgRender(false); }
     function tcgBkCu(id, f, v) { const d = tcgSpec && tcgSpec.deco; if (!d) return; const c = (d.bkCustom || []).find(x => x.id === id); if (!c) return; c[f] = v; tcgSave(); tcgBkRefresh(); }
@@ -8938,19 +8734,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       delHint();
       const e = itemEd; closeItemModal(); if (!e) return;
       if (e.mode === 'board') npcDel(e.id); else if (e.mode === 'clue') mbDel('clue', e.id); else mbDel('store', e.id);
-    }
-    function itemAddPick() {
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-      inp.onchange = () => {
-        const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
-        rd.onload = () => { const im = new Image(); im.onload = () => {
-          const k = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          const st = mbData('store'), i = st.items.length;
-          st.items.push({ id: 's_' + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), src: '', img: c.toDataURL('image/webp', 0.85), label: '', detail: '', qid: '', x: 30 + (i % 8) * 190, y: 30 + Math.floor(i / 8) * 240, w: 150, h: 190, z: ++mbTopZ, rot: 0 });
-          persistState(); renderMini('store');
-        }; im.src = String(rd.result); }; rd.readAsDataURL(f);
-      };
-      inp.click();
     }
     (function initMb() {
       let d = null, swallow = false;
@@ -9339,10 +9122,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         const jb = document.getElementById('tab-journal'); if (jb) jb.classList.toggle('active', state.viewMode === 'journal' && state.jView !== 'shop');
         let p = document.getElementById('bt-sw');
         if (!p) { p = document.createElement('div'); p.id = 'bt-sw'; p.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:60;display:none;gap:2px;padding:3px;border-radius:999px;background:rgba(40,28,14,.82);box-shadow:0 2px 8px rgba(0,0,0,.35);font:600 12px sans-serif'; document.body.appendChild(p); }
-        const on = false;
-        p.style.display = on ? 'flex' : 'none'; if (!on) return;
-        const b = (m, t) => '<button type="button" onclick="btGo(\'' + m + '\')" style="border:0;cursor:pointer;border-radius:999px;padding:4px 12px;color:' + (state.viewMode === m ? '#2b1d0c' : '#eadbb8') + ';background:' + (state.viewMode === m ? '#e9d49a' : 'transparent') + '">' + t + '</button>';
-        const h = b('board', '보드') + b('timeline', '타임라인'); if (p.dataset.k !== h) { p.dataset.k = h; p.innerHTML = h; }
+        p.style.display = 'none';
       } catch (e) {}
     }
     // ---- 상단 메뉴 꾸미기: 숨기기 · 가로 길이 · 배경 · 테두리 ----
@@ -9482,9 +9262,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const wrap = document.createElement('div'); wrap.style.cssText = `position:relative;flex:none;width:${w}px;height:${h}px;transform:rotate(${noteRot(q)}deg);`; wrap.appendChild(el);
       box.innerHTML = ''; box.appendChild(wrap);
     }
-    function noteRerender() { const q = noteQ(); if (q) { fitAfter(); } renderBoard(); }
     function fitAfter() {}
-    function noteText(field, v) { const q = noteQ(); if (!q) return; q[field] = v; renderBoard(); }
     function noteTex(k) {
       const q = noteQ(); if (!q) return; const b = noteBoard(q); b.tex = k; q.paper = k;
       const t = texOf(k);
@@ -9492,7 +9270,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       refreshNoteModal(); renderBoard();
     }
     function noteFc(v, save) { const q = noteQ(); if (!q) return; if (v) q.fc = v; else delete q.fc; if (!v) { const e = document.getElementById('nm-fc'); if (e) e.value = '#2f2210'; } notePreview(); renderBoard(); try { if (qvId === q.id) renderQuestView(); } catch (e) {} if (save) persistState(); }
-    function noteBorder(k) { const q = noteQ(); if (!q) return; noteBoard(q).border = k || ''; refreshNoteModal(); renderBoard(); }
     function noteShape(k) { const q = noteQ(); if (!q) return; noteBoard(q).shape = k || ''; if (k) q.tshape = k; else delete q.tshape; refreshNoteModal(); renderBoard(); }
     function noteSize(w, h) { const q = noteQ(); if (!q) return; const b = noteBoard(q); b.w = w; b.h = h; refreshNoteModal(); renderBoard(); }
     function noteNum(field, v) { const q = noteQ(); if (!q) return; noteBoard(q)[field] = Number(v); refreshNoteModal(); renderBoard(); }
@@ -9565,18 +9342,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         } else {
           b.x = Math.max(0, drag.ox + dx);
           b.y = Math.max(0, drag.oy + dy);
-          if (false) {   // 보드판 카드 붙이기: 사용 안 함 (자유롭게 겹침)
-            const T = 14 / (drag.z || 1), mw = drag.note.offsetWidth, mh = drag.note.offsetHeight; let bx = null, by = null, bdx = T, bdy = T;
-            document.querySelectorAll('.qnpc').forEach(o => {
-              if (o === drag.note || o.offsetParent === null) return;
-              const ox = parseFloat(o.style.left), oy = parseFloat(o.style.top), ow = o.offsetWidth, oh = o.offsetHeight; if (isNaN(ox) || isNaN(oy)) return;
-              const near = 60 / (drag.z || 1), ovY = b.y < oy + oh + near && b.y + mh > oy - near, ovX = b.x < ox + ow + near && b.x + mw > ox - near;
-              const Ta = 5 / (drag.z || 1);   // 정렬(높이 맞춤)은 약하게 → 살짝 엇갈리게 둘 수 있음
-              if (ovY) { [ox + ow, ox - mw].forEach(cx => { const d = Math.abs(b.x - cx); if (d < bdx) { bdx = d; bx = cx; } }); [ox, ox + ow - mw].forEach(cx => { const d = Math.abs(b.x - cx); if (d < Ta && d < bdx) { bdx = d; bx = cx; } }); }
-              if (ovX) { [oy + oh, oy - mh].forEach(cy => { const d = Math.abs(b.y - cy); if (d < bdy) { bdy = d; by = cy; } }); [oy, oy + oh - mh].forEach(cy => { const d = Math.abs(b.y - cy); if (d < Ta && d < bdy) { bdy = d; by = cy; } }); }
-            });
-            if (bx !== null) b.x = Math.max(0, Math.round(bx)); if (by !== null) b.y = Math.max(0, Math.round(by));
-          }
+          
           drag.note.style.left = b.x + 'px'; drag.note.style.top = b.y + 'px';
         }
         sizeBoardCanvas();
@@ -9605,12 +9371,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       });
     })();
 
-    function folderColor(name) {
-      const i = state.folders.findIndex(f => f.name === name);
-      if (i < 0) return '#94a3b8';
-      return state.folders[i].color || FOLDER_COLORS[i % FOLDER_COLORS.length];
-    }
-    function updateFolderColor(idx, v) { if (state.folders[idx]) { state.folders[idx].color = v; persistState(); } }
 
     function renderFolders() {
       const wrap = document.getElementById('folder-pills');
@@ -9650,69 +9410,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     const STAT_KEYS = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']];
     const PC_TYPES = [['custom', '내 틀 이미지']];
 
-    // ---- 타로/트럼프 카드 장식 테두리 (코드로 생성하는 덩굴·소용돌이 문양) ----
-    const PC_ORN = (() => {
-      const f = n => Math.round(n * 10) / 10;
-      const spiral = (cx, cy, r0, r1, turns, a0, dir) => { const n = Math.round(turns * 14), pts = []; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + dir * t * turns * 2 * Math.PI, r = r0 + (r1 - r0) * t; pts.push(f(cx + r * Math.cos(a)) + ' ' + f(cy + r * Math.sin(a))); } return 'M' + pts.join(' L'); };
-      const vineV = (x, y0, y1, amp, per) => { const pts = []; for (let y = y0; y <= y1; y += 1.5) pts.push(f(x + amp * Math.sin((y - y0) / per * 2 * Math.PI)) + ' ' + f(y)); return 'M' + pts.join(' L'); };
-      const vineH = (y, x0, x1, amp, per) => { const pts = []; for (let x = x0; x <= x1; x += 1.5) pts.push(f(x) + ' ' + f(y + amp * Math.sin((x - x0) / per * 2 * Math.PI))); return 'M' + pts.join(' L'); };
-      const leaf = (x, y, a, s) => `<path d="M0 0 C${s} ${-s * .7} ${s * 1.6} ${-s * .3} ${s * 2} 0 C${s * 1.6} ${s * .3} ${s} ${s * .7} 0 0Z" transform="translate(${f(x)} ${f(y)}) rotate(${a})"/>`;
-      const star = (x, y, r) => { let d = ''; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + f(x + rr * Math.sin(a)) + ' ' + f(y - rr * Math.cos(a)); } return `<path d="${d}Z"/>`; };
-      const medallion = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke-width="1.8"/><circle cx="${x}" cy="${y}" r="${f(r * .62)}" fill="none" stroke-width="1"/>` + star(x, y, r * .55);
-      const defsG = (id, base, seed) => `<defs><filter id="${id}" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="${seed}" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="${base}" numOctaves="3" seed="${seed + 5}" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 2.05" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></defs>`;
-      // ---- 타로 ----
-      let L = '', F = '';
-      L += '<rect x="5" y="5" width="190" height="330" rx="24" stroke-width="6"/><rect x="12" y="12" width="176" height="316" rx="17" stroke-width="1.6"/><rect x="16" y="16" width="168" height="308" rx="14" stroke-width=".9"/>';
-      L += '<rect x="30" y="38" width="140" height="220" rx="2" stroke-width="4"/><rect x="26" y="34" width="148" height="228" rx="4" stroke-width="1.2"/>';
-      L += '<path d="M26 262 H174 M26 267 H174 M26 306 H174 M26 311 H174" stroke-width="1.8"/>';
-      // 옆 덩굴
-      [21, 179].forEach(x => { L += `<path d="${vineV(x, 48, 252, 3.4, 24)}" stroke-width="1.4"/>`; for (let y = 54, k = 0; y < 250; y += 12, k++) { const s = k % 2 ? 1 : -1; F += leaf(x + s * 3.2, y + 6, s > 0 ? 20 : 160, 3.2); F += `<circle cx="${f(x - s * 3.4)}" cy="${y}" r="1"/>`; } });
-      // 모서리 소용돌이
-      [[24, 26, 0], [176, 26, Math.PI / 2], [24, 316, -Math.PI / 2], [176, 316, Math.PI]].forEach(([cx, cy, a], i) => { L += `<path d="${spiral(cx, cy, 1.5, 8.5, 2.4, a, i % 2 ? -1 : 1)}" stroke-width="1.3"/><path d="${spiral(cx + (cx < 100 ? 7 : -7), cy + (cy < 100 ? 7 : -7), 1, 4.5, 1.6, a + 2, i % 2 ? 1 : -1)}" stroke-width="1"/>`; });
-      // 위쪽 장식
-      L += `<path d="${vineH(26, 40, 160, 2.4, 20)}" stroke-width="1.3"/>` + medallion(100, 24, 9) + `<path d="${spiral(78, 25, 1, 6, 1.8, 0, 1)}" stroke-width="1.2"/><path d="${spiral(122, 25, 1, 6, 1.8, Math.PI, -1)}" stroke-width="1.2"/>`;
-      F += star(56, 20, 4) + star(144, 20, 4) + star(40, 32, 2.4) + star(160, 32, 2.4);
-      for (let x = 46; x < 160; x += 8) if (Math.abs(x - 100) > 16) F += `<circle cx="${x}" cy="${f(26 + 2.4 * Math.sin((x - 40) / 20 * 2 * Math.PI))}" r=".9"/>`;
-      // 이름판 장식
-      L += `<path d="${spiral(34, 288, 1, 7, 1.8, 0, 1)}" stroke-width="1.2"/><path d="${spiral(166, 288, 1, 7, 1.8, Math.PI, -1)}" stroke-width="1.2"/>`;
-      for (let x = 30; x <= 170; x += 7) F += `<circle cx="${x}" cy="264.5" r=".8"/><circle cx="${x}" cy="308.5" r=".8"/>`;
-      // 아래쪽 장식
-      L += `<path d="${vineH(322, 28, 172, 2.8, 24)}" stroke-width="1.4"/>` + medallion(100, 322, 7) + `<path d="${spiral(76, 322, 1, 5, 1.6, 0, 1)}" stroke-width="1.1"/><path d="${spiral(124, 322, 1, 5, 1.6, Math.PI, -1)}" stroke-width="1.1"/>`;
-      for (let x = 34; x < 170; x += 12) if (Math.abs(x - 100) > 20) F += leaf(x, 322 + (x % 24 ? 2 : -2), x % 24 ? 60 : -60, 2.6);
-      const T = `<svg class="pt-fr" viewBox="0 0 200 340" preserveAspectRatio="none" aria-hidden="true">${defsG('pcgr', 1.1, 3)}<g filter="url(#pcgr)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${L}</g><g filter="url(#pcgr)" fill="currentColor">${F}</g></svg>`;
-      // ---- 트럼프 ----
-      let M = '', G = '';
-      M += '<rect x="3" y="3" width="194" height="274" rx="16" stroke-width="3"/><rect x="8" y="8" width="184" height="264" rx="12" stroke-width="1.3"/><rect x="11" y="11" width="178" height="258" rx="10" stroke-width=".8"/>';
-      M += '<path d="M30 252 V84 A70 70 0 0 1 170 84 V252 Z" stroke-width="4.5"/><path d="M25 256 V84 A75 75 0 0 1 175 84 V256 Z" stroke-width="1.2"/>';
-      for (let a = 182; a <= 358; a += 7) { if (Math.abs(a - 270) < 45) continue; const r = 80, x = 100 + r * Math.cos(a * Math.PI / 180), y = 84 + r * Math.sin(a * Math.PI / 180); G += `<circle cx="${f(x)}" cy="${f(y)}" r="1.1"/>`; }
-      [20, 180].forEach(x => { M += `<path d="${vineV(x, 90, 250, 2.8, 22)}" stroke-width="1.2"/>`; for (let y = 96, k = 0; y < 248; y += 11, k++) { const s = k % 2 ? 1 : -1; G += leaf(x + s * 2.6, y + 5, s > 0 ? 20 : 160, 2.6); } });
-      [[16, 266, -Math.PI / 2], [184, 266, Math.PI]].forEach(([cx, cy, a], i) => { M += `<path d="${spiral(cx, cy, 1, 6, 2, a, i % 2 ? -1 : 1)}" stroke-width="1.1"/>`; });
-      M += `<path d="${vineH(263, 34, 166, 1.6, 14)}" stroke-width="1"/>`;
-      const J = `<svg class="pt-fr" viewBox="0 0 200 280" preserveAspectRatio="none" aria-hidden="true">${defsG('pcgj', .9, 7)}<g filter="url(#pcgj)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${M}</g><g filter="url(#pcgj)" fill="currentColor">${G}</g></svg>`;
-      return { T, J };
-    })();
-    const PC_ORN_T = PC_ORN.T, PC_ORN_J = PC_ORN.J;
-
-    // ---- 아라베스크 카드 / 금박 액자 (가운데 비워 두고 캐릭터를 넣는 틀) ----
-    const PC_ARAB = (() => {
-      const cart = 'M100 12 C118 12 128 20 134 34 C136 40 140 44 148 46 C158 48 168 52 170 64 L170 222 C168 234 158 238 148 240 C140 242 136 246 134 252 C128 266 118 274 100 274 C82 274 72 266 66 252 C64 246 60 242 52 240 C42 238 32 234 30 222 L30 64 C32 52 42 48 52 46 C60 44 64 40 66 34 C72 20 82 12 100 12Z';
-      const rim = (s, w, op) => `<path d="${cart}" transform="translate(100 143) scale(${s}) translate(-100 -143)" fill="none" stroke="currentColor" stroke-width="${w}" stroke-opacity="${op}" vector-effect="non-scaling-stroke"/>`;
-      const A = `<svg class="pt-fr" viewBox="0 0 200 286" preserveAspectRatio="none" aria-hidden="true" style="color:var(--pcb,#c2a35e)"><defs><pattern id="pcLatA" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="translate(4 -1)"><g fill="none" stroke="currentColor" stroke-width=".7" stroke-linejoin="round" transform="scale(.5)">${arabLatticeG()}</g></pattern><clipPath id="pcClipA" clipPathUnits="objectBoundingBox"><path transform="scale(.0071428 .0038168) translate(-30 -12)" d="${cart}"/></clipPath></defs>
-        <path d="M0 0H200V286H0Z ${cart}" fill-rule="evenodd" fill="url(#pcLatA)"/><rect x="2.5" y="2.5" width="195" height="281" rx="13" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7" y="7" width="186" height="272" rx="9" fill="none" stroke="currentColor" stroke-width=".8"/>
-        <path d="${cart}" transform="translate(100 143) scale(1.07) translate(-100 -143)" fill="none" stroke="currentColor" stroke-width="5" stroke-opacity=".35"/>${rim(1.07, 1.2, .9)}${rim(1.035, 1, .6)}${rim(1, 2.4, 1)}</svg>`;
-      const open = 'M44 34 H156 A10 10 0 0 0 166 44 V242 A10 10 0 0 0 156 252 H44 A10 10 0 0 0 34 242 V44 A10 10 0 0 0 44 34Z';
-      let bits = '';
-      [[6, 6], [166, 6], [6, 252], [166, 252]].forEach(([x, y]) => { bits += `<rect x="${x}" y="${y}" width="28" height="28" fill="var(--pcbg,#f4ecd8)" stroke="currentColor" stroke-width="1.6"/><rect x="${x + 4}" y="${y + 4}" width="20" height="20" fill="none" stroke="currentColor" stroke-width=".8"/><path d="${arabStarD(x + 14, y + 14, 8.5)}" fill="none" stroke="currentColor" stroke-width=".9"/><circle cx="${x + 14}" cy="${y + 14}" r="1.6" fill="currentColor"/>`; });
-      const Fr = `<svg class="pt-fr" viewBox="0 0 200 286" preserveAspectRatio="none" aria-hidden="true" style="color:var(--pcb,#b08a4a)"><defs><pattern id="pcLatF" width="16" height="16" patternUnits="userSpaceOnUse"><g fill="none" stroke="currentColor" stroke-width=".55" stroke-linejoin="round"><path d="${arabStarD(8, 8, 7)}"/><path d="${arabStarD(0, 0, 4)} ${arabStarD(16, 0, 4)} ${arabStarD(0, 16, 4)} ${arabStarD(16, 16, 4)}"/></g></pattern><clipPath id="pcClipF" clipPathUnits="objectBoundingBox"><path transform="scale(.0075758 .0045872) translate(-34 -34)" d="${open}"/></clipPath></defs>
-        <path d="M0 0H200V286H0Z ${open}" fill-rule="evenodd" fill="var(--pcbg,#f4ecd8)"/>
-        <path d="M12 12 H188 V274 H12Z ${open}" fill-rule="evenodd" fill="url(#pcLatF)"/>
-        <rect x="3" y="3" width="194" height="280" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7" y="7" width="186" height="272" fill="none" stroke="currentColor" stroke-width=".9"/><rect x="12" y="12" width="176" height="262" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="29" y="29" width="142" height="228" fill="none" stroke="currentColor" stroke-width=".9"/>
-        <path d="${open}" fill="none" stroke="currentColor" stroke-width="2.6"/>${bits}
-        <path d="M40 20 H160 M40 266 H160 M20 40 V246 M180 40 V246" stroke="currentColor" stroke-width=".9" fill="none" stroke-dasharray="1.2 3.2" stroke-linecap="round"/></svg>`;
-      return { A, F: Fr };
-    })();
-    const PC_SVG_HEART = '<svg viewBox="0 0 80 90"><path d="M40 84 C12 62 4 42 4 27 C4 13 15 5 26 5 C33 5 38 9 40 14 C42 9 47 5 54 5 C65 5 76 13 76 27 C76 42 68 62 40 84Z" fill="rgba(0,0,0,.5)" style="stroke:var(--pcb,#e7f3b4)" stroke-width="4"/></svg>';
-    const PC_SVG_SHIELD = '<svg viewBox="0 0 80 96"><path d="M40 3 L74 14 V46 C74 68 58 84 40 93 C22 84 6 68 6 46 V14 Z" fill="rgba(0,0,0,.5)" style="stroke:var(--pcb,#e7f3b4)" stroke-width="4"/></svg>';
     function pcInfoLines(p) {
       const sh = p.sheet || {};
       return [sh.charClass, sh.charTag].filter(x => x && !/^종족 · 클래스|^Lv\. 1 · 배경/.test(x));
@@ -9731,17 +9428,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const z = Number(p.imgZ) || 100, y = p.imgY == null ? 50 : Number(p.imgY), xx = p.imgX == null ? 50 : Number(p.imgX);
       const artImg = src ? `<img src="${escapeHtml(src)}" alt="" style="transform:scale(${z / 100});transform-origin:${xx}% ${y}%;object-position:${xx}% ${y}%;" />` : ICONS.npc;
       if (p.tok) return `<div class="codex-card pc-card pcl-token${p.tkN == 1 ? ' tkn-clr' : p.tkN == 2 ? ' tkn-off' : ''}"${click}${cs}><div class="tk-im">${(p.img || p.art) ? `<img src="${escapeHtml(p.img || p.art)}" alt="" draggable="false" />` : ICONS.npc}</div><div class="tk-nm">${nm}</div>${inf2 ? `<div class="tk-in">${inf2}</div>` : ''}</div>`;
-      if (ty === 'classic') {
-        return `<div class="codex-card pc-card pcl-classic"${click}${cs}>
-          <div class="pc-img" style="width:${Number(p.imgS) || 100}%;margin:0 auto;aspect-ratio:1 / ${Number(p.imgR) || 1.2};">${p.img || p.art ? `<img src="${escapeHtml(p.img || p.art)}" alt="" />` : ICONS.npc}</div>
-          <div class="pc-name">${nm}</div>${info.map(x => `<div class="pc-sub">${escapeHtml(x)}</div>`).join('')}${exT ? `<div class="pc-ex">${exT}</div>` : ''}</div>`;
-      }
-      if (ty === 'arch') {
-        return `<div class="codex-card pc-card pcl-arch"${click}${cs}><div class="pa-name">${nm}</div><div class="pa-win"><div class="pa-im" style="padding:0 ${Math.round((100 - (Number(p.imgS) || 100)) / 2)}%;">${src ? `<img src="${escapeHtml(src)}" alt="" />` : ICONS.npc}</div>${inf2 ? `<div class="pa-info">${inf2}</div>` : ''}</div></div>`;
-      }
-      if (ty === 'poster') {
-        return `<div class="codex-card pc-card pcl-poster"${click}${cs}><div class="pp-art">${artImg}</div><div class="pp-fr"></div>${inf2 ? `<div class="pp-in">${inf2}</div>` : ''}<div class="pp-nm">${nm}</div></div>`;
-      }
       if (ty === 'custom') {
         const fl = !!(p.frame && (frDefOf(p.frame) || {}).flat); p = frFixP(p);
         const R = Number(p.frameR) || 0.7, wx = p.wx == null ? 15 : Number(p.wx), wy = p.wy == null ? 12 : Number(p.wy), ww = p.ww == null ? 70 : Number(p.ww), wh = p.wh == null ? 76 : Number(p.wh), wr = Number(p.wr) || 0;
@@ -9759,24 +9445,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         }
         return `<div class="codex-card pc-card pcl-custom"${click}${cs} style="aspect-ratio:${R};${escapeHtml(cv)}">${p.frame ? `<img class="pcf-img" src="${escapeHtml(p.frame)}" alt="" draggable="false" />` : '<div class="pcf-ph">틀이나 배경을<br>골라 주세요</div>'}<div class="pt-win" style="left:${wx}%;top:${wy}%;width:${ww}%;height:${wh}%;border-radius:${wr}%/${wr}%;">${artImg}${free ? '' : `<div class="pa-nm"><b>${nm}</b>${infoC}</div>`}</div>${freeH}</div>`;
       }
-      if (ty === 'arab' || ty === 'frame') {
-        const infoA = inf2 ? `<small>${inf2}</small>` : '';
-        return `<div class="codex-card pc-card pcl-${ty}"${click}${cs}><div class="pt-win">${artImg}<div class="pa-nm"><b>${nm}</b>${infoA}</div></div>${ty === 'arab' ? PC_ARAB.A : PC_ARAB.F}</div>`;
-      }
-      if (ty === 'tarot' || ty === 'trump') {
-        const info2 = inf2 ? `<div class="pt-in">${inf2}</div>` : '';
-        if (ty === 'tarot') return `<div class="codex-card pc-card pcl-tarot${inf2 ? ' pt-hi' : ''}"${click}${cs}><div class="pt-win">${artImg}</div>${PC_ORN_T}<div class="pt-nm">${nm}</div>${info2}</div>`;
-        const ini = escapeHtml((String(p.name || 'PC').trim().charAt(0) || 'J').toUpperCase()), hs = String(p.id || p.name || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0), su = ['♠', '♥', '♦', '♣'][hs % 4], red = su === '♥' || su === '♦' ? ' red' : '';
-        return `<div class="codex-card pc-card pcl-trump"${click}${cs}><div class="pt-win">${artImg}</div>${PC_ORN_J}<div class="pt-nm">${nm}</div>${info2}</div>`;
-      }
-      if (ty === 'stat') {
-        const st = (sh.stats || []).slice(0, 6), v = sh.vit || {}, nmv = String(p.name || 'PC'), first = escapeHtml(nmv.slice(0, 1)), rest = escapeHtml(nmv.slice(1));
-        const ab = st.map(a => { const m = Math.floor((a.score - 10) / 2); return `<div class="ps-d"><i></i><b>${a.score}</b><em>${m >= 0 ? '+' : ''}${m}</em><small>${escapeHtml(a.id)}</small></div>`; }).join('');
-        return `<div class="codex-card pc-card pcl-stat"${click}${cs}><div class="pp-art">${artImg}</div><div class="pp-fr"></div>
-          <div class="ps-nm"><b>${first}</b><span>${rest}</span></div>${inf2 ? `<div class="ps-in">${inf2}</div>` : ''}
-          <div class="ps-ab">${ab}</div><div class="ps-v"><div>${PC_SVG_HEART}<b>${escapeHtml(v.hp || '—')}</b><small>HP</small></div><div>${PC_SVG_SHIELD}<b>${escapeHtml(v.ac || '—')}</b><small>AC</small></div></div></div>`;
-      }
-      return `<div class="codex-card pc-card pcl-mini"${click}${cs}><div class="pm-nm">${nm}</div>${inf2 ? `<div class="pm-in">${inf2}</div>` : ''}<div class="pm-im">${src ? `<img src="${escapeHtml(src)}" alt="" style="transform:scale(${(Number(p.imgS) || 100) / 100});transform-origin:bottom center;" />` : ICONS.npc}</div></div>`;
     }
     const IC_BRUSH = 'data:image/webp;base64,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';
     const IC_UPSPLASH = 'img/img_01e78ffa.webp';
@@ -10116,45 +9784,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         return { x: r((x0 - 1) / W * 100), y: r((y0 - 1) / H * 100), w: r((x1 - x0 + 3) / W * 100), h: r((y1 - y0 + 3) / H * 100) };
       } catch (e) { return null; }
     }
-    function pcCfgPickBgi() {
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
-        rd.onload = () => { const im = new Image(); im.onload = () => {
-          const k = Math.min(1, 640 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          const i = pcIdx(pccId); if (i < 0) return; pcSet(i, 'fBgi', c.toDataURL('image/webp', 0.85)); pcCfgRender(); }; im.src = String(rd.result); };
-        rd.readAsDataURL(f); };
-      inp.click();
-    }
-    function pcCfgPickFrame() {
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
-        rd.onload = () => { const im = new Image(); im.onload = () => {
-          const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          const i = pcIdx(pccId); if (i < 0) return;
-          pcSet(i, 'frame', c.toDataURL('image/webp', 0.9)); pcSet(i, 'frameR', Number((im.width / im.height).toFixed(4)));
-          const hb = pcFrameHole(c); pcSet(i, 'fHole', hb ? 1 : 0); pcSet(i, 'fBg', '');
-          if (hb) { pcSet(i, 'wx', hb.x); pcSet(i, 'wy', hb.y); pcSet(i, 'ww', hb.w); pcSet(i, 'wh', hb.h); pcSet(i, 'wr', 0); }
-          pcCfgRender(); }; im.src = String(rd.result); };
-        rd.readAsDataURL(f); };
-      inp.click();
-    }
-    function pcCfgPickArt() {
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
-        rd.onload = () => { const im = new Image(); im.onload = () => {
-          const k = Math.min(1, 640 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          const S = 128, c2 = document.createElement('canvas'); c2.width = c2.height = S; const m = Math.min(im.width, im.height), c2x = c2.getContext('2d'); c2x.fillStyle = '#fff'; c2x.fillRect(0, 0, S, S); c2x.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S);
-          const i = pcIdx(pccId); if (i < 0) return;
-          pcSet(i, 'art', c.toDataURL('image/webp', 0.88)); pcSet(i, 'img', c2.toDataURL('image/jpeg', 0.85)); pcCfgRender(); }; im.src = String(rd.result); };
-        rd.readAsDataURL(f); };
-      inp.click();
-    }
-    function pcCardCfg(i) { const p = (state.boardTex.pcs || [])[i]; if (p) pcCfgOpen(p.id); }
     function codexNewPc() { addPc(); const a = state.boardTex.pcs; try { renderNpcCodex(); } catch (e) {} pcCfgOpen(a[a.length - 1].id); }
-    function codexAddPc() { addPc(); const a = state.boardTex.pcs; openSheet(a[a.length - 1].id); }
     function pcSheetDefault(p, idx) {
       const themes = ['botanical', 'grimoire', 'paladin', 'pastel', 'kraft', 'arcane'], arts = ['druid', 'sorceress', 'paladin', 'ranger'];
       const t = Date.now();
@@ -10238,7 +9868,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       try { fr.contentWindow.postMessage({ __host: 1, type: 'flush' }, '*'); } catch (e) {}
       const ov = document.getElementById('sheet-ov'); if (ov) ov.classList.remove('open'); document.body.style.overflow = ''; sheetOpenId = null; document.body.classList.remove('sheet-on');
     }
-    function sheetTools() { const fr = document.getElementById('sheet-frame'); try { fr.contentWindow.postMessage({ __host: 1, type: 'tools' }, '*'); } catch (e) {} }
     function closeSheet() {
       document.body.classList.remove('sheet-on');
       const ov = document.getElementById('sheet-ov'); if (ov) ov.classList.remove('open');
@@ -10661,9 +10290,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     }
     function npcArm(btn, fn) {
       fn(); delHint(); return;
-      if (btn.dataset.armed) { fn(); return; }
-      btn.dataset.armed = '1'; btn.classList.add('armed'); showToast('한 번 더 누르면 실행돼요.');
-      setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.classList.remove('armed'); } }, 3000);
     }
     function npcPickImg(id) {
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
@@ -10762,7 +10388,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     function fanPassPc(p) { const c = fanCfgGet(); return !c.st.length || c.st.includes(p.off ? 'gray' : fanStKey(p.st)); }
     function fanAllTags() { const s = new Set(); (state.globalNpcs || []).forEach(n => (n.tags || []).forEach(t => s.add(t))); return Array.from(s).sort(); }
     function fanBarHtml(withVis) { const c = fanCfgGet(), n = c.st.length + c.tg.length; if (!n) return ''; return `<div class="fan-mid"><button type="button" class="fmb${n ? ' on' : ''}" onclick="fanFpOpen(event)" title="필터" aria-label="필터"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M3 4.500h18l-7 8.500v6.500l-4-2V13z"/></svg>${n ? ' (' + n + ')' : ''}</button></div>`; }
-    function fanVis(d) { const c = fanCfgGet(); c.vis = Math.max(3, Math.min(11, c.vis + d)); fanCfgSave(c); const b = document.querySelector('.fan-mid .fvs b'); if (b) b.textContent = c.vis; fanLayout(); fanApply(true); }
     setInterval(() => { try { if (document.getElementById('fan-fp') && document.querySelector('.modal-backdrop.open')) document.getElementById('fan-fp').remove(); } catch (e) {} }, 300);
     function fanFpOpen(e) {
       e.stopPropagation(); const old = document.getElementById('fan-fp'); if (old) { old.remove(); return; }
@@ -10774,9 +10399,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     function fanFpTog(kind, k) { const c = fanCfgGet(), a = c[kind], i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else a.push(k); fanCfgSave(c); renderNpcCodex(); fanFpDraw(); }
     function fanFpClear() { const c = fanCfgGet(); c.st = []; c.tg = []; fanCfgSave(c); renderNpcCodex(); fanFpDraw(); }
     function npcTagsClean(a) { const o = []; a.forEach(t => { t = String(t || '').trim(); if (t && !o.includes(t)) o.push(t); }); return o; }
-    function npcTagAdd(id, str) { const n = state.globalNpcs.find(x => x.id === id); if (!n) return; const add = String(str || '').split(/[,，]/); n.tags = npcTagsClean((n.tags || []).concat(add)); persistState(); renderNpcCodex(); setTimeout(() => { const i = document.querySelector('#fan-cap .fan-tgi'); if (i) i.focus(); }, 30); }
     function npcTagDel(id, t) { const n = state.globalNpcs.find(x => x.id === id); if (!n) return; n.tags = (n.tags || []).filter(x => x !== t); persistState(); renderNpcCodex(); }
-    function npcTagsSet(id, str) { const n = state.globalNpcs.find(x => x.id === id); if (!n) return; n.tags = npcTagsClean(String(str || '').split(/[,，]/)); persistState(); }
     function npcSelCls(id) { return window.__npcSel && window.__npcSel.has(id) ? ' npc-sel' : ''; }
     function npcBulkBar() {
       if (!(AUTH_S.gm && !plView())) return ''; const S = window.__npcSel, fb = `<button type="button" class="fb" onclick="fanFpOpen(event)">필터</button>`;
@@ -10828,7 +10451,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { sw = null; }, true));
       document.addEventListener('click', e => { if (Date.now() - quiet < 350 && e.target.closest && e.target.closest('.fan-stage')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     })();
-    function fanWheel(e) { const now = Date.now(); if (Math.abs(e.deltaY) + Math.abs(e.deltaX) < 8) return; e.preventDefault(); if (now - fanWT < 120) return; fanWT = now; fanGo((e.deltaY || e.deltaX) > 0 ? 1 : -1); }
     document.addEventListener('keydown', e => { if (document.getElementById('tcg-ov') && window.__tcgFan && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) { e.preventDefault(); tcgFlip(); return; }
       if (!document.querySelector('.fan-stage') || document.getElementById('tcg-ov')) return; if (/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) return;
       const k = e.key; if (k === 'ArrowLeft') fanGo(-1); else if (k === 'ArrowRight') fanGo(1); else if (k === 'Home') fanSet(0); else if (k === 'End') fanSet(999); else if (k === 'ArrowUp') fanClick(fanAct, fanIdx[fanAct]); else if (k === 'ArrowDown') fanRow(fanAct === 'pc' ? 'npc' : 'pc'); else if (k === 'Enter') fanClick(fanAct, fanIdx[fanAct]); else return; e.preventDefault(); });
@@ -11076,16 +10698,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (!state.quests.find(x => x.id === id)) return;
       showCtx('qtile', id, e.clientX, e.clientY);
     }
-    function qtileMenuOld(e, id) {
-      e.preventDefault(); e.stopPropagation(); qtMenuClose(); paperDimsKick();
-      const q = state.quests.find(x => x.id === id); if (!q) return;
-      const cur = qPaperOf(q).key, sw = Math.max(0.6, Math.min(1.9, Number(q.tw) || Number(q.tscale) || 1)), sh_ = Math.max(0.6, Math.min(1.9, Number(q.th) || Number(q.tscale) || 1));
-      const thumbs = paperCat().map(p => `<button type="button" class="qt-th${p.key === cur ? ' on' : ''}${p.key === q.paper ? ' set' : ''}" style="background-image:url(${p.url})" title="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)}" onclick="qtSet('${id}','paper','${p.key}');qtileMenuRefresh('${id}')"></button>`).join('');
-      const m = document.createElement('div'); m.id = 'qt-menu'; m.dataset.qid = id;
-      m.innerHTML = `<div class="qt-h">카드 꾸미기</div><label class="qt-r">가로<input type="range" min="0.6" max="1.9" step="0.05" value="${sw}" oninput="qtSet('${id}','tw',Number(this.value));this.nextElementSibling.textContent=Math.round(this.value*100)+'%'"><span>${Math.round(sw * 100)}%</span></label><label class="qt-r">세로<input type="range" min="0.6" max="1.9" step="0.05" value="${sh_}" oninput="qtSet('${id}','th',Number(this.value));this.nextElementSibling.textContent=Math.round(this.value*100)+'%'"><span>${Math.round(sh_ * 100)}%</span></label><div class="qt-sub">종이</div><div class="qt-grid">${thumbs}</div>${paperAddBar('q', id)}<div class="qt-sub">종이 모양 (테두리)</div><div class="qt-row${qPaperOf(q).full ? ' off' : ''}" id="qt-shapes"><button type="button" class="qt-sh${!q.tshape ? ' on' : ''}" data-k="tshape" data-v="" onclick="qtSet('${id}','tshape','');qtileMenuRefresh('${id}')"><i style="background:#c4a26b"></i></button>${Object.keys(NOTE_SHAPE).map(k => `<button type="button" class="qt-sh${q.tshape === k ? ' on' : ''}" data-k="tshape" data-v="${k}" title="${escapeHtml(NOTE_SHAPE[k].name)}" onclick="qtSet('${id}','tshape','${k}');qtileMenuRefresh('${id}')"><i style="-webkit-mask-image:url(${NOTE_SHAPE[k].mask});mask-image:url(${NOTE_SHAPE[k].mask})"></i></button>`).join('')}</div><div class="qt-ft"><button type="button" onclick="qtSet('${id}','paper','');qtSet('${id}','tscale','');qtSet('${id}','tw','');qtSet('${id}','th','');qtSet('${id}','tshape','');qtMenuClose()">기본으로</button><button type="button" onclick="qtMenuClose()">닫기</button></div>`;
-      document.body.appendChild(m);
-      const r = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(e.clientX, innerWidth - r.width - 8)) + 'px'; m.style.top = Math.max(8, Math.min(e.clientY, innerHeight - r.height - 8)) + 'px';
-    }
     function qtileMenuRefresh(id) { const m = document.getElementById('qt-menu'); if (!m) return; const q = state.quests.find(x => x.id === id); if (!q) return; const cur = qPaperOf(q).key; m.querySelectorAll('.qt-th').forEach(b => { const on = b.getAttribute('onclick').includes("'paper','" + cur + "'"); b.classList.toggle('on', on); b.classList.toggle('set', on); }); m.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', String(q[b.dataset.k] || '') === b.dataset.v)); const sh = m.querySelector('#qt-shapes'); if (sh) sh.classList.toggle('off', !!qPaperOf(q).full); }
     function qPaperOf(q) {
       const key = q && q.paper, got = key && paperByKey(key); if (got) return got;
@@ -11239,7 +10851,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       box.innerHTML = `<div class="qv-in"><div class="qv-body">${q.bannerImage ? `<img class="qv-banner" src="${escapeHtml(q.bannerImage)}" alt="" onerror="this.style.display='none'">` : ''}<div class="qv-head"><div class="qv-title">${escapeHtml(q.title || '제목 없음')}</div><button class="qv-quill" title="수정" aria-label="수정" onclick="questViewEdit()"><img src="${IC_FEATHER}" alt=""></button></div>${meta ? `<div class="qv-meta">${escapeHtml(meta)}</div>` : ''}${npcs ? `<div class="qv-npc">${npcs}</div>` : ''}${q.description ? `<div class="qv-txt">${escapeHtml(q.description)}</div>` : ''}${q.outcome ? `<div class="qv-txt">${escapeHtml(q.outcome)}</div>` : ''}<div class="qv-foot"><button class="qv-done" onclick="qvToggle('${q.id}')" title="${done ? '진행 중으로 복귀' : '완료 처리'}" aria-label="${done ? '진행 중으로 복귀' : '퀘스트 완료 처리'}">${done ? ICONS.scrollClosed : ICONS.scrollOpen}<span>${done ? '완료됨' : '진행 중'}</span></button></div>${tags ? `<div class="qv-tagbar${qvTagsHide ? ' hide' : ''}"><button type="button" class="qv-tgl" onclick="qvTagsToggle()" title="태그 ${qvTagsHide ? '보이기' : '가리기'}" aria-label="태그 보이기/가리기">#</button><div class="qv-tags">${tags}</div></div>` : ''}</div></div>`;
       m.classList.add('open'); qvMoreInit(); try { gmQvMemos(q); } catch (e) {}
     }
-    function qvFc(id, v, save) { const q = state.quests.find(x => x.id === id); if (!q) return; if (v) q.fc = v; else delete q.fc; const box = document.getElementById('qv-box'); if (box) { box.classList.toggle('qv-fc', !!v); if (v) box.style.setProperty('--qv-fc', v); else box.style.removeProperty('--qv-fc'); const b = box.querySelector('.qv-fcb'); if (b) b.style.background = v || '#2f2210'; } if (save) { persistState(); if (!v) showToast('글씨 색을 원래대로 돌렸어요.'); } }
     function qvScroll(d) { const sc = document.querySelector('#qv-box .qv-in'); if (sc) sc.scrollBy({ top: d * Math.max(80, sc.clientHeight * 0.7), behavior: 'smooth' }); }
     function qvMoreInit() {
       const box = document.getElementById('qv-box'), sc = box && box.querySelector('.qv-in'); if (!sc) return;
@@ -11264,7 +10875,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     const COIN_IMG = { gp: 'img/img_9185b24a.png', sp: 'img/img_0ffaf88c.png', cp: 'img/img_7e7a28a0.png' };
     const IC_MAP = 'data:image/webp;base64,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';
     const IC_BAG = 'img/img_98572c14.png';
-    function sharedCoin(k, v) { const bt = state.boardTex; bt.sharedMoney = bt.sharedMoney || { gp: 0, sp: 0, cp: 0 }; bt.sharedMoney[k] = Math.max(0, Math.floor(Number(v) || 0)); clearTimeout(sheetSaveT); sheetSaveT = setTimeout(persistState, 400); }
     const IC_FEATHER = 'img/img_14f77084.png';
     const IC_NEEDLE = 'data:image/png;base64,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';
     const IC_HUMAN = 'data:image/png;base64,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';
@@ -11571,12 +11181,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       q.pinImage = url.trim(); persistState(); renderQuests();
     }
 
-    function qToggleCollapse(id) {
-      const q = state.quests.find(item => item.id === id);
-      if (!q) return;
-      q.collapsed = !q.collapsed;
-      renderQuests();
-    }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -11667,17 +11271,6 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       renderTimeline();
     }
 
-    async function addTimelineNote_old() {
-      const text = (await jPrompt('말풍선에 적을 내용을 입력하세요:', ''));
-      if (text === null || !text.trim()) return;
-      const id = 'n_' + Date.now();
-      const sc = document.getElementById('tl-scroll');
-      const x = sc ? sc.scrollLeft + 80 : 80;
-      const y = sc ? sc.scrollTop + 80 : 80;
-      state.timeline.nodes[id] = { x, y, kind: 'note', text: text.trim() };
-      persistState();
-      renderTimeline();
-    }
 
 function addTimelineNote(at) { tlNoteOpen(null, at); }
     function editTimelineNote(id) { tlNoteOpen(id); }
@@ -11761,15 +11354,6 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
         menu.style.left = Math.max(8, Math.min(e.clientX, innerWidth - w - 8)) + 'px'; menu.style.top = Math.max(8, Math.min(e.clientY, innerHeight - hh - 8)) + 'px';
       });
     })();
-    async function editTimelineNote_old(id) {
-      const n = state.timeline.nodes[id];
-      if (!n) return;
-      const text = (await jPrompt('말풍선 내용을 수정하세요:', n.text || ''));
-      if (text === null) return;
-      n.text = text.trim();
-      persistState();
-      renderTimeline();
-    }
 
     function tlRemoveNode(id) {
       const tl = state.timeline;
@@ -11931,19 +11515,6 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     function tlFillReset(id) { const n = state.timeline.nodes[id]; if (!n) return; delete n.fill; persistState(); renderTimeline(); }
     function tlSetPat(id, k) { const n = state.timeline.nodes[id]; if (!n) return; n.pat = k; persistState(); renderTimeline(); document.querySelectorAll('#tl-decor .tl-swb').forEach((b, i) => b.classList.toggle('on', i === k)); }
     function tlDecorToggle() { const d = document.getElementById('tl-decor'), m = document.getElementById('ctx-menu'); if (!d || !m) return; d.hidden = !d.hidden; const bb = m.querySelector('button[title="꾸미기"]'); if (bb) { bb.classList.toggle('on', !d.hidden); bb.setAttribute('aria-pressed', String(!d.hidden)); } const r = m.getBoundingClientRect(); if (r.bottom > innerHeight - 8) m.style.top = Math.max(8, innerHeight - r.height - 8) + 'px'; }
-    function tlCyclePat(id) { const n = state.timeline.nodes[id]; if (!n) return; n.pat = (tlPatOf(id, n) + 1) % TL_PAT_N; persistState(); renderTimeline(); }
-    function tlDeco(n) {
-      if (!n || (!n.paper && !n.shape)) return { cls: '', style: '', bg: '' };
-      const cat = paperCat().map(paperNorm), pp = (n.paper && cat.find(p => p.key === n.paper)) || cat.find(p => p.key === 'f7') || cat[0];
-      const shp = (!pp.full && n.shape && NOTE_SHAPE[n.shape]) ? NOTE_SHAPE[n.shape] : null;
-      if (shp) {
-        const d = shp.pad, ar = shp.ar || 1;
-        return { cls: ' tl-deco', style: `background:none;border:0;box-shadow:none;isolation:isolate;overflow:visible;padding:calc(${(d[0] / ar * 100).toFixed(1)}% + 6px) calc(${(d[1] * 100).toFixed(1)}% + 6px) calc(${(d[2] / ar * 100).toFixed(1)}% + 6px) calc(${(d[3] * 100).toFixed(1)}% + 6px);`, bg: `<div class="qt-bg" style="z-index:-1;-webkit-mask-image:url(${shp.mask});mask-image:url(${shp.mask});-webkit-mask-size:100% 100%;mask-size:100% 100%;background-image:url(${shp.rim}),url(${pp.url});background-size:100% 100%,cover;background-position:center;"></div>` };
-      }
-      let pad = '';
-      if (pp.full && pp.pad && pp.ar) { const d = pp.pad; pad = `padding:${(d[0] / pp.ar * 100).toFixed(1)}% ${(d[1] * 100).toFixed(1)}% ${(d[2] / pp.ar * 100).toFixed(1)}% ${(d[3] * 100).toFixed(1)}%;`; }
-      return { cls: ' tl-deco', style: `background:url(${pp.url}) center/${pp.full ? '100% 100%' : 'cover'} no-repeat;border:0;box-shadow:none;${pad}`, bg: '' };
-    }
     function tlDecoSet(id, k, v) { const n = state.timeline.nodes[id]; if (!n) return; if (v) n[k] = v; else delete n[k]; persistState(); const m = document.getElementById('qt-menu'), x = m ? m.style.left : '', y = m ? m.style.top : ''; renderTimeline(); tlDecoMenu(null, id, x, y); }
     function tlDecoMenu(e, id, lx, ly) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -11998,10 +11569,6 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
       const sc = document.getElementById('tl-scroll'), n = tl.zones.length;
       tl.zones.push({ id: 'z_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36), x: Math.round((sc ? sc.scrollLeft / tlZoom : 0) + 40), y: Math.round((sc ? sc.scrollTop / tlZoom : 0) + 40), w: 520, h: 640, label: (n + 1) + '일차', color: TL_ZC[n % TL_ZC.length] });
       persistState(); renderTimeline();
-    }
-    function tlZoneColor(id) {
-      const z = (state.timeline.zones || []).find(x => x.id === id); if (!z) return;
-      z.color = TL_ZC[(TL_ZC.indexOf(z.color) + 1) % TL_ZC.length]; persistState(); renderTimeline();
     }
     const TL_PAL = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#ef4444', '#64748b', '#f97316', '#84cc16', '#14b8a6', '#a855f7', '#e11d48', '#78716c', '#facc15', '#0f172a'];
     function tlZoneRefresh(id) {
@@ -12184,41 +11751,6 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
       });
       const sc = document.getElementById('tl-scroll');
       if (sc) { sc.scrollLeft = sx; sc.scrollTop = sy; }
-    }
-
-    // 퀘스트 상세 수정 모달
-    let tlEditQuestId = null;
-    function openTlQuestModal(id) {
-      const q = state.quests.find(x => x.id === id);
-      if (!q) return;
-      tlEditQuestId = id;
-      document.getElementById('tlq-title').value = q.title || '';
-      document.getElementById('tlq-folder').innerHTML = state.folders.map(f =>
-        `<option value="${escapeHtml(f.name)}" ${q.folder === f.name ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('');
-      document.getElementById('tlq-session').value = q.sessionNum !== undefined && q.sessionNum !== null ? q.sessionNum : 1;
-      document.getElementById('tlq-status').value = q.status === 'completed' ? 'completed' : 'active';
-      document.getElementById('tlq-banner').value = q.bannerImage || '';
-      document.getElementById('tlq-gamedate').value = q.gameDate || '';
-      document.getElementById('tlq-desc').value = q.description || '';
-      document.getElementById('tlq-outcome').value = q.outcome || '';
-      document.getElementById('tl-quest-modal').classList.add('open');
-    }
-    function tlUpdateQuest(field, value) {
-      const q = state.quests.find(x => x.id === tlEditQuestId);
-      if (!q) return;
-      q[field] = field === 'sessionNum' ? (value === '' ? 1 : Number(value)) : value;
-      persistState();
-    }
-    function closeTlQuestModal() {
-      document.getElementById('tl-quest-modal').classList.remove('open');
-      tlEditQuestId = null;
-      renderTimeline();
-    }
-    function tlGoToQuest() {
-      const id = tlEditQuestId;
-      document.getElementById('tl-quest-modal').classList.remove('open');
-      tlEditQuestId = null;
-      if (id) jumpToQuest(id);
     }
 
     // 연결선 모달
@@ -12439,7 +11971,6 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if (document.getElementById('tl-link-modal').classList.contains('open')) closeTlLinkModal();
-      else if (document.getElementById('tl-quest-modal').classList.contains('open')) closeTlQuestModal();
       else if (document.getElementById('note-modal').classList.contains('open')) closeNoteModal();
       else if (document.getElementById('tl-node-modal').classList.contains('open')) closeTlNodeEdit();
       else if (document.getElementById('item-modal').classList.contains('open')) closeItemModal();
@@ -12456,7 +11987,6 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     document.querySelectorAll('.modal-backdrop').forEach(m => m.addEventListener('mousedown', e => {
       if (e.target !== m) return;
       if (m.id === 'tl-link-modal') closeTlLinkModal();
-      else if (m.id === 'tl-quest-modal') closeTlQuestModal();
       else if (m.id === 'folder-modal') closeFolderModal();
       else if (m.id === 'note-modal') closeNoteModal();
       else if (m.id === 'quest-detail-modal') closeQuestDetail();
@@ -12676,7 +12206,6 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     w.document.getElementById('f').onsubmit = function (ev) { ev.preventDefault(); send(w.document.getElementById('t')); w.document.getElementById('t').focus(); };
     render();
   }
-  async function gmSecret(ask) { var s = ls('adv_fb_gmsec'); if (!s && ask) { s = (await jPrompt('GM 비밀 문자열을 넣어 주세요 (Firebase 규칙에 적어 둔 값).\n규칙을 아직 안 바꿨다면 비워 두고 확인을 누르세요.')); if (s) ls('adv_fb_gmsec', s.trim()); } return (s || '').trim(); }
   // 2차 수정: 지우기 권한은 이제 GM 출입증으로 확인해요 (비밀 문자열 입력 필요 없음)
   function withUnlock(fn) { return Promise.resolve().then(fn); }
   function dlTxt(rows, name) { try { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/plain' })); a.download = name; a.click(); } catch (e) {} }
