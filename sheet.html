@@ -4415,7 +4415,7 @@ function dpLedEdit(i, el) {
   window.openCharacterSheet=function(id){document.body.classList.remove('tools-open');_ocs(id);try{decorateBoxes();}catch(e){}try{const b=document.getElementById('toolbar-body');if(b&&!b.classList.contains('hidden'))toggleToolbarBody();}catch(e){}};
   window.sheetToolsToggle=function(v){const on=(v===undefined)?!document.body.classList.contains('tools-open'):!!v;document.body.classList.toggle('tools-open',on);setTimeout(function(){try{window.dispatchEvent(new Event('resize'));}catch(e){}},60);if(on){const dr=document.getElementById('controls-drawer');if(dr&&dr.classList.contains('hidden')){try{toggleControlsDrawer();}catch(e){}}const bd=document.getElementById('toolbar-body');if(bd&&bd.classList.contains('hidden')){try{toggleToolbarBody();}catch(e){}}}};
   window.sheetOpenDetail=function(tab){openDetailPage();if(tab==='inv'){try{dpSwitchTab('inv');}catch(e){}}};
-  document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;const lb=document.getElementById('dp-lightbox');if(lb&&!lb.classList.contains('hidden'))return;const dv=document.getElementById('detail-view'),sv=document.getElementById('sheet-view');if(dv&&!dv.classList.contains('hidden'))closeDetailPage();else if(sv&&!sv.classList.contains('hidden')){if(document.body.classList.contains('tools-open'))sheetToolsToggle(false);else backToRoster();}});
+  document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(e.defaultPrevented||document.getElementById('jask')||document.getElementById('dp-ie')||document.getElementById('dp-iv')||document.getElementById('r2-ed')||document.querySelector('#pm-modal:not(.hidden),.modal:not(.hidden)[role=dialog]'))return;/* 점검 D: 창이 열려 있으면 Esc는 그 창만 닫아요 */const lb=document.getElementById('dp-lightbox');if(lb&&!lb.classList.contains('hidden'))return;const dv=document.getElementById('detail-view'),sv=document.getElementById('sheet-view');if(dv&&!dv.classList.contains('hidden'))closeDetailPage();else if(sv&&!sv.classList.contains('hidden')){if(document.body.classList.contains('tools-open'))sheetToolsToggle(false);else backToRoster();}});
   let _bd=null;
   const _NOD='input,textarea,select,button,a,label,[contenteditable="true"],[data-html2canvas-ignore]';
   function decorateBoxes(){
@@ -5607,7 +5607,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
       const d = pc.detail || {}, items = (d.items || []).filter(it => String(it.name || '').trim()), m = d.money || {};
       const R2 = {}; if (p) r20Items(p).forEach(x => { R2[norm(x.n)] = x; });
       const enOf = it => { const sx = S && it.ref && S.id[it.ref]; return sx ? sx.n : ''; };
-      const descOf = it => { if (it.note) return E(it.note); const r = R2[norm(enOf(it))] || R2[norm(it.name)]; return r && r.d ? String(r.d).replace(/<(?!\/?(b|i|br|p)\b)[^>]*>/g, '') : ''; };
+      const descOf = it => { if (it.note) return E(it.note); const r = R2[norm(enOf(it))] || R2[norm(it.name)]; return r && r.d ? String(r.d).replace(/<(?!\/?(b|i|br|p)\b)[^>]*>/g, '').replace(/<(\/?)(b|i|br|p)\b[^>]*>/gi, '<$1$2>') : ''; };   // 점검 D dfix-1: 허용 태그의 속성(onmouseover 등)도 지워요
       const coins = Object.keys(W).filter(k => m[k] != null).map(k => `<span class="vs-coin"><b>${Number(m[k]) || 0}</b>${W[k]}</span>`).join('');
       const wt = items.reduce((a, it) => a + (Number(it.w) || 0) * (Number(it.qty) || 1), 0);
       const row = it => { const en = enOf(it), dsc = descOf(it);

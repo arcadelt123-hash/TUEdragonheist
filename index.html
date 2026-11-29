@@ -3305,7 +3305,7 @@
       let edv = ''; try { edv = presEditing(); } catch (e) {}
       fetchGet('ping&id=' + encodeURIComponent(PRES.id) + '&name=' + encodeURIComponent(presShown()) + '&color=' + encodeURIComponent(presColor()) + '&ed=' + encodeURIComponent(edv)).then(t => { const j = typeof t === 'string' ? JSON.parse(t) : t; if (j && j.online) presenceRender(j.online); else throw 0; }).catch(() => { presenceRender([{ id: PRES.id, name: presShown() }], true); });
     }
-    setTimeout(() => { presencePing(); setInterval(presencePing, 25000); document.addEventListener('visibilitychange', presencePing); }, 4000);
+    setTimeout(() => { presencePing(); setInterval(presencePing, 40000); document.addEventListener('visibilitychange', presencePing); }, 4000);
     function fetchPost(body) { return fetchT(execUrl(), { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }); }
     // 기본: 주소로 직접 요청(fetch). 실패하면 google.script.run 으로 한 번 더 시도.
     function srvCall(runName, args, viaFetchFn, waitMs, ok, fail) {
@@ -3547,6 +3547,7 @@
       const turn = Array.isArray(p.turn) ? p.turn.slice(0, 40).map(t => ({ name: S(t.name, 40), init: S(t.init, 8), cur: !!t.cur })).filter(t => t.name) : [];
       const map = /^https:\/\/[^\s"'<>]{1,1500}$/.test(String(p.map || '')) ? String(p.map) : '', turnHtml = lgTurnClean(p.turnHtml);
       (bt.lgParty = bt.lgParty || {})[id] = { t: Date.now(), round: Number(p.round) || 0, pcs, turn, map, turnHtml };
+      try { Object.keys(bt.lgParty).sort((a, b) => (bt.lgParty[b].t || 0) - (bt.lgParty[a].t || 0)).slice(12).forEach(k => { delete bt.lgParty[k].turnHtml; delete bt.lgParty[k].turn; }); } catch (e) {}   // 점검 D dfix-1: 전투 순서 표는 최근 12회차만 (저장 용량)
       persistState();
     }
     // Roll20 "전투 순서" 핸드아웃 HTML을 그대로 쓰되, 허용한 태그와 style만 남겨요 (버튼 링크·스크립트·이벤트 속성은 버려요)
@@ -3577,7 +3578,7 @@
     async function lgPartyDel(id) { if (!(await jConfirm('이 회차에 붙은 전투 상태를 지울까요?'))) return; const L = (state.boardTex || {}).lgParty || {}; delete L[id]; persistState(); lgKeepShow(); }
     window.lgPartyDel = lgPartyDel;
     async function lgSaveLog(msgs, av, label, title, dt, date, party) {
-      const meta = { id: 1000 + Date.now() % 100000000, label, title, date: dt, n: msgs.length };
+      const meta = { id: Date.now(), label, title, date: dt, n: msgs.length };
       showToast('로그 저장 중… (' + msgs.length + '줄)');
       try {
         const r = await fetchT(execUrl(), { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ __log: 'put', meta, msgs, av }) }, 90000);
@@ -6713,7 +6714,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: 'abc7a87f', map: '4e79cad1' };
+    const SUBDOC_VER = { sheet: 'c300ed19', map: 'd1312b87' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -10273,8 +10274,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (d.type === 'ready') { sheetReady = true; sheetSend(); sheetCatSend(); }
       else if (d.type === 'save') {
         const pcs = state.boardTex.pcs || [];
-        (d.characters || []).forEach(c => { const p = pcs.find(x => x.id === c.id); if (!p || !canEditPc(c.id)) return; p.sheet = c; p.name = c.name || p.name; p.img = c.cardUrl || c.artUrl || ''; });
-        if ((d.characters || []).some(c => canEditPc(c.id))) state.boardTex.sheetMeta = { themes: d.themes, site: d.site };
+        (d.characters || []).forEach(c => { const p = pcs.find(x => x.id === c.id); if (!p || !canEditPc(c.id)) return; p.sheet = c; p.name = c.name || p.name; const ni = c.cardUrl || c.artUrl; if (ni) p.img = ni; });   // 점검 D: 시트에 그림이 없으면 카드 그림을 지우지 않아요
+        if (AUTH_S.gm && !plView() && (d.characters || []).some(c => canEditPc(c.id))) state.boardTex.sheetMeta = { themes: d.themes, site: d.site };   // 공용 테마는 GM 저장만
         clearTimeout(sheetSaveT); sheetSaveT = setTimeout(persistState, 300);
       } else if (d.type === 'catPick') { sheetCatPick(d.bag || ''); } else if (d.type === 'r20inv') { r20InvHelp(d.pc || ''); }
       else if (d.type === 'menuReq') { try { fr.contentWindow.postMessage({ __host: 1, type: 'menuIcons', icons: sheetMenuIcons() }, '*'); } catch (e) {} } else if (d.type === 'menu') { sheetMenuGo(d.act); } else if (d.type === 'itemDesc') { itemDescShow(d.ref); } else if (d.type === 'itemView') { const c = bcardFind(d.src); if (c) openItemView(c.id, 'board'); else { const st = ((state.boardTex.store || {}).items || []).find(i => i.src === d.src); if (st) openItemView(st.id, 'store'); }
@@ -11601,6 +11602,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
             if (isFinite(n.pat)) out.nodes[id].pat = Number(n.pat);
             if (typeof n.title === 'string') out.nodes[id].title = n.title;
             if (typeof n.desc === 'string') out.nodes[id].desc = n.desc;
+            if (typeof n.fill === 'string') out.nodes[id].fill = n.fill;   // 점검 D: 카드 안쪽 색·그림이 새로고침 때 사라지던 것
+            if (typeof n.img === 'string') out.nodes[id].img = n.img;
           }
         });
       }
@@ -12584,7 +12587,8 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
       return fbTok().then(function (t) {
         if (t && t.room) F.room = t.room;
         if (t && t.token) { try { window.postMessage({ src: 'r20jh-page', type: 'fbtoken', room: F.room, token: t.token }, location.origin); } catch (e) {} }   // Roll20 도우미 확장(v0.3.0)에 이 방 토큰 전달
-        return t ? S.auth.signInWithCustomToken(au, t.token) : S.auth.signInAnonymously(au);
+        if (!t || !t.token) throw { code: '로그인한 기기만 채팅에 들어올 수 있어요' };   // 점검 D: 익명 접속은 규칙상 항상 막혀요
+        return S.auth.signInWithCustomToken(au, t.token);
       }).then(function (cred) { F.uid = (cred && cred.user && cred.user.uid) || ''; F.db = S.db.getDatabase(app); });
     }).then(function () {
       var S = F.api.db, r = S.query(S.ref(F.db, 'rooms/' + F.room + '/chat'), S.limitToLast(200));
@@ -12733,7 +12737,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     $('fb-save').onclick = function () {
       ls(NK, $('fb-nick').value.trim() || null); var t = $('fb-cfg').value.trim();
       if (t) { var c = parseCfg(t); if (!c) return setSt('설정 글에서 apiKey / projectId 를 찾지 못했어요.'); ls(KEY, JSON.stringify(c)); $('fb-cfg').value = ''; }
-      stop(); start();
+      stop(); var A = F.api && F.api.app, a0 = A && A.getApps().find(function (a) { return a.name === 'chat_' + F.room; }); (a0 ? A.deleteApp(a0).catch(function () {}) : Promise.resolve()).then(start);   // 점검 D: 다시 연결이 안 붙던 것
     };
     $('fb-off').onclick = function () { ls(KEY, '-'); stop(); $('fbc-fab').style.display = 'none'; setSt('연결을 끊었어요.'); };
     window.addEventListener('beforeunload', function () { try { if (F.pop) F.pop.close(); } catch (e) {} });

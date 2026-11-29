@@ -1350,7 +1350,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
         }
         return false;
     };
-    document.getElementById('deleteFolderBtn').addEventListener('click', () => { const id = editingFolderId; if (id === null || id === undefined) return; if (window.deleteFolder(id)) { folderModal.style.display = 'none'; editingFolderId = null; } });
+    document.getElementById('deleteFolderBtn').addEventListener('click', () => { const id = editingFolderId; if (id === null || id === undefined) return; Promise.resolve(window.deleteFolder(id)).then(ok => { if (ok) { folderModal.style.display = 'none'; editingFolderId = null; } }); });   // 점검 D: 취소해도 창이 닫히던 것
 
     function focusOnRegion(folder) {
         if (!folder || !folder.polygonPoints || folder.polygonPoints.length < 3) return;
@@ -2550,7 +2550,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
             if (selectedTagFilter && !tags.includes(selectedTagFilter)) {
                 return false;
             }
-            if (!keyword) return true;
+            if (!keyword) return !sessSel || (pin.sessions || []).includes(Number(sessSel));   // 점검 D dfix-1: 검색어 없을 때도 회차 필터
             const cleanKeyword = keyword.startsWith('#') ? keyword.slice(1) : keyword;
             const matchTitle = pin.title.toLowerCase().includes(cleanKeyword);
             const matchDesc = (pin.desc || "").toLowerCase().includes(cleanKeyword);
