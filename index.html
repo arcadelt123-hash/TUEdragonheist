@@ -1238,7 +1238,21 @@
     #lgd-ed { position: fixed; inset: 0; z-index: 2147482000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
     .lgd-edb { width: min(820px, 96vw); height: min(86vh, 900px); display: flex; flex-direction: column; gap: 8px; background: #fbf3df; color: #3b2a14; border: 2px solid #b8893a; border-radius: 12px; padding: 14px; box-sizing: border-box; }
     #lgd-ta { flex: 1; min-height: 0; resize: none; font-family: 'Gowun Batang', 'Noto Serif KR', serif; font-size: 15px; line-height: 1.8; padding: 12px 14px; border: 1px solid #c9bb98; border-radius: 8px; background: #fffaf0; color: #3b2a14; }
-    @media (max-width: 640px) { .lgd-page { padding: 22px 18px 18px; } }
+    .lgp-wrap { max-width: 760px; margin: 0 auto 24px; }
+    .lgp-hd { text-align: center; font-family: 'Gowun Batang', 'Noto Serif KR', serif; color: #6d1f2a; font-weight: 700; font-size: 1.05rem; margin: 2px 0 14px; }
+    .lgp-hd small { display: block; font-weight: 400; font-size: .75rem; color: #8a7350; margin-top: 2px; }
+    .lgp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 22px 18px; padding: 4px 6px 10px; }
+    .lgp-n { position: relative; aspect-ratio: 1 / 1; display: flex; flex-direction: column; padding: 22px 14px 12px; box-sizing: border-box; background: var(--pc, #fff1a6); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 8px 14px -6px rgba(0,0,0,.28); transform: rotate(var(--rt, 0deg)); color: #3b2a14; }
+    .lgp-n::before { content: ""; position: absolute; top: -9px; left: 50%; width: 64px; height: 20px; margin-left: -32px; background: rgba(255,255,255,.55); border: 1px solid rgba(0,0,0,.06); transform: rotate(-3deg); }
+    .lgp-who { display: flex; align-items: center; gap: 6px; font-family: 'Gowun Batang', serif; font-weight: 700; font-size: .85rem; color: #5a3a1a; margin-bottom: 6px; }
+    .lgp-who img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid #0002; }
+    .lgp-tx { flex: 1; min-height: 0; overflow: auto; font-family: 'Gaegu', cursive; font-size: 1.05rem; line-height: 1.35; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+    .lgp-tx.empty { color: #0005; font-size: .95rem; }
+    .lgp-n textarea { flex: 1; min-height: 0; resize: none; border: 0; outline: 1px dashed #0003; background: rgba(255,255,255,.35); font-family: 'Gaegu', cursive; font-size: 1.05rem; line-height: 1.35; color: #3b2a14; padding: 4px; }
+    .lgp-ft { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .72rem; color: #0008; }
+    .lgp-ft span { flex: 1; } .lgp-ft button { font: inherit; font-weight: 700; border: 1px solid #0003; background: #fffbe8; border-radius: 10px; padding: 2px 10px; cursor: pointer; color: #6d1f2a; }
+    .lgp-n.can { cursor: text; } .lgp-n.can:hover { outline: 2px solid #b8893a66; }
+    @media (max-width: 640px) { .lgd-page { padding: 22px 18px 18px; } .lgp-grid { grid-template-columns: repeat(2, 1fr); gap: 16px 12px; } .lgp-n { padding: 18px 10px 8px; aspect-ratio: auto; min-height: 160px; } .lgp-tx, .lgp-n textarea { font-size: .95rem; } }
     .lg-sum { font-size: .86rem; line-height: 1.5; color: #5a4a2a; margin: 0 0 10px; white-space: pre-wrap; } .lg-sum.ed { cursor: text; } .lg-sum.empty { opacity: .45; }
     .lg-qbox { margin: 10px 0 6px; } .lg-qbox .lg-castt { display: block; margin-bottom: 4px; }
     .lg-qr { display: flex; align-items: center; gap: 8px; padding: 4px 8px; margin: 3px 0; border: 1px solid #d6c79f; background: rgba(255,248,230,.55); }
@@ -3697,32 +3711,41 @@
         else if (!t) { fp(); fl(); } else { fl(); para.push(t); } });
       fp(); fl(); return out.join('');
     }
+    // ===== 회차 일지: PC마다 포스트잇 한 장 (한 탭에 모두) — 각 PL은 자기 PC 것만, GM은 모두 쓸 수 있어요 =====
+    const LGP_MAX = 240, LGP_CLR = ['#fff1a6', '#ffd6e0', '#d4f3dc', '#d6e9ff', '#ffe2c4', '#e8dcff'];
+    function lgpPcs(id) { const L = (state.boardTex && state.boardTex.pcs) || []; return L.filter(p => p && p.id != null && (!p.off || ((p.lgd || {})[id]))); }
+    function lgpCan(p) { if (!p) return false; if (AUTH_S.gm && !plView()) return true; try { return myPcs().includes(p.id); } catch (e) { return false; } }
     function lgDiaryMount(main, id, x, forceLog) {
-      const d = lgDiaryGet(id), canEd = !!(x.srv && AUTH_S.gm && !plView()); if (!d && !canEd) return;
-      LG.tab = LG.tab || {}; let tab = forceLog ? 'l' : (LG.tab[id] || (d ? 'd' : 'l'));
-      const first = [...main.children].find(c => !c.matches('.lg-pmpop,.lg-h,.lg-sum,.lg-hb')); 
+      if (!x.srv) return; const pcs = lgpPcs(id); if (!pcs.length) return;
+      const any = pcs.some(p => (p.lgd || {})[id]), can = pcs.some(lgpCan); if (!any && !can) return;
+      LG.tab = LG.tab || {}; const tab = forceLog ? 'l' : (LG.tab[id] || 'l');
+      const first = [...main.children].find(c => !c.matches('.lg-pmpop,.lg-h,.lg-sum,.lg-hb'));
       const bar = document.createElement('div'); bar.className = 'lgd-tabs';
-      bar.innerHTML = `<button type="button" data-t="d"${tab === 'd' ? ' class="on"' : ''}>일지</button><button type="button" data-t="l"${tab === 'l' ? ' class="on"' : ''}>대화 로그</button>`;
+      bar.innerHTML = `<button type="button" data-t="l"${tab !== 'd' ? ' class="on"' : ''}>대화 로그</button><button type="button" data-t="d"${tab === 'd' ? ' class="on"' : ''}>일지${any ? '' : ' +'}</button>`;
       if (first) first.before(bar); else main.appendChild(bar);
       bar.querySelectorAll('button').forEach(b => b.onclick = () => { LG.tab[id] = b.dataset.t; lgShow(id); });
       if (tab !== 'd') return;
       const rest = document.createElement('div'); rest.style.display = 'none'; let n = bar.nextSibling; while (n) { const nx = n.nextSibling; rest.appendChild(n); n = nx; } main.appendChild(rest);
-      const pg = document.createElement('div'); pg.className = 'lgd-page';
-      pg.innerHTML = `<div class="lgd-orn">— ◆ —</div><div class="lgd-tt">${escapeHtml(x.title || x.label || '')}</div><div class="lgd-dt">${escapeHtml([x.label, x.date].filter(Boolean).join(' · '))}</div>` +
-        (d ? `<div class="lgd-body">${lgMd(d)}</div>` : '<div class="lgd-empty">아직 이 회차의 일지가 없어요.</div>') +
-        (canEd ? `<div class="lgd-act"><button type="button" class="lgd-btn" onclick="lgDiaryEdit(${Number(id)})">${d ? '일지 고치기' : '일지 쓰기'}</button></div>` : '');
-      rest.before(pg);
+      const wr = document.createElement('div'); wr.className = 'lgp-wrap';
+      const rt = k => ((k * 37) % 5 - 2) * 0.8;
+      wr.innerHTML = `<div class="lgp-hd">${escapeHtml(x.title || x.label || '')}<small>${escapeHtml([x.label, x.date].filter(Boolean).join(' · '))}</small></div><div class="lgp-grid">` + pcs.map((p, k) => {
+        const t = (p.lgd || {})[id] || '', c = lgpCan(p), im = p.img || p.art || '';
+        return `<div class="lgp-n${c ? ' can' : ''}" data-pc="${escapeHtml(String(p.id))}" style="--pc:${LGP_CLR[k % LGP_CLR.length]};--rt:${rt(k)}deg"><div class="lgp-who">${/^(https:|img\/|data:image\/)/.test(im) ? `<img src="${escapeHtml(im)}" alt="">` : ''}${escapeHtml(p.name || 'PC')}</div><div class="lgp-tx${t ? '' : ' empty'}">${t ? escapeHtml(t) : (c ? '눌러서 한마디 남기기' : '아직 비어 있어요')}</div></div>`;
+      }).join('') + '</div>';
+      rest.before(wr);
+      wr.querySelectorAll('.lgp-n.can').forEach(el => el.onclick = () => lgDiaryEdit(id, el.dataset.pc, el));
     }
-    function lgDiaryEdit(id) {
-      const x = LG.idx.find(a => a.id === id); if (!x) return; const old = document.getElementById('lgd-ed'); if (old) old.remove();
-      const ov = document.createElement('div'); ov.id = 'lgd-ed';
-      ov.innerHTML = `<div class="lgd-edb"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px">${escapeHtml(x.label || '')} 일지</b><span style="flex:1;font-size:12px;opacity:.65">"## 제목" 줄은 장 제목, "- " 줄은 목록, 빈 줄로 문단을 나눠요</span></div>
-        <textarea id="lgd-ta" spellcheck="false" placeholder="## 첫 장면&#10;이번 회차에 있었던 일을 적어 보세요."></textarea>
-        <div class="jask-r"><button type="button" class="jask-x" id="lgd-no">닫기</button><button type="button" class="jask-o" id="lgd-ok">저장</button></div></div>`;
-      document.body.appendChild(ov); const ta = ov.querySelector('#lgd-ta'); ta.value = lgDiaryGet(id); ta.focus();
-      const close = async () => { if (ta.value !== lgDiaryGet(id) && !(await jConfirm('고친 내용을 저장하지 않고 닫을까요?'))) return; ov.remove(); };
-      ov.querySelector('#lgd-no').onclick = close; ov.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
-      ov.querySelector('#lgd-ok').onclick = () => { const v = ta.value.replace(/\s+$/, ''), D = (state.boardTex.lgDiary = state.boardTex.lgDiary || {}); if (v) D[id] = v; else delete D[id]; persistState(); ov.remove(); LG.tab = LG.tab || {}; LG.tab[id] = 'd'; lgKeepShow(); showToast('일지를 저장했어요'); };
+    function lgDiaryEdit(id, pcId, el) {
+      if (!el || el.querySelector('textarea')) return; const p = ((state.boardTex || {}).pcs || []).find(q => String(q.id) === String(pcId)); if (!p || !lgpCan(p)) return;
+      const tx = el.querySelector('.lgp-tx'), old = (p.lgd || {})[id] || '';
+      const ta = document.createElement('textarea'); ta.maxLength = LGP_MAX; ta.value = old; ta.placeholder = '이번 회차, 한 장에 담을 만큼만'; tx.replaceWith(ta);
+      const ft = document.createElement('div'); ft.className = 'lgp-ft'; ft.innerHTML = `<span>${old.length}/${LGP_MAX}</span><button type="button" data-a="x">취소</button><button type="button" data-a="o">붙이기</button>`; el.appendChild(ft);
+      ta.oninput = () => { ft.firstChild.textContent = ta.value.length + '/' + LGP_MAX; };
+      ta.onclick = e => e.stopPropagation(); ft.onclick = e => e.stopPropagation();
+      const done = save => { if (save) { const v = ta.value.replace(/\s+$/, '').slice(0, LGP_MAX); p.lgd = p.lgd || {}; if (v) p.lgd[id] = v; else delete p.lgd[id]; if (!Object.keys(p.lgd).length) delete p.lgd; if (v !== old) { persistState(); showToast('일지를 붙였어요'); } } LG.tab = LG.tab || {}; LG.tab[id] = 'd'; lgKeepShow(); };
+      ft.querySelector('[data-a=o]').onclick = () => done(true); ft.querySelector('[data-a=x]').onclick = () => done(false);
+      ta.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) done(true); });
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
     }
     window.lgDiaryEdit = lgDiaryEdit;
     function lgSumGet(id) { return ((state.boardTex || {}).lgSum || {})[id] || ''; }
