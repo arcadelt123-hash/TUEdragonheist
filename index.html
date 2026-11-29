@@ -3474,9 +3474,20 @@
         if (/^쓰러짐$/.test(cond.trim()) && ds) cond = '';
         const o = { name: S(c.name, 40), hp: S(c.hp, 8), max: S(c.max, 8), temp: S(c.temp, 8), hd: S(c.hd, 24), cond }; if (ds) o.ds = ds; return o; });
       const turn = Array.isArray(p.turn) ? p.turn.slice(0, 40).map(t => ({ name: S(t.name, 40), init: S(t.init, 8), cur: !!t.cur })).filter(t => t.name) : [];
-      const map = /^https:\/\/[^\s"'<>]{1,1500}$/.test(String(p.map || '')) ? String(p.map) : '';
-      (bt.lgParty = bt.lgParty || {})[id] = { t: Date.now(), round: Number(p.round) || 0, pcs, turn, map };
+      const map = /^https:\/\/[^\s"'<>]{1,1500}$/.test(String(p.map || '')) ? String(p.map) : '', turnHtml = lgTurnClean(p.turnHtml);
+      (bt.lgParty = bt.lgParty || {})[id] = { t: Date.now(), round: Number(p.round) || 0, pcs, turn, map, turnHtml };
       persistState();
+    }
+    // Roll20 "전투 순서" 핸드아웃 HTML을 그대로 쓰되, 허용한 태그와 style만 남겨요 (버튼 링크·스크립트·이벤트 속성은 버려요)
+    function lgTurnClean(html) {
+      html = String(html || ''); if (!html || html.length > 60000) return '';
+      const OK = new Set(['DIV', 'SPAN', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH', 'B', 'STRONG', 'I', 'EM', 'BR', 'IMG', 'P', 'UL', 'OL', 'LI', 'SMALL', 'H1', 'H2', 'H3', 'H4']), DROP = new Set(['A', 'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT', 'LINK', 'META', 'SVG', 'MATH', 'TEMPLATE', 'NOSCRIPT']);
+      let doc; try { doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html'); } catch (e) { return ''; }
+      const walk = el => { [...el.children].forEach(c => { const t = c.tagName; if (DROP.has(t)) { c.remove(); return; } if (!OK.has(t)) { walk(c); c.replaceWith(...c.childNodes); return; }
+        [...c.attributes].forEach(a => { const n = a.name.toLowerCase(); if (n === 'style') { if (/url\s*\(|expression|javascript:|@import|position\s*:\s*(fixed|absolute)/i.test(a.value)) c.removeAttribute(n); }
+          else if (t === 'IMG' && n === 'src') { if (!/^https:\/\//i.test(a.value)) c.remove(); } else if (!((t === 'IMG' && n === 'alt') || ((t === 'TD' || t === 'TH') && (n === 'colspan' || n === 'rowspan')))) c.removeAttribute(a.name); });
+        if (c.isConnected) walk(c); }); };
+      const root = doc.body.firstElementChild; if (!root) return ''; walk(root); return root.innerHTML.trim();
     }
     function lgDsHtml(ds) {
       if (!ds) return ''; const dot = (on, c) => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid ${c};background:${on ? c : 'transparent'};margin-right:2px;vertical-align:-1px"></span>`;
@@ -3488,7 +3499,7 @@
       const p = ((state.boardTex || {}).lgParty || {})[id]; if (!p || !(p.pcs || []).length) return ''; const E = escapeHtml;
       const del = AUTH_S.gm && !plView() ? `<button class="btn-mini" style="margin-left:auto" onclick="lgPartyDel(${Number(id)})">지우기</button>` : '';
       const map = p.map ? `<a href="${E(p.map)}" target="_blank" rel="noopener" style="flex:1 1 260px;max-width:420px;min-width:0"><img src="${E(p.map)}" alt="전투 맵" loading="lazy" style="width:100%;max-height:300px;object-fit:contain;border-radius:8px;border:1px solid #c9bb98;background:#e9dfc6;display:block"></a>` : '';
-      const turn = (p.turn || []).length ? `<div style="min-width:0"><div style="font-weight:800;margin-bottom:2px">턴 순서</div>${p.turn.map(t => `<div style="padding:1px 6px;border-radius:5px;${t.cur ? 'background:#b8481f;color:#fff8ea;font-weight:700' : ''}">${t.init !== '' ? '<span style="display:inline-block;min-width:22px;opacity:.7">' + E(t.init) + '</span>' : ''}${E(t.name)}</div>`).join('')}</div>` : '';
+      const th = p.turnHtml ? lgTurnClean(p.turnHtml) : '', turn = th ? `<div style="min-width:0;max-width:420px;overflow:auto">${th}</div>` : (p.turn || []).length ? `<div style="min-width:0"><div style="font-weight:800;margin-bottom:2px">턴 순서</div>${p.turn.map(t => `<div style="padding:1px 6px;border-radius:5px;${t.cur ? 'background:#b8481f;color:#fff8ea;font-weight:700' : ''}">${t.init !== '' ? '<span style="display:inline-block;min-width:22px;opacity:.7">' + E(t.init) + '</span>' : ''}${E(t.name)}</div>`).join('')}</div>` : '';
       const party = `<div style="min-width:0"><div style="font-weight:800;margin-bottom:2px">파티</div>${p.pcs.map(c => '<div>' + lgPartyLine(c) + '</div>').join('')}</div>`;
       return `<div class="lg-party" style="margin:6px 0 10px;padding:8px 12px;border:1.5px solid #b8893a;border-radius:10px;background:rgba(255,250,235,.75);color:#3b2a14;font-size:13px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>전투 도중에 끝남</b>${p.round ? '<span style="opacity:.65">' + p.round + '라운드</span>' : ''}${del}</div><div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start">${map}<div style="flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:8px">${turn}${party}</div></div></div>`;
     }
