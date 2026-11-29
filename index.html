@@ -7416,6 +7416,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       b.sellReq.push({ id, pc: by.shared ? '-' : by.pc.id, pcName: by.shared ? '공용 가방' : (by.pc.name || 'PC'), shop: sh.id, shopName: shopLbl(sh), name: x.name || '물건', qty: n, price: gain, sid: by.shared ? (x._sid || '') : '', t: Date.now() });
       try { dcGm('sell:' + id, '[판매 요청] ' + (by.shared ? '공용 가방' : (by.pc.name || 'PC')) + ' → ' + shopLbl(sh) + ': ' + (x.name || '물건') + ' ×' + n + ' (' + shopPriceTxt(gain) + ')'); } catch (e) {}
       if (!by.shared) x.sellPend = id;
+      reqBoxPut(b.sellReq[b.sellReq.length - 1]);
       try { window.__fbcSend && window.__fbcSend({ ev: 'sell', rid: id, q: b.sellReq[b.sellReq.length - 1], t: '[판매 요청] ' + (x.name || '물건') + (n > 1 ? ' ×' + n : '') + ' · ' + shopPriceTxt(gain) + ' (' + (sh.name || '') + ')' }); } catch (e) {}
       state.shopSel = null; persistState(); try { sheetSend(); } catch (e) {}
       showToast('판매 요청을 보냈어요. GM이 확인하면 대금이 들어와요.'); renderShop();
@@ -7436,10 +7437,25 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const b = state.boardTex, L = Array.isArray(b.sellReq) ? b.sellReq : []; if (!L.length || !AUTH_S.gm || plView()) return '';
       return `<div class="bg-req" style="border:1.5px solid #b99a5b;background:rgba(185,154,91,.12);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px"><b>요청 ${L.length}건</b>` + L.map(q => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span>${q.kind === 'buy' ? '[구매] ' : '[판매] '}${escapeHtml(q.pcName || 'PC')} · ${escapeHtml(q.name)}${q.qty > 1 ? ' ×' + q.qty : ''} <small style="opacity:.7">(${escapeHtml(q.shopName || '')})</small></span><span style="flex:1"></span>${q.kind === 'buy' ? `<span>${shopPriceTxt(q.price)}</span>` : `<label style="display:flex;gap:4px;align-items:center">대금 <input type="number" min="0" step="any" id="sr-p-${q.id}" value="${(q.price / 100).toFixed(2).replace(/\.?0+$/, '')}" style="width:80px"> gp</label>`}<button class="bg-btn" onclick="shopSellApprove('${q.id}')">승인</button><button class="bg-btn" onclick="shopSellReject('${q.id}')">거절</button></div>`).join('') + '</div>';
     }
-    function shopSellDrop(id) { const b = state.boardTex; b.sellReq = (b.sellReq || []).filter(q => q.id !== id); window.__sellDone[id] = 1; delete window.__sellQ[id]; const d = Array.isArray(b.sellDone) ? b.sellDone : []; if (!d.includes(id)) d.push(id); b.sellDone = d.slice(-300); }
+    function shopSellDrop(id) { reqBoxDel(id); const b = state.boardTex; b.sellReq = (b.sellReq || []).filter(q => q.id !== id); window.__sellDone[id] = 1; delete window.__sellQ[id]; const d = Array.isArray(b.sellDone) ? b.sellDone : []; if (!d.includes(id)) d.push(id); b.sellDone = d.slice(-300); }
     function sellDoneHas(id) { return !!window.__sellDone[id] || (Array.isArray((state.boardTex || {}).sellDone) && state.boardTex.sellDone.includes(id)); }
     // 요청이 한꺼번에 여러 개 오면 저장이 서로 덮여 목록에서 빠질 수 있어서, 실시간 알림에 실어 온 요청을 GM 쪽에서 다시 채워 넣어요
     window.__sellQ = window.__sellQ || {}; window.__sellDone = window.__sellDone || {};
+    // 요청함 (Firebase rooms/<방>/reqs): 채팅이 지워져도 처리 전까지 남아요
+    function reqBoxPut(q) { try { if (q && q.id && window.__fbx && __fbx.ok()) __fbx.set('reqs/' + q.id, { q: q, ts: Date.now(), u: __fbx.uid() }); } catch (e) {} }
+    function reqBoxDel(id) { try { if (id && window.__fbx && __fbx.ok()) __fbx.set('reqs/' + id, null); } catch (e) {} }
+    window.__reqBox = {};
+    (function () { let n = 0; const t = setInterval(() => {
+      if (!(window.__fbx && AUTH_S && AUTH_S.gm && !plView())) { if (++n > 120) clearInterval(t); return; }
+      clearInterval(t);
+      __fbx.watch('reqs', v => {
+        const B = window.__reqBox = (v && typeof v === 'object') ? v : {}; let add = 0;
+        Object.keys(B).forEach(id => { const e = B[id], q = e && e.q; if (!q || !q.id) return;
+          if (sellDoneHas(q.id)) { __fbx.set('reqs/' + id, null); return; }
+          if (!window.__sellQ[q.id]) { window.__sellQ[q.id] = q; add++; } });
+        if (add) { try { if (sellReqInject() > 0 && SYNC_BASE && loadSettled !== false && !syncDirty && !saveInFlight) persistState(); } catch (e) {} try { renderShop(); } catch (e) {} }
+      });
+    }, 1000); })();
     function sellReqInject() {
       try { const b = state.boardTex; if (!b) return 0; b.sellReq = Array.isArray(b.sellReq) ? b.sellReq : []; let n = 0;
         Object.keys(window.__sellQ).forEach(id => { const q = window.__sellQ[id]; if (sellDoneHas(id) || Date.now() - (q.t || 0) > 14 * 864e5) { delete window.__sellQ[id]; return; } if (!b.sellReq.some(r => r.id === id)) { b.sellReq.push(q); n++; } });
@@ -7606,6 +7622,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const id = 'sr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       b.sellReq.push({ id, kind: 'buy', pc: pid, pcName: by.shared ? '공용 가방' : (by.pc.name || 'PC'), shop: sh.id, shopName: shopLbl(sh), item: it.id, name: o.name, qty: n, price: total, t: Date.now() });
       try { dcGm('buy:' + id, '[구매 요청] ' + (by.shared ? '공용 가방' : (by.pc.name || 'PC')) + ' ← ' + shopLbl(sh) + ': ' + o.name + ' ×' + n + ' (' + shopPriceTxt(total) + ')'); } catch (e) {}
+      reqBoxPut(b.sellReq[b.sellReq.length - 1]);
       try { window.__fbcSend && window.__fbcSend({ ev: 'sell', rid: id, q: b.sellReq[b.sellReq.length - 1], t: '[구매 요청] ' + o.name + (n > 1 ? ' ×' + n : '') + ' · ' + shopPriceTxt(total) + ' (' + (sh.name || '') + ')' }); } catch (e) {}
       persistState(); showToast('구매 요청을 보냈어요. GM이 확인하면 처리돼요.'); renderShop();
     }
@@ -12571,6 +12588,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
   function xAttach1(x) { var S = F.api && F.api.db; if (!S || !F.on) return; if (x.u) { try { x.u(); } catch (e) {} x.u = null; } x.u = S.onValue(S.ref(F.db, xPath(x.p)), function (s) { try { x.cb(s.val()); } catch (e) {} }, function () {}); }
   window.__fbx = {
     ok: function () { return !!(F.on && F.api && F.db); },
+    uid: function () { return F.uid || ''; },
     tx: function (p, fn) { var S = F.api.db; return S.runTransaction(S.ref(F.db, xPath(p)), fn); },
     set: function (p, v) { if (!this.ok()) return Promise.resolve(false); var S = F.api.db, r = S.ref(F.db, xPath(p)); return (v == null ? S.remove(r) : S.set(r, v)).then(function () { return true; }, function () { return false; }); },
     disc: function (p) { if (!this.ok()) return; var S = F.api.db; try { S.onDisconnect(S.ref(F.db, xPath(p))).remove().catch(function () {}); } catch (e) {} },
