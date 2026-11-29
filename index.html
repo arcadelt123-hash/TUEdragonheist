@@ -3182,7 +3182,16 @@
     })();
     window.__sellLive = window.__sellLive || {};
     window.__sellEv = function (v) {
-      if (!v || Date.now() - (v.ts || 0) > 45000) return;
+      if (!v) return;
+      // 지난 기록(접속 전에 온 것): 알림 없이 요청 목록만 맞춰요. 요청 → 처리/취소 순서대로 들어와요
+      if (Date.now() - (v.ts || 0) > 45000) {
+        try {
+          const Q = window.__sellQ = window.__sellQ || {}, D = window.__sellDone = window.__sellDone || {};
+          if (v.ev === 'sell' && v.q && v.q.id) { if (!D[v.q.id]) Q[v.q.id] = v.q; }
+          else if ((v.ev === 'sellres' || v.ev === 'sellcancel') && v.rid) { D[v.rid] = 1; delete Q[v.rid]; }
+        } catch (e) {}
+        return;
+      }
       const seen = window.__sellSeen = window.__sellSeen || {}; if (seen[v.k]) return; seen[v.k] = 1;
       if (v.ev === 'bye' && v.pid && v.pid !== PRES.id) { (window.__presGone = window.__presGone || {})[v.pid] = Date.now(); try { const l = window.__presList || []; presenceRender(l); presenceRender(l); } catch (e) {} }
       if (v.ev === 'hi' && v.pid) { try { delete (window.__presGone || {})[v.pid]; } catch (e) {} }
@@ -3195,13 +3204,13 @@
         try { const b = state.boardTex; shopSellDrop(v.rid); (b.pcs || []).forEach(p => { const it = ((p.sheet || {}).detail || {}).items; (it || []).forEach(x => { if (x && x.sellPend === v.rid) delete x.sellPend; }); }); if (state.viewMode === 'journal' && state.jView === 'shop') { const a = document.activeElement; if (!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) renderShop(); } } catch (e) {}
         [2500, 7000].forEach(ms => setTimeout(() => { try { syncMergeFromServer(); } catch (e) {} }, ms));
       }
-      if (v.ev === 'sellres') { delete window.__sellLive[v.rid]; let mine = false; try { mine = myPcs().includes(v.pc); } catch (e) {} if (mine) { if (!v.ok) sellNoBell(); else sellBell(); try { showToast(v.t || '판매가 처리됐어요.'); } catch (e) {} [2500, 7000].forEach(ms => setTimeout(() => { try { syncMergeFromServer(); } catch (e) {} }, ms)); } }
+      if (v.ev === 'sellres') { delete window.__sellLive[v.rid]; try { window.__sellDone[v.rid] = 1; delete window.__sellQ[v.rid]; } catch (e) {} let mine = false; try { mine = myPcs().includes(v.pc); } catch (e) {} if (mine) { if (!v.ok) sellNoBell(); else sellBell(); try { showToast(v.t || '판매가 처리됐어요.'); } catch (e) {} [2500, 7000].forEach(ms => setTimeout(() => { try { syncMergeFromServer(); } catch (e) {} }, ms)); } }
     };
     let __sellN = -1;
     setInterval(() => {
       try {
         const b = document.getElementById('sellreq-btn'); if (!b) return;
-        const gm = !!(AUTH_S && AUTH_S.gm) && !plView(); if (gm) sellReqInject(); const ids = new Set((((state.boardTex || {}).sellReq) || []).map(q => q.id)), lv = window.__sellLive || {}; Object.keys(lv).forEach(k => { if (Date.now() - lv[k] > 120000) delete lv[k]; else ids.add(k); }); const n = gm ? ids.size : 0;
+        const gm = !!(AUTH_S && AUTH_S.gm) && !plView(); if (gm && sellReqInject() > 0 && SYNC_BASE && loadSettled !== false && !syncDirty && !saveInFlight) persistState(); const ids = new Set((((state.boardTex || {}).sellReq) || []).map(q => q.id)), lv = window.__sellLive || {}; Object.keys(lv).forEach(k => { if (Date.now() - lv[k] > 120000) delete lv[k]; else ids.add(k); }); const n = gm ? ids.size : 0;
         if (n !== __sellN) {
           if (__sellN >= 0 && n > __sellN) { sellBell(); try { showToast('요청이 왔어요.'); } catch (e) {} try { const a = document.activeElement; if (state.viewMode === 'journal' && state.jView === 'shop' && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) renderShop(); } catch (e) {} }
           __sellN = n;
@@ -7427,12 +7436,13 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const b = state.boardTex, L = Array.isArray(b.sellReq) ? b.sellReq : []; if (!L.length || !AUTH_S.gm || plView()) return '';
       return `<div class="bg-req" style="border:1.5px solid #b99a5b;background:rgba(185,154,91,.12);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px"><b>요청 ${L.length}건</b>` + L.map(q => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span>${q.kind === 'buy' ? '[구매] ' : '[판매] '}${escapeHtml(q.pcName || 'PC')} · ${escapeHtml(q.name)}${q.qty > 1 ? ' ×' + q.qty : ''} <small style="opacity:.7">(${escapeHtml(q.shopName || '')})</small></span><span style="flex:1"></span>${q.kind === 'buy' ? `<span>${shopPriceTxt(q.price)}</span>` : `<label style="display:flex;gap:4px;align-items:center">대금 <input type="number" min="0" step="any" id="sr-p-${q.id}" value="${(q.price / 100).toFixed(2).replace(/\.?0+$/, '')}" style="width:80px"> gp</label>`}<button class="bg-btn" onclick="shopSellApprove('${q.id}')">승인</button><button class="bg-btn" onclick="shopSellReject('${q.id}')">거절</button></div>`).join('') + '</div>';
     }
-    function shopSellDrop(id) { const b = state.boardTex; b.sellReq = (b.sellReq || []).filter(q => q.id !== id); window.__sellDone[id] = 1; delete window.__sellQ[id]; }
+    function shopSellDrop(id) { const b = state.boardTex; b.sellReq = (b.sellReq || []).filter(q => q.id !== id); window.__sellDone[id] = 1; delete window.__sellQ[id]; const d = Array.isArray(b.sellDone) ? b.sellDone : []; if (!d.includes(id)) d.push(id); b.sellDone = d.slice(-300); }
+    function sellDoneHas(id) { return !!window.__sellDone[id] || (Array.isArray((state.boardTex || {}).sellDone) && state.boardTex.sellDone.includes(id)); }
     // 요청이 한꺼번에 여러 개 오면 저장이 서로 덮여 목록에서 빠질 수 있어서, 실시간 알림에 실어 온 요청을 GM 쪽에서 다시 채워 넣어요
     window.__sellQ = window.__sellQ || {}; window.__sellDone = window.__sellDone || {};
     function sellReqInject() {
       try { const b = state.boardTex; if (!b) return 0; b.sellReq = Array.isArray(b.sellReq) ? b.sellReq : []; let n = 0;
-        Object.keys(window.__sellQ).forEach(id => { const q = window.__sellQ[id]; if (window.__sellDone[id] || Date.now() - (q.t || 0) > 6 * 3600e3) { delete window.__sellQ[id]; return; } if (!b.sellReq.some(r => r.id === id)) { b.sellReq.push(q); n++; } });
+        Object.keys(window.__sellQ).forEach(id => { const q = window.__sellQ[id]; if (sellDoneHas(id) || Date.now() - (q.t || 0) > 14 * 864e5) { delete window.__sellQ[id]; return; } if (!b.sellReq.some(r => r.id === id)) { b.sellReq.push(q); n++; } });
         return n; } catch (e) { return 0; }
     }
     function shopSellApprove(id, _tot) {
