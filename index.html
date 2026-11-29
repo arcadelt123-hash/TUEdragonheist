@@ -6961,7 +6961,7 @@
           const pc = pcs.find(p => p.id === c.pc), ct = c.cat && catOf(c.cat), rr = c.rar && rarOf(c.rar);
           if (!srchMatch(q, [c.label, c.detail, pc ? pc.name : '공용', ct ? ct[1] : '', rr ? rr[1] : ''].join(' '))) return;
           out.push({ label: srchClip(c.label, 40), sub: pc ? pc.name : '공용', go: () => {
-            const hid = (state.jStorePc && (state.jStorePc === '-' ? c.pc : c.pc !== state.jStorePc)) || (state.jStoreCat && c.cat !== state.jStoreCat) || (state.jStoreRar && c.rar !== state.jStoreRar);
+            const hid = (state.jStorePc && (state.jStorePc === '-' ? (c.pc && c.pc !== '-') : c.pc !== state.jStorePc)) || (state.jStoreCat && c.cat !== state.jStoreCat) || (state.jStoreRar && c.rar !== state.jStoreRar);
             if (hid) { state.jStorePc = ''; state.jStoreCat = ''; state.jStoreRar = ''; renderMini('store'); }
             srchLater(() => srchFlash(document.querySelector(`#mb-view .mb-card[data-id="${c.id}"]`)));
           } });
@@ -7326,20 +7326,21 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         }
         function shopFilterKeep() { const v = (document.getElementById('shop-q') || {}).value, p = (document.getElementById('shop-q') || {}).selectionStart; renderShop(); const e = document.getElementById('shop-q'); if (e) { e.focus(); try { e.setSelectionRange(p, p); } catch (x) {} } }
     function shopBuy(sid, iid, nOver, done) {
-      const fin = ok => { try { done && done(ok); } catch (e) {} };
+      let finD = false; const fin = ok => { if (finD) return; finD = true; try { done && done(ok); } catch (e) {} };
       if (window.__shopWatch) { showToast('구경 중에는 살 수 없어요.'); fin(false); return; }
       const sh = shopsList().find(s => s.id === sid), it = sh && (sh.items || []).find(x => x.id === iid), by = shopBuyer(); if (!it || !by) { fin(false); return; }
       if (sh.off && !(AUTH_S.gm && !plView())) { showToast('지금은 이 상인이 장사를 하지 않아요.'); fin(false); return; }
       if (it.hide && !(AUTH_S.gm && !plView())) { showToast('지금은 살 수 없는 물건이에요.'); fin(false); return; }
       const o = shopRes(it), n = nOver || Math.max(1, Math.floor(Number((document.getElementById('sq-' + iid) || {}).value) || 1)), inf = it.stock == null || it.stock === '';
       if (!inf && n > (Number(it.stock) || 0)) { showToast('재고가 부족해요.'); fin(false); return; }
+      if (by.shared && n > 20) { showToast('공용 가방에는 한 번에 20개까지 살 수 있어요.'); fin(false); return; }
       const total = o.cp * n, d = shopData(by), nm0 = shopPay(d.money, total);
       if (!nm0) { showToast('돈이 부족해요. (필요: ' + shopPriceTxt(total) + ')'); fin(false); return; }
       if (sh.appr && !(AUTH_S.gm && !plView())) { shopBuyReq(sh, it, by, o, n, total); fin(false); return; }
       if (window.__shopBusy) { fin(false); return; }
       const apply = (newStock) => {
       const nm = shopPay(d.money, total);
-      if (!nm) { if (newStock != null) { try { __fbx.tx('shop/stock/' + sid + '/' + iid, c => (typeof c === 'number' ? c + n : undefined)); } catch (e) {} } showToast('돈이 부족해요. (필요: ' + shopPriceTxt(total) + ')'); fin(false); return; }
+      if (!nm) { if (newStock != null) shopRestock(sid, iid, n); showToast('돈이 부족해요. (필요: ' + shopPriceTxt(total) + ')'); fin(false); return; }
       if (by.shared) {
         const sm = d.money, before = { gp: sm.gp, sp: sm.sp, cp: sm.cp }; sm.gp = nm.gp; sm.sp = nm.sp; sm.cp = nm.cp; shopFundLog(sm, before, '구매: ' + o.name + (n > 1 ? ' ×' + n : '') + ' (' + shopLbl(sh) + ')');
         const st = state.boardTex.store.items, cnt = Math.min(n, 20);
@@ -7360,7 +7361,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         window.__shopBusy = true; let late = false; const path = 'shop/stock/' + sid + '/' + iid;
         const timer = setTimeout(() => { late = true; window.__shopBusy = false; showToast('연결이 불안정해요. 잠시 후 다시 시도해 주세요.'); fin(false); }, 7000);
         __fbx.tx(path, cur => { if (late) return; const base = typeof cur === 'number' ? cur : (Number(it.stock) || 0); if (base < n) return; return base - n; }).then(r => {
-          clearTimeout(timer); if (late) return; window.__shopBusy = false;
+          clearTimeout(timer); if (late) { if (r && r.committed) { showToast('늦게 연결됐어요. 구매를 마저 처리할게요.'); apply(r.snapshot.val()); } return; } window.__shopBusy = false;
           if (!r.committed) { const sv = r.snapshot && r.snapshot.val(); if (typeof sv === 'number') it.stock = sv; showToast('재고가 부족해요.'); renderShop(); fin(false); return; }
           apply(r.snapshot.val());
         }).catch(() => { clearTimeout(timer); if (late) return; window.__shopBusy = false; showToast('재고를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'); fin(false); });
@@ -7437,6 +7438,13 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const b = state.boardTex, L = Array.isArray(b.sellReq) ? b.sellReq : []; if (!L.length || !AUTH_S.gm || plView()) return '';
       return `<div class="bg-req" style="border:1.5px solid #b99a5b;background:rgba(185,154,91,.12);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px"><b>요청 ${L.length}건</b>` + L.map(q => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><span>${q.kind === 'buy' ? '[구매] ' : '[판매] '}${escapeHtml(q.pcName || 'PC')} · ${escapeHtml(q.name)}${q.qty > 1 ? ' ×' + q.qty : ''} <small style="opacity:.7">(${escapeHtml(q.shopName || '')})</small></span><span style="flex:1"></span>${q.kind === 'buy' ? `<span>${shopPriceTxt(q.price)}</span>` : `<label style="display:flex;gap:4px;align-items:center">대금 <input type="number" min="0" step="any" id="sr-p-${q.id}" value="${(q.price / 100).toFixed(2).replace(/\.?0+$/, '')}" style="width:80px"> gp</label>`}<button class="bg-btn" onclick="shopSellApprove('${q.id}')">승인</button><button class="bg-btn" onclick="shopSellReject('${q.id}')">거절</button></div>`).join('') + '</div>';
     }
+    function shopRestock(sid, iid, n) {
+      try {
+        if (!(window.__fbx && __fbx.ok())) return;
+        if (AUTH_S.gm && !plView()) { __fbx.tx('shop/stock/' + sid + '/' + iid, c => (typeof c === 'number' ? c + n : undefined)); return; }
+        reqBoxPut({ id: 'rs_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'restock', sid: String(sid), iid: String(iid), n: Number(n) || 0, t: Date.now() });
+      } catch (e) {}
+    }
     function shopSellDrop(id) { reqBoxDel(id); const b = state.boardTex; b.sellReq = (b.sellReq || []).filter(q => q.id !== id); window.__sellDone[id] = 1; delete window.__sellQ[id]; const d = Array.isArray(b.sellDone) ? b.sellDone : []; if (!d.includes(id)) d.push(id); b.sellDone = d.slice(-300); }
     function sellDoneHas(id) { return !!window.__sellDone[id] || (Array.isArray((state.boardTex || {}).sellDone) && state.boardTex.sellDone.includes(id)); }
     // 요청이 한꺼번에 여러 개 오면 저장이 서로 덮여 목록에서 빠질 수 있어서, 실시간 알림에 실어 온 요청을 GM 쪽에서 다시 채워 넣어요
@@ -7451,6 +7459,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       __fbx.watch('reqs', v => {
         const B = window.__reqBox = (v && typeof v === 'object') ? v : {}; let add = 0;
         Object.keys(B).forEach(id => { const e = B[id], q = e && e.q; if (!q || !q.id) return;
+          if (q.kind === 'restock') { if (q.n > 0 && q.n <= 1000) __fbx.tx('shop/stock/' + q.sid + '/' + q.iid, c => (typeof c === 'number' ? c + q.n : undefined)).then(() => __fbx.set('reqs/' + id, null), () => {}); else __fbx.set('reqs/' + id, null); return; }
           if (sellDoneHas(q.id)) { __fbx.set('reqs/' + id, null); return; }
           if (!window.__sellQ[q.id]) { window.__sellQ[q.id] = q; add++; } });
         if (add) { try { if (sellReqInject() > 0 && SYNC_BASE && loadSettled !== false && !syncDirty && !saveInFlight) persistState(); } catch (e) {} try { renderShop(); } catch (e) {} }
@@ -7470,8 +7479,9 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       else { const pc = (b.pcs || []).find(p => p.id === q.pc); if (!pc) { shopSellDrop(id); persistState(); renderShop(); showToast('PC를 찾지 못해 요청을 지웠어요.'); return; } by = { shared: false, pcs: [], pc }; const d = shopData(by); k = d.items.findIndex(x => x.sellPend === id); if (k < 0) { k = d.items.findIndex(x => !x.sellPend && !x.equipped && (x.name || '물건') === q.name); if (k >= 0) d.items[k].sellPend = id; } }
       const d2 = shopData(by), x = d2.items[k];
       if (!x) { shopSellDrop(id); persistState(); renderShop(); showToast('그 아이템이 이미 없어서 요청을 지웠어요.'); return; }
-      if (_tot == null) { jConfirm(q.pcName + ' 의 ' + q.name + (q.qty > 1 ? ' ×' + q.qty : '') + ' 을(를) ' + shopPriceTxt(total) + ' 에 사 줄까요?', '사 주기').then(y => y && shopSellApprove(id, total)); return; }
-      shopSellApply(by, x, k, Math.min(q.qty, Number(x.qty) || 1), total, q.shopName);
+      const sn = Math.max(1, Math.min(Number(q.qty) || 1, Number(x.qty) || 1));
+      if (_tot == null) { let t2 = total; if (sn < (Number(q.qty) || 1) && total === q.price) t2 = Math.round(q.price * sn / (Number(q.qty) || 1)); jConfirm(q.pcName + ' 의 ' + q.name + (sn > 1 ? ' ×' + sn : '') + (sn < (Number(q.qty) || 1) ? ' (요청 ' + q.qty + '개 중 남은 것)' : '') + ' 을(를) ' + shopPriceTxt(t2) + ' 에 사 줄까요?', '사 주기').then(y => y && shopSellApprove(id, t2)); return; }
+      shopSellApply(by, x, k, sn, total, q.shopName);
       shopSellDrop(id); try { delete (window.__sellLive || {})[id]; dcFb({ ev: 'sellres', rid: id, pc: q.pc, ok: 1, t: '[판매 승인] ' + q.name + (q.qty > 1 ? ' ×' + q.qty : '') + ' (+' + shopPriceTxt(total) + ')' }); } catch (e) {}
       persistState(); try { sheetSend(); } catch (e) {}
       showToast('판매를 승인했어요 (+' + shopPriceTxt(total) + ')'); renderShop();
@@ -8357,7 +8367,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
           <button class="btn btn-secondary board-fold" onclick="state.mbToolsOpen=!state.mbToolsOpen;renderMini('${kind}')" title="설정 펼치기/접기" aria-label="설정"><img class="ico-img gear-img" src="${IC_GEAR}" alt=""></button></div>
         ${state.mbToolsOpen ? `<div class="board-drawer">${zoomBar}${kind === 'store' ? patSel('storeBg', state.boardTex.storeBg || '', 'setStoreBg(this.value)', true) : ''}${kind === 'clue' ? `<label style="display:flex;gap:6px;align-items:center;font-size:.85rem;white-space:nowrap;">배경 <select onchange="mbSetBg(this.value)">${clueBgList().filter(x => !isHid('bg', x[0]) || clueBgFor() === x[0]).map(x => `<option value="${x[0]}"${clueBgFor() === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></label>` : ''}</div>` : ''}
         <div class="mb" id="mb-view" data-kind="${kind}"><div id="mb-sizer" style="width:${W * z}px;height:${H * z}px;"><div class="mb-inner ${mbBg(kind).cls}" id="mb-inner" style="width:${W}px;height:${H}px;transform:scale(${z});${mbBg(kind).st}">
-          ${kind === 'store' && state.jStorePc === '-' ? mbFundHtml() : ''}${lanes}<svg class="mb-svg" id="mb-svg" width="${W}" height="${H}"></svg>${mbCards(kind, d).filter(c => kind !== 'store' || ((storeShowAll() || !c.shPc || c.shown) && (!state.jStorePc || (state.jStorePc === '-' ? !c.pc : c.pc === state.jStorePc)) && (!state.jStoreCat || c.cat === state.jStoreCat) && (!state.jStoreRar || c.rar === state.jStoreRar))).map(c => mbCardHtml(kind, c)).join('')}
+          ${kind === 'store' && state.jStorePc === '-' ? mbFundHtml() : ''}${lanes}<svg class="mb-svg" id="mb-svg" width="${W}" height="${H}"></svg>${mbCards(kind, d).filter(c => kind !== 'store' || ((storeShowAll() || !c.shPc || c.shown) && (!state.jStorePc || (state.jStorePc === '-' ? (!c.pc || c.pc === '-') : c.pc === state.jStorePc)) && (!state.jStoreCat || c.cat === state.jStoreCat) && (!state.jStoreRar || c.rar === state.jStoreRar))).map(c => mbCardHtml(kind, c)).join('')}
           ${!mbCards(kind, d).length ? `<div class="qn-empty">${kind === 'store' ? '보드판에 붙인 이미지가 있으면 자동으로 들어와요.' : '빈 곳을 우클릭해서 추가 단서·추가 회차를 만들어 보세요.'}</div>` : ''}
         </div></div></div>`;
       mbDim = { W, H, z }; mbFit();
