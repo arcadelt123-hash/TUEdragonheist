@@ -1656,6 +1656,10 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
             const f = inp.files && inp.files[0]; if (!f) return; let j;
             try { j = JSON.parse(await f.text()); } catch (e) { showToast('핀 파일을 읽지 못했어요 (JSON 형식이 아니에요).'); return; }
             const sets = Array.isArray(j) ? { all: { name: '핀 목록', pins: j } } : (j.maps || (j.pins ? { all: { name: '핀 목록', pins: j.pins } } : null));
+            // 다른 형식(Foundry 장면 노트: fx·fy 0~1, name, cat, text)도 저널 형식으로 바꿔 읽어요. 이런 파일은 GM 전용으로 찍는 게 기본이에요
+            if (sets) Object.keys(sets).forEach(k => { const st = sets[k]; if (!st || !Array.isArray(st.pins)) return; let fv = 0;
+                st.pins = st.pins.map(p => { if (!p || p.x != null || p.fx == null) return p; fv++; return { x: Number(p.fx) * 100, y: Number(p.fy) * 100, title: p.title || p.name || p.label || '', category: p.category || p.cat || '', desc: p.desc || p.text || '', tags: p.cat ? [String(p.cat)] : [], hidden: true }; });
+                if (fv) st.gm = true; });
             if (!sets || !Object.keys(sets).length) { showToast('핀 파일에서 핀을 찾지 못했어요.'); return; }
             pinImportAsk(sets);
         };
@@ -1670,11 +1674,12 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
             + '<b>핀 파일 불러오기</b><div>지금 보고 있는 지도: <b>' + esc(cur ? cur.name : '(없음)') + '</b></div>'
             + '<label>어느 위치 기준으로 찍을까요? <select id="pinImpSel" style="width:100%;margin-top:4px;padding:5px;">' + keys.map(k => '<option value="' + esc(k) + '"' + (k === guess ? ' selected' : '') + '>' + esc(sets[k].name || k) + ' (' + (sets[k].pins || []).length + '개)</option>').join('') + '</select></label>'
             + '<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="pinImpSkip" checked> 같은 이름 핀이 이미 있으면 건너뛰기</label>'
+            + '<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="pinImpGm"' + (keys.some(k => sets[k].gm || (sets[k].pins || []).some(p => p && p.hidden)) ? ' checked' : '') + '> GM 전용으로 찍기 (PL에게 안 보여요)</label>'
             + '<div style="display:flex;gap:8px;justify-content:flex-end;"><button type="button" class="btn btn-primary" id="pinImpGo">현재 지도에 가져오기</button><button type="button" class="btn btn-ghost" id="pinImpNo">취소</button></div></div>';
         document.body.appendChild(ov);
         document.getElementById('pinImpNo').onclick = () => ov.remove();
         document.getElementById('pinImpGo').onclick = () => {
-            const set = sets[document.getElementById('pinImpSel').value], skip = document.getElementById('pinImpSkip').checked; ov.remove();
+            const set = sets[document.getElementById('pinImpSel').value], skip = document.getElementById('pinImpSkip').checked, gmOnly = document.getElementById('pinImpGm').checked; ov.remove();
             if (!appData.currentMapId) { showToast('먼저 지도를 열어 주세요.'); return; }
             const have = new Set((appData.pins || []).filter(p => p.mapId === appData.currentMapId).map(p => String(p.title || '').trim()));
             const cats = (appData.categories || []).map(c => c.name); let n = 0, sk = 0, seq = 0;
@@ -1683,7 +1688,8 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
                 if (!(x > 0 && x < 100 && y > 0 && y < 100) || !title) return;
                 if (skip && have.has(title)) { sk++; return; }
                 const cat = cats.includes(p.category) ? p.category : (cats[0] || '');
-                appData.pins.push({ id: Date.now() * 100 + (seq++), mapId: appData.currentMapId, folderId: '', x: +x.toFixed(2), y: +y.toFixed(2), title, category: cat, tags: [], subMapId: '', size: 32, images: [], desc: String(p.desc || ''), quests: [] });
+                const np = { id: Date.now() * 100 + (seq++), mapId: appData.currentMapId, folderId: '', x: +x.toFixed(2), y: +y.toFixed(2), title, category: cat, tags: Array.isArray(p.tags) ? p.tags.map(String).slice(0, 8) : [], subMapId: '', size: 32, images: [], desc: String(p.desc || ''), quests: [] };
+                if (gmOnly) np.hidden = true; appData.pins.push(np);
                 have.add(title); n++;
             });
             saveDataToServer(); updateUI();
