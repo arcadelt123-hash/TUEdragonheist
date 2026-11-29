@@ -6537,7 +6537,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: '20ededfb', map: '6104d64f' };
+    const SUBDOC_VER = { sheet: 'ebd8fd79', map: '6104d64f' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -7301,6 +7301,65 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     // 요청이 한꺼번에 여러 개 오면 저장이 서로 덮여 목록에서 빠질 수 있어서, 실시간 알림에 실어 온 요청을 GM 쪽에서 다시 채워 넣어요
     window.__sellQ = window.__sellQ || {}; window.__sellDone = window.__sellDone || {};
     // 요청함 (Firebase rooms/<방>/reqs): 채팅이 지워져도 처리 전까지 남아요
+    // ---- 2026-11-29: 미확인 아이템 — PL 가방에는 흐릿한 이름·설명만, 진짜 정보는 Firebase gm/unid/<키> (GM만 읽기·쓰기)에만 둬요 ----
+    const UNID_DESC = '무엇인지 알 수 없어요. 식별 주문을 쓰거나, 짧은 휴식 동안 조율해 보면 알 수 있어요.';
+    function unidGm() { return !!(AUTH_S.gm && !plView()); }
+    function unidFb() { return !!(window.__fbx && __fbx.ok()); }
+    function unidPc(id) { return (state.boardTex.pcs || []).find(p => p.id === id) || null; }
+    function unidAfter() { persistState(); try { sheetSend(); } catch (e) {} try { renderShop(); } catch (e) {} }
+    async function unidNew(pcId, bag) {
+      if (!unidGm()) return; const p = unidPc(pcId); if (!p) { showToast('PC를 찾지 못했어요.'); return; }
+      if (!unidFb()) { showToast('실시간 서버에 연결되지 않아 미확인 아이템을 만들 수 없어요. (진짜 정보를 GM 전용 저장소에 둬야 해요)'); return; }
+      const v = await jAsk((p.name || 'PC') + '에게 줄 미확인 아이템\n진짜 정보는 GM만 볼 수 있는 곳에 저장되고, 식별하기 전까지 플레이어에게는 가지 않아요.', { fields: [{ l: '진짜 이름', v: '' }, { l: '진짜 설명', v: '' }, { l: '진짜 그림 주소 (선택)', v: '' }, { l: '플레이어에게 보이는 이름', v: '미확인 물건' }, { l: '플레이어에게 보이는 설명', v: UNID_DESC }] });
+      if (!v) return; const [rn, rd, ri, vn, vd] = v.map(x => String(x || '').trim()); if (!rn) { showToast('진짜 이름을 적어 주세요.'); return; }
+      unidMake(p, { name: rn.slice(0, 80), note: rd.slice(0, 2000), img: /^https?:\/\//.test(ri) ? ri : '', cat: '', rar: '' }, { name: (vn || '미확인 물건').slice(0, 60), note: (vd || UNID_DESC).slice(0, 400) }, bag || '', null);
+    }
+    async function unidHide(pcId, idx) {
+      if (!unidGm()) return; const p = unidPc(pcId), d = p && shopDetail(p), it = d && d.items[idx]; if (!it || it.unid) return;
+      if (!unidFb()) { showToast('실시간 서버에 연결되지 않아 바꿀 수 없어요.'); return; }
+      const v = await jAsk("'" + (it.name || '아이템') + "'을(를) 미확인 아이템으로 바꿀까요?\n이미 이 PC 가방에 있던 물건이라, 플레이어가 전에 이름을 봤을 수도 있어요.", { fields: [{ l: '플레이어에게 보이는 이름', v: '미확인 물건' }, { l: '플레이어에게 보이는 설명', v: UNID_DESC }] });
+      if (!v) return; const real = {}; ['name', 'note', 'img', 'cat', 'rar', 'ref', 'w', 'cn', 'cb'].forEach(k => { if (it[k] != null && it[k] !== '') real[k] = it[k]; });
+      unidMake(p, real, { name: (String(v[0] || '').trim() || '미확인 물건').slice(0, 60), note: (String(v[1] || '').trim() || UNID_DESC).slice(0, 400) }, it.bag || '', idx);
+    }
+    function unidMake(p, real, vague, bag, idx) {
+      const k = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      __fbx.set('gm/unid/' + k, { pc: p.id, real, vague, t: Date.now() }).then(ok => {
+        if (!ok) { showToast('GM 전용 저장소에 저장하지 못해서 만들지 않았어요.'); return; }
+        const d = shopDetail(p), base = { name: vague.name, note: vague.note, qty: 1, equipped: false, img: '', bag, cat: '', rar: '', unid: k };
+        if (idx != null && d.items[idx]) { const it = d.items[idx]; ['name', 'note', 'img', 'cat', 'rar', 'ref', 'w', 'cn', 'cb', 'src'].forEach(x => delete it[x]); Object.assign(it, base, { qty: it.qty || 1, equipped: false }); }
+        else d.items.push(base);
+        unidAfter(); showToast((p.name || 'PC') + ' 가방에 「' + vague.name + '」을(를) 넣었어요. (진짜: ' + real.name + ')');
+      });
+    }
+    function unidFind(k) { for (const p of (state.boardTex.pcs || [])) { const d = ((p.sheet || {}).detail || {}), i = (d.items || []).findIndex(x => x && x.unid === k); if (i >= 0) return { p, d: shopDetail(p), i }; } return null; }
+    async function unidReveal(k, silent) {
+      if (!unidGm() || !k) return false; if (!unidFb()) { showToast('실시간 서버에 연결되지 않아 식별할 수 없어요.'); return false; }
+      let sec = null; try { sec = await __fbx.get('gm/unid/' + k); } catch (e) {}
+      const f = unidFind(k); if (!sec || !sec.real) { showToast('진짜 정보를 찾지 못했어요.'); return false; }
+      if (!f) { showToast('그 미확인 아이템이 이제 어느 가방에도 없어요.'); return false; }
+      if (!silent && !(await jConfirm((f.p.name || 'PC') + '의 「' + (f.d.items[f.i].name || '') + '」을(를) 식별할까요?\n\n진짜: ' + sec.real.name + (sec.real.note ? '\n' + String(sec.real.note).slice(0, 200) : '')))) return false;
+      const it = f.d.items[f.i]; delete it.unid; Object.assign(it, sec.real); it.idf = Date.now();
+      __fbx.set('gm/unid/' + k, null); unidAfter();
+      try { dcMe && dcMe([f.p.id], 'idf:' + k, '[식별] ' + (sec.vague && sec.vague.name || '미확인 물건') + ' → ' + sec.real.name); } catch (e) {}
+      showToast('식별했어요: ' + sec.real.name); return true;
+    }
+    async function unidAsk(pcId, k) {
+      if (unidGm()) return unidReveal(k); const p = unidPc(pcId), f = unidFind(k); if (!p || !f || !canEditPc(pcId)) return;
+      if (!unidFb()) { showToast('실시간 서버에 연결되지 않아 요청을 보낼 수 없어요.'); return; }
+      const v = await jAsk('「' + (f.d.items[f.i].name || '미확인 물건') + '」을(를) 어떻게 알아내나요? GM이 확인하면 진짜 이름이 보여요.', { fields: [{ l: '방법', v: '식별 주문' }] }); if (!v) return;
+      reqBoxPut({ id: 'id_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'ident', pc: pcId, pcName: p.name || 'PC', k, name: f.d.items[f.i].name || '', how: String(v[0] || '').trim().slice(0, 60) || '식별 주문' });
+      showToast('GM에게 식별 요청을 보냈어요.');
+    }
+    // GM: 식별 요청을 하나씩 물어봐요 (다른 창이 떠 있으면 기다렸다가)
+    const unidQ = []; let unidBusy = false;
+    const unidSeen = new Set(); function unidQueue(id, q) { if (unidSeen.has(id)) return; unidSeen.add(id); unidQ.push({ id, q }); unidPump(); }
+    async function unidPump() {
+      if (unidBusy || !unidQ.length) return; if (document.getElementById('jask')) { setTimeout(unidPump, 3000); return; }
+      unidBusy = true; const { id, q } = unidQ.shift();
+      try { const ok = await jConfirm((q.pcName || 'PC') + ' 이(가) 「' + (q.name || '미확인 물건') + '」을(를) 식별하려고 해요 (' + (q.how || '식별 주문') + ').\n\n진짜 정보를 공개할까요?', '공개');
+        if (ok) await unidReveal(q.k, true); else { try { dcMe && dcMe([q.pc], 'idx:' + id, '[식별 못 함] ' + (q.name || '미확인 물건')); } catch (e) {} }
+      } catch (e) {} reqBoxDel(id); unidBusy = false; setTimeout(unidPump, 400);
+    }
     function reqBoxPut(q) { try { if (q && q.id && window.__fbx && __fbx.ok()) __fbx.set('reqs/' + q.id, { q: q, ts: Date.now(), u: __fbx.uid() }); } catch (e) {} }
     function reqBoxDel(id) { try { if (id && window.__fbx && __fbx.ok()) __fbx.set('reqs/' + id, null); } catch (e) {} }
     window.__reqBox = {};
@@ -7311,6 +7370,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         const B = window.__reqBox = (v && typeof v === 'object') ? v : {}; let add = 0;
         Object.keys(B).forEach(id => { const e = B[id], q = e && e.q; if (!q || !q.id) return;
           if (q.kind === 'restock') { if (q.n > 0 && q.n <= 1000) __fbx.tx('shop/stock/' + q.sid + '/' + q.iid, c => (typeof c === 'number' ? c + q.n : undefined)).then(() => __fbx.set('reqs/' + id, null), () => {}); else __fbx.set('reqs/' + id, null); return; }
+          if (q.kind === 'ident') { unidQueue(id, q); return; }
           if (sellDoneHas(q.id)) { __fbx.set('reqs/' + id, null); return; }
           if (!window.__sellQ[q.id]) { window.__sellQ[q.id] = q; add++; } });
         if (add) { try { if (sellReqInject() > 0 && SYNC_BASE && loadSettled !== false && !syncDirty && !saveInFlight) persistState(); } catch (e) {} try { renderShop(); } catch (e) {} }
@@ -10009,7 +10069,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         (d.characters || []).forEach(c => { const p = pcs.find(x => x.id === c.id); if (!p || !canEditPc(c.id)) return; p.sheet = c; p.name = c.name || p.name; const ni = c.cardUrl || c.artUrl; if (ni) p.img = ni; });   // 점검 D: 시트에 그림이 없으면 카드 그림을 지우지 않아요
         if (AUTH_S.gm && !plView() && (d.characters || []).some(c => canEditPc(c.id))) state.boardTex.sheetMeta = { themes: d.themes, site: d.site };   // 공용 테마는 GM 저장만
         clearTimeout(sheetSaveT); sheetSaveT = setTimeout(persistState, 300);
-      } else if (d.type === 'catPick') { sheetCatPick(d.bag || ''); } else if (d.type === 'r20inv') { r20InvHelp(d.pc || ''); }
+      } else if (d.type === 'catPick') { sheetCatPick(d.bag || ''); }
+      else if (d.type === 'unidNew') { unidNew(d.pc || sheetOpenId, d.bag || ''); } else if (d.type === 'unidHide') { unidHide(d.pc || sheetOpenId, Number(d.i)); } else if (d.type === 'unidAsk') { unidAsk(d.pc || sheetOpenId, d.k); } else if (d.type === 'r20inv') { r20InvHelp(d.pc || ''); }
       else if (d.type === 'menuReq') { try { fr.contentWindow.postMessage({ __host: 1, type: 'menuIcons', icons: sheetMenuIcons() }, '*'); } catch (e) {} } else if (d.type === 'menu') { sheetMenuGo(d.act); } else if (d.type === 'itemDesc') { itemDescShow(d.ref); } else if (d.type === 'itemView') { const c = bcardFind(d.src); if (c) openItemView(c.id, 'board'); else { const st = ((state.boardTex.store || {}).items || []).find(i => i.src === d.src); if (st) openItemView(st.id, 'store'); }
       } else if (d.type === 'itemEdit') { const c1 = bcardFind(d.src); if (c1 && c1.pc && !canEditPc(c1.pc)) return; const pt = { label: d.label, detail: d.detail }; ['cat', 'rar', 'img'].forEach(k => { if (k in d) pt[k] = d[k]; }); sheetItemApply(d.src, pt); }
       else if (d.type === 'itemUnown') { const c0 = bcardFind(d.src); if (c0 && c0.pc && !canEditPc(c0.pc)) return; sheetItemApply(d.src, { pc: '' }); }
@@ -12311,6 +12372,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     tx: function (p, fn) { var S = F.api.db; return S.runTransaction(S.ref(F.db, xPath(p)), fn); },
     set: function (p, v) { if (!this.ok()) return Promise.resolve(false); var S = F.api.db, r = S.ref(F.db, xPath(p)); return (v == null ? S.remove(r) : S.set(r, v)).then(function () { return true; }, function () { return false; }); },
     disc: function (p) { if (!this.ok()) return; var S = F.api.db; try { S.onDisconnect(S.ref(F.db, xPath(p))).remove().catch(function () {}); } catch (e) {} },
+    get: function (p) { if (!this.ok()) return Promise.resolve(null); var S = F.api.db; return S.get(S.ref(F.db, xPath(p))).then(function (s) { return s.val(); }); },
     watch: function (p, cb) { var x = { p: p, cb: cb, u: null }; XS.push(x); if (F.on && F.api) xAttach1(x); }
   };
   window.__fbcSend = function (o) { if (!F.on || !F.api) return false; var S = F.api.db; S.push(S.ref(F.db, 'rooms/' + F.room + '/chat'), Object.assign({ n: myName().slice(0, 30), ts: S.serverTimestamp(), gm: isGM() ? 1 : 0, c: myColor() }, o)).catch(function () {}); return true; };

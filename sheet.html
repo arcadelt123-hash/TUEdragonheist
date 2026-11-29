@@ -3974,7 +3974,7 @@ function dpLedEdit(i, el) {
     const card=(it,i)=>`<div class="dp-item-card ivc translucent-box${it.equipped?' equipped':''}" data-i="${i}" draggable="true" ondragstart="dpIvDrag(event,${i})" ondragend="dpIvDragEnd()" ondragover="dpIvOverCard(event)" ondrop="dpIvDropCard(event,${i})" onclick="dpItemView(${i})">
         <div class="dp-item-img">${it.img?`<img src="${esc(it.img)}" alt="" draggable="false" onerror="this.style.display='none'">`:(window.__cicImg(it)||`<div class="dp-item-empty">${ic('image',28)}</div>`)}</div>
         <div class="dp-item-body">
-          <div class="ivc-name">${esc(it.name||'이름 없는 아이템')}</div>
+          <div class="ivc-name">${it.unid?'<span title="미확인 아이템" style="display:inline-block;padding:0 5px;margin-right:3px;border-radius:999px;background:#3b2a14;color:#f3d38a;font-size:10px;font-weight:700;vertical-align:1px">?</span>':''}${esc(it.name||'이름 없는 아이템')}</div>
           ${tagsHtml(it)?`<div class="ivc-tags">${tagsHtml(it)}</div>`:''}
           <div class="ivc-ctl" onclick="event.stopPropagation()">
             <button type="button" class="dp-btn !px-1.5 !py-0.5" onclick="dpStepQty(${i},-1,this)" aria-label="수량 감소">−</button><span class="ivc-q">${Number(it.qty)||0}</span><button type="button" class="dp-btn !px-1.5 !py-0.5" onclick="dpStepQty(${i},1,this)" aria-label="수량 증가">+</button>
@@ -4008,6 +4008,10 @@ function dpLedEdit(i, el) {
     const it=dpData().items[i];if(!it)return;closeOv('dp-iv');if(it.src){post({type:'itemView',src:it.src});return;}
     const el=document.createElement('div');el.id='dp-iv';el.className='dpiv-ov';el.setAttribute('data-html2canvas-ignore','true');el.onclick=function(e){if(e.target===el)dpIvClose();};
     el.innerHTML=`<div class="dpiv-box"><div class="dpiv-img">${it.img?`<img src="${esc(it.img)}" alt="" draggable="false">`:''}</div><div class="dpiv-name">${esc(it.name||'이름 없는 아이템')}<button type="button" class="dpiv-q" title="내용 수정" aria-label="내용 수정" onclick="dpItemEdit(${i})"><img src="${NS_FEATHER}" alt=""></button></div>${tagsHtml(it)?`<div class="dpiv-tags">${tagsHtml(it)}</div>`:''}${it.note?`<div class="dpiv-detail">${esc(it.note)}</div>`:''}</div>`;
+    { const pid=(()=>{try{return ((typeof getActiveCharacter==='function'&&getActiveCharacter())||{}).id||'';}catch(e){return '';}})(), box=el.querySelector('.dpiv-box');
+      if(box){ const u=document.createElement('div'); u.style.cssText='margin-top:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px';
+        if(it.unid){ u.innerHTML='<span style="padding:2px 8px;border-radius:999px;background:#3b2a14;color:#f3d38a;font-weight:700">미확인</span><span style="flex:1"></span><button type="button" class="dp-btn">'+(window.__isGM?'식별하기 (진짜 정보 공개)':'식별 요청 (식별 주문 · 짧은 휴식 조율)')+'</button>'; u.querySelector('button').onclick=function(){dpIvClose();try{parent.postMessage({__sheet:1,type:'unidAsk',pc:pid,k:it.unid},'*');}catch(e){}}; box.appendChild(u); }
+        else if(window.__isGM){ u.innerHTML='<span style="flex:1"></span><button type="button" class="dp-btn" title="진짜 정보는 GM 전용 저장소로 옮기고, 플레이어에게는 흐릿한 이름만 보여요">미확인으로 바꾸기 (GM)</button>'; u.querySelector('button').onclick=function(){dpIvClose();try{parent.postMessage({__sheet:1,type:'unidHide',pc:pid,i:i},'*');}catch(e){}}; box.appendChild(u); } } }
     document.body.appendChild(el);
   };
   // 수정 창
@@ -4319,7 +4323,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
     const items = d.items, it = items[sel]; if (!it) return '<div style="color:#8d826c;font-size:12px">칸을 누르면 설명과 장착 버튼이 나와요. 아이템을 끌어서 장비 칸에 놓으면 장착돼요.</div>';
     const slot = it.equipped && it.slot ? it.slot : guess(it, d);
     return `<div class="bgv-big">${it.img ? `<img src="${H(it.img)}" alt="" onerror="this.remove()">` : H([...(it.name || '?')][0])}</div>
-        <div class="bgv-info"><b>${H(it.name || '이름 없는 아이템')}</b><p>보유 ${Number(it.qty) || 0}${it.w ? ' · 무게 ' + it.w + ' lb' : ''}${it.equipped ? ' · 장착 중' + (it.slot ? ' (' + SLN[it.slot] + ')' : '') : ''}</p><p>${H((it.note || '').slice(0, 220))}</p></div>
+        <div class="bgv-info"><b>${it.unid ? '<span style="padding:0 6px;margin-right:4px;border-radius:999px;background:#3b2a14;color:#f3d38a;font-size:11px">미확인</span>' : ''}${H(it.name || '이름 없는 아이템')}</b><p>보유 ${Number(it.qty) || 0}${it.w ? ' · 무게 ' + it.w + ' lb' : ''}${it.equipped ? ' · 장착 중' + (it.slot ? ' (' + SLN[it.slot] + ')' : '') : ''}</p><p>${H((it.note || '').slice(0, 220))}</p></div>
         <div class="bgv-act"><div><button class="bgv-btn" onclick="bgvQty(${sel},-1)">−</button> <span style="font:700 13px sans-serif">${Number(it.qty) || 0}</span> <button class="bgv-btn" onclick="bgvQty(${sel},1)">+</button></div>
         ${it.equipped && it.slot ? `<button class="bgv-btn on" onclick="bgvUnequip(${sel})">장착 해제</button>` : `<div><select id="bgv-sl">${SLOTS.map(s => `<option value="${s[0]}"${s[0] === slot ? ' selected' : ''}>${s[1]}</option>`).join('')}</select> <button class="bgv-btn on" onclick="bgvEquip(${sel},document.getElementById('bgv-sl').value)">장착</button> ${it.equipped ? `<button class="bgv-btn" onclick="bgvMark(${sel},false)">장착 표시 해제</button>` : `<button class="bgv-btn" onclick="bgvMark(${sel},true)" title="장비 칸 없이 장착 중으로만 표시">장착 표시</button>`}</div>`}
         <div><button class="bgv-btn" onclick="dpItemView(${sel})">자세히</button> <button class="bgv-btn" onclick="dpItemEdit(${sel})">수정</button></div></div>`;
@@ -4349,7 +4353,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
   window.bgvPlus = ev => {
     ev.stopPropagation(); const old = document.getElementById('bgv-menu'); if (old) { old.remove(); return; }
     const r = ev.currentTarget.getBoundingClientRect(), m = document.createElement('div'); m.id = 'bgv-menu';
-    m.innerHTML = '<button type="button" data-a="cat">카탈로그에서 아이템 고르기 (GM)</button><button type="button" data-a="new">빈 아이템 직접 추가</button><button type="button" data-a="bag">가방 추가</button>' + (window.__isGM ? '<button type="button" data-a="pack">시작 가방 고르기</button><button type="button" data-a="r20">Roll20에서 아이템 불러오기</button>' : '');
+    m.innerHTML = '<button type="button" data-a="cat">카탈로그에서 아이템 고르기 (GM)</button><button type="button" data-a="new">빈 아이템 직접 추가</button><button type="button" data-a="bag">가방 추가</button>' + (window.__isGM ? '<button type="button" data-a="unid">미확인 아이템 넣기 (GM)</button>' : '') + (window.__isGM ? '<button type="button" data-a="pack">시작 가방 고르기</button><button type="button" data-a="r20">Roll20에서 아이템 불러오기</button>' : '');
     document.body.appendChild(m); m.style.left = Math.max(6, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 6)) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 6) + 'px';
     m.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (!a) return; m.remove(); bgvAct(a); };
     setTimeout(() => document.addEventListener('pointerdown', function f(e) { if (!e.target.closest('#bgv-menu')) { const x = document.getElementById('bgv-menu'); if (x) x.remove(); } document.removeEventListener('pointerdown', f, true); }, true), 0);
@@ -4360,6 +4364,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
     if (a === 'new') { d.items.push({ name: '', qty: 1, note: '', equipped: false, img: '', bag: cur, cat: '' }); sel = d.items.length - 1; rerender(); try { dpItemEdit(sel); } catch (e) {} return; }
     if (a === 'bag') { const b = { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), name: '새 가방', open: true, icon: 'p4' }; bagsOf(d).push(b); rerender(); bgvBagEdit(null, b.id); return; }
     if (a === 'pack' && window.__isGM) packModal();
+    if (a === 'unid' && window.__isGM) { let id = ''; try { id = ((typeof getActiveCharacter === 'function' && getActiveCharacter()) || {}).id || ''; } catch (e) {} try { parent.postMessage({ __sheet: 1, type: 'unidNew', pc: id, bag: cur }, '*'); } catch (e) {} }
     if (a === 'r20') { let nm = ''; try { nm = ((typeof getActiveCharacter === 'function' && getActiveCharacter()) || {}).name || ''; } catch (e) {} try { parent.postMessage({ __sheet: 1, type: 'r20inv', pc: nm }, '*'); } catch (e) {} }
   }
   window.bgvAddCat = function (items, bag) {
@@ -4614,7 +4619,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
     if (it) {
       const slot = it.equipped && it.slot ? it.slot : guess(it, d);
       dt = `<div class="bgv-big">${it.img ? `<img src="${H(it.img)}" alt="" onerror="this.remove()">` : H([...(it.name || '?')][0])}</div>
-        <div class="bgv-info"><b>${H(it.name || '이름 없는 아이템')}</b><p>보유 ${Number(it.qty) || 0}${it.w ? ' · 무게 ' + it.w + ' lb' : ''}${it.equipped ? ' · 장착 중' + (it.slot ? ' (' + SLN[it.slot] + ')' : '') : ''}</p><p>${H((it.note || '').slice(0, 220))}</p></div>
+        <div class="bgv-info"><b>${it.unid ? '<span style="padding:0 6px;margin-right:4px;border-radius:999px;background:#3b2a14;color:#f3d38a;font-size:11px">미확인</span>' : ''}${H(it.name || '이름 없는 아이템')}</b><p>보유 ${Number(it.qty) || 0}${it.w ? ' · 무게 ' + it.w + ' lb' : ''}${it.equipped ? ' · 장착 중' + (it.slot ? ' (' + SLN[it.slot] + ')' : '') : ''}</p><p>${H((it.note || '').slice(0, 220))}</p></div>
         <div class="bgv-act"><div><button class="bgv-btn" onclick="bgvQty(${sel},-1)">−</button> <span style="font:700 13px sans-serif">${Number(it.qty) || 0}</span> <button class="bgv-btn" onclick="bgvQty(${sel},1)">+</button></div>
         ${it.equipped && it.slot ? `<button class="bgv-btn on" onclick="bgvUnequip(${sel})">장착 해제</button>` : `<div><select id="bgv-sl">${SLOTS.map(s => `<option value="${s[0]}"${s[0] === slot ? ' selected' : ''}>${s[1]}</option>`).join('')}</select> <button class="bgv-btn on" onclick="bgvEquip(${sel},document.getElementById('bgv-sl').value)">장착</button> ${it.equipped ? `<button class="bgv-btn" onclick="bgvMark(${sel},false)">장착 표시 해제</button>` : `<button class="bgv-btn" onclick="bgvMark(${sel},true)" title="장비 칸 없이 장착 중으로만 표시">장착 표시</button>`}</div>`}
         <div><button class="bgv-btn" onclick="dpItemView(${sel})">자세히</button> <button class="bgv-btn" onclick="dpItemEdit(${sel})">수정</button></div></div>`;
