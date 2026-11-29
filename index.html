@@ -6856,6 +6856,9 @@
     /* 2026-11-29: 개요서 이름(cn)·책(cb). 확장이 Roll20 2024 시트에 개요서 아이템으로 넣을 때 써요 */
     function shopCb(b) { const k = b && b.b; return k === 'PHB' ? 'PHB 2024' : k === 'DMG' ? 'DMG 2024' : ''; }
     function shopLbl(sh) { const n = (sh && sh.name) || '상점', m = String((sh && sh.merchant) || '').trim(); return m && m !== n ? n + ' · ' + m : n; }
+    /* 2026-11-29: 장부 줄 구분 id, 물건의 개요서 이름 (확장이 시트 수량을 맞출 때 써요) */
+    function ledId() { return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+    function ledItem(x, qty) { x = x || {}; let r = null; try { r = shopSellRes(x); } catch (e) {} const c = x.ref && SHOP_CMAP[x.ref]; return { name: x.name || '', qty: Number(qty) || Number(x.qty) || 1, cn: (r && r.cn) || (c && c.n) || '', cb: (r && r.cb) || (c ? shopCb(c) : ''), ref: x.ref || '' }; }
     function shopCp(it) { return shopRes(it).cp; }
     const SHOP_CN = { gp: 'img/img_9185b24a.png', sp: 'img/img_0ffaf88c.png', cp: 'img/img_7e7a28a0.png' };
     function shopPriceHtml(cp) { const g = Math.floor(cp / 100), s = Math.floor((cp % 100) / 10), c = cp % 10, o = [], k = (n, u) => `<span class="cn" title="${u}"><img src="${SHOP_CN[u]}" alt="${u}" draggable="false">${n}</span>`; if (g) o.push(k(g, 'gp')); if (s) o.push(k(s, 'sp')); if (c) o.push(k(c, 'cp')); return o.join('') || '무료'; }
@@ -7034,14 +7037,15 @@
       if (shopMoneyCp(dB.money) < t.ask) { showToast('돈이 부족해요. (필요: ' + shopPriceTxt(t.ask) + ')'); return; }
       if (!_ok) { jConfirm(trSummary(t).replace(/&[a-z#0-9]+;/g, '') + '\n\n이 거래를 수락할까요?', '수락').then(y => y && trAccept(id, true)); return; }
       const move = (dFrom, dTo, L, ks) => { const take = L.map((x, j) => ({ x, src: dFrom.items[ks[j]] })); take.forEach(({ x, src }) => { const cp = Object.assign({}, src); delete cp.equipped; delete cp.slot; delete cp.sellPend; delete cp.bag; cp.qty = x.qty; const same = dTo.items.find(y => (y.name || '') === (cp.name || '') && !y.equipped && (y.img || '') === (cp.img || '')); if (same) same.qty = (Number(same.qty) || 1) + x.qty; else dTo.items.push(cp); const have = Number(src.qty) || 1; if (have > x.qty) src.qty = have - x.qty; else src._del = 1; }); dFrom.items = dFrom.items.filter(y => !y._del); return dFrom.items; };
+      const gA = t.give.map((x, j) => ledItem(dA.items[kA[j]], x.qty)), gB = t.take.map((x, j) => ledItem(dB.items[kB[j]], x.qty));
       dA.items = move(dA, dB, t.give, kA); dB.items = move(dB, dA, t.take, kB);
       dA.money = shopFromCp(mA); dB.money = shopFromCp(mB);
       const gd = (typeof __gameDate === 'function') ? __gameDate() : '', line = (s, txt) => ({ d: gd, s, text: txt });
       const aTxt = '거래 (' + t.toName + '): 줌 ' + (trItemsTxt(t.give) || '-') + (t.pay ? ' · ' + shopPriceTxt(t.pay) : '') + ' / 받음 ' + (trItemsTxt(t.take) || '-') + (t.ask ? ' · ' + shopPriceTxt(t.ask) : '');
       const bTxt = '거래 (' + t.fromName + '): 줌 ' + (trItemsTxt(t.take) || '-') + (t.ask ? ' · ' + shopPriceTxt(t.ask) : '') + ' / 받음 ' + (trItemsTxt(t.give) || '-') + (t.pay ? ' · ' + shopPriceTxt(t.pay) : '');
       const net = t.ask - t.pay;
-      dA.ledger.unshift(line(net >= 0 ? 1 : -1, (net ? (net > 0 ? '+' : '−') + shopPriceTxt(Math.abs(net)) + ' · ' : '') + aTxt)); dA.ledger = dA.ledger.slice(0, 100);
-      dB.ledger.unshift(line(net <= 0 ? 1 : -1, (net ? (net < 0 ? '+' : '−') + shopPriceTxt(Math.abs(net)) + ' · ' : '') + bTxt)); dB.ledger = dB.ledger.slice(0, 100);
+      dA.ledger.unshift(Object.assign(line(net >= 0 ? 1 : -1, (net ? (net > 0 ? '+' : '−') + shopPriceTxt(Math.abs(net)) + ' · ' : '') + aTxt), { id: ledId(), trade: 1, with: t.toName || '', give: gA, get: gB })); dA.ledger = dA.ledger.slice(0, 100);
+      dB.ledger.unshift(Object.assign(line(net <= 0 ? 1 : -1, (net ? (net < 0 ? '+' : '−') + shopPriceTxt(Math.abs(net)) + ' · ' : '') + bTxt), { id: ledId(), trade: 1, with: t.fromName || '', give: gB, get: gA })); dB.ledger = dB.ledger.slice(0, 100);
       t.st = 'done'; t.tEnd = Date.now();
       try { window.__fbcSend && window.__fbcSend({ ev: 'trade', t: '[거래 완료] ' + trSummary(t).replace(/&[a-z#0-9]+;/g, '') }); } catch (e) {}
       persistState(); try { sheetSend(); } catch (e) {} showToast('거래를 마쳤어요.'); renderShop();
@@ -7149,7 +7153,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         for (let k = 0; k < cnt; k++) { const i = st.length; st.push({ id: 's_' + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36) + k, src: '', img: o.img || '', label: o.name, detail: (o.desc || '').slice(0, 200), pc: '-', qid: '', cat: '', rar: o.r || '', x: 30 + (i % 8) * 190, y: 30 + Math.floor(i / 8) * 240, w: 150, h: 190, z: (typeof mbTopZ === 'number' ? ++mbTopZ : 1), rot: 0, shopItem: it.id }); }
       } else {
         d.money = nm;
-        d.ledger.unshift({ d: __gameDate(), s: -1, text: '−' + shopPriceTxt(total) + ' · 구매: ' + o.name + (n > 1 ? ' ×' + n : '') + ' (' + shopLbl(sh) + ')', buy: 1, name: o.name, qty: n, cn: o.cn || '', cb: o.cb || '', shop: sh.name || '', merchant: sh.merchant || '', shopItem: it.id, ref: it.ref || '' });
+        d.ledger.unshift({ d: __gameDate(), s: -1, text: '−' + shopPriceTxt(total) + ' · 구매: ' + o.name + (n > 1 ? ' ×' + n : '') + ' (' + shopLbl(sh) + ')', id: ledId(), buy: 1, name: o.name, qty: n, cn: o.cn || '', cb: o.cb || '', shop: sh.name || '', merchant: sh.merchant || '', shopItem: it.id, ref: it.ref || '' });
         d.ledger = d.ledger.slice(0, 100);
         const have = d.items.find(x => x.shopItem === it.id && !x.equipped);
         if (have) have.qty = (Number(have.qty) || 0) + n; else d.items.push({ name: o.name, qty: n, note: (o.desc || '').slice(0, 200), equipped: false, img: o.img || '', bag: '', cat: '', rar: o.r || '', w: o.w || 0, shopItem: it.id, ref: it.ref || '' });
@@ -7178,7 +7182,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         state.boardTex.store.items = state.boardTex.store.items.filter(i => i.id !== x._sid);
       } else {
         d.money = shopFromCp(shopMoneyCp(d.money) + gain);
-        d.ledger.unshift({ d: __gameDate(), s: 1, text: '+' + shopPriceTxt(gain) + ' · 판매: ' + (x.name || '물건') + (n > 1 ? ' ×' + n : '') + (shName ? ' (' + shName + ')' : '') });
+        d.ledger.unshift({ d: __gameDate(), s: 1, text: '+' + shopPriceTxt(gain) + ' · 판매: ' + (x.name || '물건') + (n > 1 ? ' ×' + n : '') + (shName ? ' (' + shName + ')' : ''), id: ledId(), sell: 1, ...ledItem(x, n), name: x.name || '물건' });
         d.ledger = d.ledger.slice(0, 100);
         if (n >= have) d.items.splice(k, 1); else { x.qty = have - n; delete x.sellPend; }
       }
