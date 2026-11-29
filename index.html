@@ -6537,7 +6537,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: '20ededfb', map: '0cd629a2' };
+    const SUBDOC_VER = { sheet: '20ededfb', map: '6104d64f' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -7676,6 +7676,17 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     }
     // 성장 기록: GM 저널이 열리면 잠시 뒤 시트 데이터를 읽어, 새로 내보낸 시트의 바뀐 점을 PC 성장 기록에 남겨요
     setTimeout(function growBoot() { try { if (!(AUTH_S.gm && !plView()) || !state || !state.boardTex || !(state.boardTex.pcs || []).length) { if ((growBoot.n = (growBoot.n || 0) + 1) < 40) setTimeout(growBoot, 15000); return; } if (window.vsApi && vsApi.growCheck) vsApi.load().then(() => { const n = vsApi.growCheck(); if (n) console.log('[성장 기록]', n); }).catch(() => {}); } catch (e) {} }, 12000);
+    // ---- 2026-11-29: 지도 핀 ↔ Roll20 장면 (GM 전용) — 장면 이름은 Firebase gm/scenes (GM만 읽기)에 둬서 PL 기기로 안 가요 ----
+    window.__gmScenes = {};
+    (function sceneBoot() { let on = false; const t = setInterval(() => { try { if (on || !(AUTH_S.gm && !plView()) || !(window.__fbx && __fbx.ok())) return; on = true; clearInterval(t); __fbx.watch('gm/scenes', v => { window.__gmScenes = v || {}; }); } catch (e) {} }, 3000); })();
+    window.r20SceneOf = id => { try { return (AUTH_S.gm && !plView() && window.__gmScenes[String(id)]) || ''; } catch (e) { return ''; } };
+    window.r20SceneSet = (id, name) => { if (!(AUTH_S.gm && !plView()) || id == null) return; const v = String(name || '').trim().slice(0, 80); const k = String(id); if (v) window.__gmScenes[k] = v; else delete window.__gmScenes[k]; try { if (window.__fbx && __fbx.ok()) __fbx.set('gm/scenes/' + k, v || null); else if (v) showToast('실시간 서버에 연결되지 않아 장면 연결을 저장하지 못했어요.'); } catch (e) {} };
+    window.r20SceneGo = name => {
+      if (!(AUTH_S.gm && !plView()) || !name) return; const cmd = '!장면 ' + String(name).trim();
+      try { window.postMessage({ src: 'r20jh-journal', cmd }, '*'); } catch (e) {}
+      try { navigator.clipboard.writeText(cmd).catch(() => {}); } catch (e) {}
+      showToast('Roll20에 장면 열기를 보냈어요: ' + name + ' (확장이 없으면 복사된 글을 Roll20 채팅에 붙여넣으세요)');
+    };
     // ---- 2026-11-29: 상점 정산 (GM) — 최근 구매·판매·거래와 Roll20 반영 결과를 한 표로 ----
     // Roll20 반영 결과는 확장/Mod가 #r20shopres=[{n:PC이름,id:장부id,ok:1|0,why:''}] 링크나 window.shopR20Mark(list)로 알려 주면 표에 남아요
     function shopR20Mark(list) {

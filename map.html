@@ -520,6 +520,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
 .modal-content.dk,.modal-content.dk h4,.modal-content.dk label{color:#f3e8c8!important}
 .pin-title-area .btn-ico{padding:0 2px!important}.pin-title-area .btn-ico .bi{width:18px;height:18px}
 .pin-card.dk,.pin-card.dk .pin-desc,.pin-card.dk .pin-card-top,.map-popup.dk,.map-popup.dk h4,.map-popup.dk p{color:#f3e8c8!important}
+    @keyframes pinFly{0%{transform:scale(1)}30%{transform:scale(1.9)}60%{transform:scale(.9)}100%{transform:scale(1)}}.map-pin.pin-fly>*{animation:pinFly 1.4s ease-out}.map-pin.pin-fly{filter:drop-shadow(0 0 10px #f3d38a) drop-shadow(0 0 4px #fff)}
 </style>
 <script>/* 2026-11-29: 브라우저 기본 창 대신 화면 안 양피지 창 (확인·입력·알림) */
 (function () { if (window.jAsk) return; var E = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -610,6 +611,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
                 <div id="popupQuest" style="display:none;margin:6px 0 2px;padding-top:6px;border-top:1px dashed #c9a24a;font-size:13px;"></div>
                 <div class="popup-buttons">
                     <button class="btn btn-sm btn-ok" id="popupSubMapBtn" style="display:none;">하위 지도로 이동</button>
+                    <button class="btn btn-sm btn-ok" id="popupSceneBtn" style="display:none;" title="핀으로 확대한 뒤 Roll20에서 플레이어를 이 장면으로 옮겨요">장면 열기</button>
                     <button class="btn btn-sm btn-ico" id="popupDeleteBtn" title="삭제" aria-label="삭제" style="display:none"><img class="bi" data-asset="del" alt="" draggable="false"></button>
                     <button id="popupCloseBtn" hidden></button>
                 </div>
@@ -756,6 +758,9 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
 
         <label style="font-size: 11px; color: #6c757d;">방문 회차 (쉼표로 구분):</label>
         <input type="text" id="pinSessInput" placeholder="1, 3, 5">
+
+        <div id="pinSceneRow" style="display:none"><label style="font-size: 11px; color: #6c757d;">Roll20 장면 (GM만 보여요 · 장면 설정 창의 이름):</label>
+        <input type="text" id="pinSceneInput" placeholder="예: 트롤스컬 저택 — 밤" autocomplete="off"></div>
 
         <label style="font-size: 11px; color: #6c757d;">연결된 하위 지도 (선택 사항):</label>
         <select id="pinSubMapSelect">
@@ -2324,7 +2329,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
                 currentX = (clickImageX / imgWidth) * 100;
                 currentY = (clickImageY / imgHeight) * 100;
 
-                editingPinId = null; loadPinDeco(null); document.getElementById('pinSessInput').value = '';
+                editingPinId = null; loadPinDeco(null); document.getElementById('pinSessInput').value = ''; pinSceneLoad(null);
                 pinTitleInput.value = '';
                 pinTagsInput.value = selectedTagFilter ? selectedTagFilter : '';
                 pinDescInput.value = '';
@@ -2872,6 +2877,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
         popupDesc.textContent = pin.desc || '메모가 없습니다.';
         document.getElementById('popupSess').textContent = (pin.sessions || []).length ? '방문 ' + pin.sessions.join('·') + '회차' : '';
         renderPopupQuest(pin);
+        { const sb = document.getElementById('popupSceneBtn'), sc = pinGM() ? pinSceneOf(pin) : ''; if (sb) { sb.style.display = sc ? 'inline-block' : 'none'; sb.textContent = '장면 열기'; sb.title = sc ? "'" + sc + "' 장면으로 — 핀으로 확대한 뒤 Roll20에서 플레이어를 옮겨요" : ''; sb.onclick = () => { closePopup(); pinFlyTo(pin, () => { try { parent.r20SceneGo(sc); } catch (e) {} }); }; } }
 
         const pinTags = pin.tags || [];
         if (pinTags.length > 0) {
@@ -2988,7 +2994,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
     function openEditModalById(id) {
         const pin = appData.pins.find(p => p.id === id);
         if (pin) {
-            editingPinId = pin.id; loadPinDeco(pin); document.getElementById('pinSessInput').value = (pin.sessions || []).join(', ');
+            editingPinId = pin.id; loadPinDeco(pin); document.getElementById('pinSessInput').value = (pin.sessions || []).join(', '); pinSceneLoad(pin);
             pinTitleInput.value = pin.title;
             pinTagsInput.value = (pin.tags || []).join(', ');
             
@@ -3095,7 +3101,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
                 pin.images = images;
                 pin.desc = desc;
                 pin.quests = questsArr;
-                saveDeco(pin); pin.sessions = parseSess();
+                saveDeco(pin); pin.sessions = parseSess(); pinSceneSave(pin);
             }
         } else {
             appData.pins.push({
@@ -3113,7 +3119,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
                 desc: desc,
                 quests: questsArr
             });
-            saveDeco(appData.pins[appData.pins.length - 1]); appData.pins[appData.pins.length - 1].sessions = parseSess();
+            saveDeco(appData.pins[appData.pins.length - 1]); appData.pins[appData.pins.length - 1].sessions = parseSess(); pinSceneSave(appData.pins[appData.pins.length - 1]);
             if (pendingQuestPin) { clearPendingQuest(); }
         }
 
@@ -3360,6 +3366,24 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
         } else if (p) { mc.style.setProperty('padding', '26px 28px', 'important'); }
     }
 
+    // ---- 2026-11-29: 핀 ↔ Roll20 장면 (GM 전용, 장면 이름은 저널 GM 저장소에만) · 핀으로 확대하는 움직임 ----
+    function pinSceneOf(pin) { try { return (pin && parent.r20SceneOf && parent.r20SceneOf(pin.id)) || ''; } catch (e) { return ''; } }
+    function pinSceneLoad(pin) { const row = document.getElementById('pinSceneRow'), inp = document.getElementById('pinSceneInput'); if (!row || !inp) return; row.style.display = pinGM() ? '' : 'none'; inp.value = pin ? pinSceneOf(pin) : ''; }
+    function pinSceneSave(pin) { if (!pin || !pinGM()) return; const v = (document.getElementById('pinSceneInput') || {}).value || ''; if (v.trim() === pinSceneOf(pin)) return; try { parent.r20SceneSet(pin.id, v); } catch (e) {} }
+    function pinFlyTo(pin, done) {
+        const r = mapContainer.getBoundingClientRect(), w = mapImage.naturalWidth || mapImage.width, h = mapImage.naturalHeight || mapImage.height;
+        if (!(w > 0 && h > 0)) { done && done(); return; }
+        const s0 = scale, x0 = pointX, y0 = pointY, s1 = Math.min(15, Math.max(s0 * 2.4, Math.min(r.width / w, r.height / h) * 6, 0.9));
+        const px = Number(pin.x) / 100 * w, py = Number(pin.y) / 100 * h, x1 = r.width / 2 - px * s1, y1 = r.height / 2 - py * s1;
+        const T = 1100, t0 = performance.now(), ez = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        const lc = (a, b, k) => a + (b - a) * k;
+        (function step(now) { const k = Math.min(1, (now - t0) / T), e = ez(k);
+            // 크기는 곱으로(로그 보간) 바꾸고, 핀이 화면 가운데로 오도록 위치를 맞춰요
+            scale = s0 * Math.pow(s1 / s0, e);
+            const fx = (r.width / 2 - x0) / s0, fy = (r.height / 2 - y0) / s0, gx = lc(fx, px, e), gy = lc(fy, py, e);
+            pointX = r.width / 2 - gx * scale; pointY = r.height / 2 - gy * scale; updateTransform();
+            if (k < 1) requestAnimationFrame(step); else { pointX = x1; pointY = y1; updateTransform(); const el = document.querySelector('.map-pin[data-pin-id="' + pin.id + '"]'); if (el) { el.classList.add('pin-fly'); setTimeout(() => el.classList.remove('pin-fly'), 1600); } setTimeout(() => done && done(), 250); } })(t0);
+    }
     function parseSess() { return Array.from(new Set(document.getElementById('pinSessInput').value.split(/[,\s]+/).map(x => parseInt(x)).filter(n => n > 0))).sort((a, b) => a - b); }
     document.getElementById('sessFilter').addEventListener('change', function () { sessSel = this.value; updateUI(); });
     // ◀ ▶ 로 회차를 하나씩 넘겨 보기 ('회차 전체'도 한 칸)
