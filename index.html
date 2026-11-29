@@ -6021,7 +6021,7 @@
       el.appendChild(bg);
       const ta = document.createElement('textarea');
       ta.className = 'qm-text'; ta.placeholder = m.pc ? m.pc + '의 메모' : '후기·메모'; ta.value = m.text || '';
-      ta.style.cssText = `left:${pd[3] * 100}%;top:${pd[0] * 100}%;right:${pd[1] * 100}%;bottom:${pd[2] * 100}%;font-family:${fontOf(m.font)};font-size:${Number(m.fs) || 16}px;color:${m.fc || '#2d2410'};`;
+      ta.style.cssText = `left:${pd[3] * 100}%;top:${pd[0] * 100}%;right:${pd[1] * 100}%;bottom:${pd[2] * 100}%;width:calc(100% - ${(pd[1] + pd[3]) * 100}%);height:calc(100% - ${(pd[0] + pd[2]) * 100}%);font-family:${fontOf(m.font)};font-size:${Number(m.fs) || 16}px;color:${m.fc || '#2d2410'};`;
       ta.addEventListener('input', () => memoText(m.id, ta.value));
       ta.addEventListener('change', () => persistState());
       el.appendChild(ta);
@@ -7945,7 +7945,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const refs = (c.qids || []).filter(jQuestName).map(q => `<span class="mb-chip" onclick="jumpToQuest('${q}')" title="${escapeHtml(jQuestName(q))}">↗ ${escapeHtml(jQuestName(q))}</span>`).join('');
       return `<div class="mb-card mb-memo${c.done ? ' done' : ''}" data-kind="clue" data-id="${c.id}" style="${base}">
         <div class="mb-mbg" style="${mp ? `background-image:url(${mp.url})` : ''}"></div>
-        <textarea class="mb-ta" style="left:${pd[3] * 100}%;top:${pd[0] * 100}%;right:${pd[1] * 100}%;bottom:${pd[2] * 100 + (refs ? 12 : 0)}%;" oninput="mbText('${c.id}',this.value)" onfocus="this.classList.add('editing')" onblur="this.classList.remove('editing')" aria-label="단서 메모">${escapeHtml(c.text || '')}</textarea>
+        <textarea class="mb-ta" style="left:${pd[3] * 100}%;top:${pd[0] * 100}%;right:${pd[1] * 100}%;bottom:${pd[2] * 100 + (refs ? 12 : 0)}%;width:calc(100% - ${(pd[1] + pd[3]) * 100}%);height:calc(100% - ${(pd[0] + pd[2]) * 100 + (refs ? 12 : 0)}%);box-sizing:border-box;" oninput="mbText('${c.id}',this.value)" onfocus="this.classList.add('editing')" onblur="this.classList.remove('editing')" aria-label="단서 메모">${escapeHtml(c.text || '')}</textarea>
         ${refs ? `<div class="mb-chips" style="left:${pd[3] * 100}%;right:${pd[1] * 100}%;bottom:${pd[2] * 100}%;">${refs}</div>` : ''}<span class="mb-rs mb-rs-r" title="가로 늘리기"></span><span class="mb-rs mb-rs-b" title="세로 늘리기"></span><span class="mb-rs mb-rs-c" title="가로·세로 늘리기"></span></div>`;
     }
     function mbAddRef(card, pt) {
