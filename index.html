@@ -10239,7 +10239,22 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (e.source !== window) return; const d = e.data; if (!d || d.src !== 'r20jh-ext') return;
       if (d.type === 'bag' && d.data) r20Wait(() => r20BagApply(d.data));
       if (d.type === 'log') r20Wait(() => r20LogImport(d));
+      if (d.type === 'npcReveal' && d.id) r20RevealReq(String(d.id));
     });
+    // 2026-11-29: Roll20에 공개 전 인물 토큰이 올라오면 확장이 [공개]를 묻고, GM이 누르면 여기로 와요 (#r20reveal=<id> 도 같음)
+    function r20RevealReq(id) {
+      const seen = window.__r20rv || (window.__r20rv = {}); if (seen[id] && Date.now() - seen[id] < 20000) return; seen[id] = Date.now(); let n = 0;
+      const later = () => { if (++n < 40) setTimeout(tick, 1000); else delete seen[id]; };
+      const tick = async () => {
+        if (!(AUTH_S && AUTH_S.gm && !plView())) return later();
+        if (!window.__fbx || !window.__fbx.ok || !window.__fbx.ok()) return later();
+        gmDataWatch(); if (!GMD.ok) return later();
+        if (!(GMD.npcs || {})[id]) return; await gmNpcReveal(id);
+      };
+      tick();
+    }
+    function r20RevealHash() { const m = /[#&]r20reveal=([^&]+)/.exec(location.hash || ''); if (!m) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} r20RevealReq(decodeURIComponent(m[1])); }
+    window.addEventListener('hashchange', r20RevealHash); setTimeout(r20RevealHash, 0);
     // ③ Roll20 시트 아이템 불러오기: Roll20에서 GM이 !가방보내기 → '#r20inv=…' 링크 → 시트에 있고 저널 가방에 없는(모자란) 아이템을 골라서 넣기
     function r20InvHelp(pcName) {
       const cmd = '!가방보내기' + (pcName ? ' ' + pcName : '');
