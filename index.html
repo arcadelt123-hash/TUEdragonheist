@@ -6827,8 +6827,10 @@
     function shopRes(it) {
       const b = it.ref ? (SHOP_CMAP[it.ref] || null) : null;
       const cp = it.cpo != null ? it.cpo : (b ? b.cp : ((Number(it.gp) || 0) * 100 + (Number(it.sp) || 0) * 10 + (Number(it.cp) || 0)));
-      return { id: it.id, name: it.n || (b && koN(b)) || it.name || '(이름 없음)', img: it.img || (b && (b.img || b.alt)) || '', desc: it.desc || (b && b.d) || '', w: b ? b.w : (it.w || 0), r: b ? b.r : '', f: b ? b.f : '', c: b ? b.c : (SHOP_FMAP[''] || it.cat2 || 'gear'), cp, missing: !!(it.ref && !b) };
+      return { id: it.id, name: it.n || (b && koN(b)) || it.name || '(이름 없음)', img: it.img || (b && (b.img || b.alt)) || '', desc: it.desc || (b && b.d) || '', w: b ? b.w : (it.w || 0), r: b ? b.r : '', f: b ? b.f : '', c: b ? b.c : (SHOP_FMAP[''] || it.cat2 || 'gear'), cp, missing: !!(it.ref && !b), cn: String(it.cn || (b && b.n) || '').trim(), cb: it.cb != null ? it.cb : shopCb(b) };
     }
+    /* 2026-11-29: 개요서 이름(cn)·책(cb). 확장이 Roll20 2024 시트에 개요서 아이템으로 넣을 때 써요 */
+    function shopCb(b) { const k = b && b.b; return k === 'PHB' ? 'PHB 2024' : k === 'DMG' ? 'DMG 2024' : ''; }
     function shopCp(it) { return shopRes(it).cp; }
     const SHOP_CN = { gp: 'img/img_9185b24a.png', sp: 'img/img_0ffaf88c.png', cp: 'img/img_7e7a28a0.png' };
     function shopPriceHtml(cp) { const g = Math.floor(cp / 100), s = Math.floor((cp % 100) / 10), c = cp % 10, o = [], k = (n, u) => `<span class="cn" title="${u}"><img src="${SHOP_CN[u]}" alt="${u}" draggable="false">${n}</span>`; if (g) o.push(k(g, 'gp')); if (s) o.push(k(s, 'sp')); if (c) o.push(k(c, 'cp')); return o.join('') || '무료'; }
@@ -7118,7 +7120,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         for (let k = 0; k < cnt; k++) { const i = st.length; st.push({ id: 's_' + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36) + k, src: '', img: o.img || '', label: o.name, detail: (o.desc || '').slice(0, 200), pc: '-', qid: '', cat: '', rar: o.r || '', x: 30 + (i % 8) * 190, y: 30 + Math.floor(i / 8) * 240, w: 150, h: 190, z: (typeof mbTopZ === 'number' ? ++mbTopZ : 1), rot: 0, shopItem: it.id }); }
       } else {
         d.money = nm;
-        d.ledger.unshift({ d: __gameDate(), s: -1, text: '−' + shopPriceTxt(total) + ' · 구매: ' + o.name + (n > 1 ? ' ×' + n : '') + ' (' + (sh.name || '상점') + ')' });
+        d.ledger.unshift({ d: __gameDate(), s: -1, text: '−' + shopPriceTxt(total) + ' · 구매: ' + o.name + (n > 1 ? ' ×' + n : '') + ' (' + (sh.name || '상점') + ')', buy: 1, name: o.name, qty: n, cn: o.cn || '', cb: o.cb || '', shopItem: it.id, ref: it.ref || '' });
         d.ledger = d.ledger.slice(0, 100);
         const have = d.items.find(x => x.shopItem === it.id && !x.equipped);
         if (have) have.qty = (Number(have.qty) || 0) + n; else d.items.push({ name: o.name, qty: n, note: (o.desc || '').slice(0, 200), equipped: false, img: o.img || '', bag: '', cat: '', rar: o.r || '', w: o.w || 0, shopItem: it.id, ref: it.ref || '' });
@@ -7633,6 +7635,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         ${isRef ? '' : `<label>이름<input type="text" id="se-n" value="${escapeHtml(it.name || '')}"></label><label>설명<input type="text" id="se-d" value="${escapeHtml(it.desc || '')}"></label>`}
         <div class="se-r"><label>gp<input type="number" min="0" id="se-gp" value="${pr.gp}"></label><label>sp<input type="number" min="0" id="se-sp" value="${pr.sp}"></label><label>cp<input type="number" min="0" id="se-cp" value="${pr.cp}"></label></div>
         <div class="se-r"><label>재고 (비우면 무제한)<input type="number" min="0" id="se-st" value="${it.stock == null || it.stock === '' ? '' : it.stock}"></label></div>
+        <div class="se-r"><label style="flex:2">개요서 이름 (영어, 시트에 넣을 때 써요)<input type="text" id="se-cn" placeholder="${escapeHtml(isRef && SHOP_CMAP[it.ref] ? SHOP_CMAP[it.ref].n : '예: Potion of Healing')}" value="${escapeHtml(it.cn || '')}"></label><label>책<select id="se-cb">${[['', isRef ? '자동 (' + (shopCb(SHOP_CMAP[it.ref]) || '없음') + ')' : '없음'], ['PHB 2024', 'PHB 2024'], ['DMG 2024', 'DMG 2024'], ['-', '없음']].map(([v, l]) => `<option value="${v}"${(it.cb == null ? '' : (it.cb === '' ? '-' : it.cb)) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
         ${isRef ? '' : '<div class="se-r"><button class="btn btn-secondary" id="se-ib">이미지 선택</button><span id="se-ip" style="flex:1">' + (it.img ? '<img src="' + escapeHtml(it.img) + '" style="height:40px;border-radius:6px">' : '이미지 없음') + '</span><button class="btn btn-secondary" id="se-ix">지우기</button></div>'}
         <div class="se-r" style="justify-content:flex-end"><button class="btn btn-secondary" id="se-x">취소</button><button class="btn btn-primary" id="se-ok">저장</button></div></div>`;
       document.body.appendChild(ov);
@@ -7651,6 +7654,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         const stock = st === '' ? null : Math.max(0, Math.floor(Number(st) || 0)); let o2;
         if (isRef) o2 = { ...it, stock, cpo: g * 100 + sp * 10 + c };
         else { const nm = v('se-n').trim(); if (!nm) { showToast('상품 이름을 적어 주세요.'); return; } o2 = { id: it.id || ('si_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4)), name: nm, desc: v('se-d').trim(), img: ov._img, cat: '', gp: g, sp, cp: c, stock }; }
+        { const cn = v('se-cn').trim(), cb = v('se-cb'); if (cn) o2.cn = cn; else delete o2.cn; if (cb === '-') o2.cb = ''; else if (cb) o2.cb = cb; else delete o2.cb; if (!isRef && o2.cb === '') delete o2.cb; }
         s.items = s.items || []; const k = s.items.findIndex(x => x.id === o2.id); if (k >= 0) s.items[k] = o2; else s.items.push(o2);
         ov.remove(); persistState(); shopStockPush(s.id, o2.id, o2.stock); renderShop();
       };
