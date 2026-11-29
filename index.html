@@ -7674,6 +7674,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       ov.querySelector('#ss-copy').onclick = () => { const txt = ov.querySelector('.jask-b > div:nth-child(2)').innerText; try { navigator.clipboard.writeText('세션 정리 (최근 ' + H + '시간)\n' + txt).then(() => showToast('복사했어요'), () => showToast('복사하지 못했어요')); } catch (e) {} };
       document.body.appendChild(ov);
     }
+    // 성장 기록: GM 저널이 열리면 잠시 뒤 시트 데이터를 읽어, 새로 내보낸 시트의 바뀐 점을 PC 성장 기록에 남겨요
+    setTimeout(function growBoot() { try { if (!(AUTH_S.gm && !plView()) || !state || !state.boardTex || !(state.boardTex.pcs || []).length) { if ((growBoot.n = (growBoot.n || 0) + 1) < 40) setTimeout(growBoot, 15000); return; } if (window.vsApi && vsApi.growCheck) vsApi.load().then(() => { const n = vsApi.growCheck(); if (n) console.log('[성장 기록]', n); }).catch(() => {}); } catch (e) {} }, 12000);
     // ---- 2026-11-29: 상점 정산 (GM) — 최근 구매·판매·거래와 Roll20 반영 결과를 한 표로 ----
     // Roll20 반영 결과는 확장/Mod가 #r20shopres=[{n:PC이름,id:장부id,ok:1|0,why:''}] 링크나 window.shopR20Mark(list)로 알려 주면 표에 남아요
     function shopR20Mark(list) {

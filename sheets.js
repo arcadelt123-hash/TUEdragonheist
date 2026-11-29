@@ -199,6 +199,44 @@
       return `<details class="vs-comp"><summary><img src="${esc(k.avatar || '')}" alt="" onerror="this.style.visibility='hidden'"><b>${esc(k.name)}</b>${stats}</summary><div class="vs-compb">${abl}${c ? box('공격', attacks(c)) + features(c) : ''}</div></details>`; }).join('');
   }
   // 시트 본문 (머리 + 탭 + 내용). opt: { tabs, art, extra: { 탭키: html } }
+  // ---- 2026-11-29: 성장 기록 — 시트를 내보낼 때마다 바뀐 것(레벨·최대 HP·AC·주문·특성·조율)을 날짜와 함께 저널 PC에 남겨요 ----
+  function growSnap(p) {
+    const uniq = L => Array.from(new Set(L.filter(Boolean).map(x => String(x).trim()).filter(Boolean))).sort();
+    const atOn = v => Object.keys(v).concat(Object.keys(v.equipData || {})).some(k => /attun/i.test(k) && (v[k] === true || (v.equipData || {})[k] === true || v[k] === 'true' || (v.equipData || {})[k] === 'true'));
+    if (p.store) { const c = calc(p); if (!c) return null;
+      return { lv: c.lvl, hp: c.hpMax, ac: c.ac, sp: uniq(c.T('Spell').map(v => v.name)), ft: uniq(c.T('Features').map(v => v.name)), at: uniq(c.T('Item').filter(atOn).map(v => v.name)) }; }
+    const a = p.attrs || {}, v = k => (a[k] ? a[k][0] : ''), R = re => uniq(Object.keys(a).filter(k => re.test(k)).map(k => a[k][0]));
+    return { lv: +v('level') || +v('base_level') || 0, hp: +(a.hp ? a.hp[1] : 0) || 0, ac: +v('ac') || 0, sp: R(/^repeating_spell-[^_]+_-[A-Za-z0-9_-]{19}_spellname$/), ft: R(/^repeating_traits_-[A-Za-z0-9_-]{19}_name$/), at: [] };
+  }
+  function growDiff(a, b) {
+    const ch = [], d = (x, y) => (y || []).filter(n => !(x || []).includes(n)), j = L => L.slice(0, 12).join(', ') + (L.length > 12 ? ' 외 ' + (L.length - 12) : '');
+    if (a.lv !== b.lv) ch.push('레벨 ' + a.lv + ' → ' + b.lv);
+    if (a.hp !== b.hp) ch.push('최대 HP ' + a.hp + ' → ' + b.hp);
+    if (a.ac !== b.ac) ch.push('AC ' + a.ac + ' → ' + b.ac);
+    let L = d(a.sp, b.sp); if (L.length) ch.push('새 주문: ' + j(L)); L = d(b.sp, a.sp); if (L.length) ch.push('뺀 주문: ' + j(L));
+    L = d(a.ft, b.ft); if (L.length) ch.push('새 특성: ' + j(L)); L = d(b.ft, a.ft); if (L.length) ch.push('없어진 특성: ' + j(L));
+    L = d(a.at, b.at); if (L.length) ch.push('조율: ' + j(L)); L = d(b.at, a.at); if (L.length) ch.push('조율 풂: ' + j(L));
+    return ch;
+  }
+  // GM 저널이 열릴 때 한 번: 새로 내보낸 시트가 있으면 지난번 것과 비교해 기록해요 (그 사이 여러 번 내보냈으면 한 줄로 합쳐져요)
+  function growCheck() {
+    if (!DATA || !DATA.exported) return 0; let n = 0;
+    const J = (typeof state !== 'undefined' && state.boardTex && state.boardTex.pcs) || [];
+    DATA.pcs.forEach(p => { const jp = J.find(x => x && x.name === p.name); if (!jp || jp.growAt === DATA.exported) return; const s = growSnap(p); if (!s) return;
+      const gd = (() => { try { return typeof __gameDate === 'function' ? __gameDate() : ''; } catch (e) { return ''; } })();
+      const G = jp.growth = Array.isArray(jp.growth) ? jp.growth : [];
+      if (!jp.growSnap) G.unshift({ t: DATA.exported, gd, ch: ['기록 시작: Lv ' + s.lv + ' · 최대 HP ' + s.hp + ' · AC ' + s.ac] });
+      else { const ch = growDiff(jp.growSnap, s); if (ch.length) G.unshift({ t: DATA.exported, gd, ch }); }
+      jp.growth = G.slice(0, 120); jp.growSnap = s; jp.growAt = DATA.exported; n++; });
+    if (n && typeof persistState === 'function') persistState();
+    return n;
+  }
+  function growHtml(name) {
+    let jp = null; try { jp = ((state.boardTex && state.boardTex.pcs) || []).find(x => x && x.name === name); } catch (e) {}
+    const G = (jp && jp.growth) || []; if (!G.length) return '';
+    return `<details class="vs-grow"${G.length && G[0].ch && !/^기록 시작/.test(G[0].ch[0] || '') ? ' open' : ''}><summary>성장 기록 <small>${G.length}</small></summary>${G.map(g => `<div class="vs-gr"><b>${esc(String(g.t || '').slice(0, 10))}</b>${g.gd ? ' <small>' + esc(g.gd) + '</small>' : ''}<ul>${(g.ch || []).map(x => '<li>' + esc(x) + '</li>').join('')}</ul></div>`).join('')}</details>`;
+  }
+
   function bodyHtml(p, t, opt) {
     opt = opt || {};
     const T = opt.tabs || [['main', '능력치'], ['inv', '소지품'], ['feat', '특성'], ['spell', '주문'], ['about', '소개'], ['comp', '동행']];
@@ -208,9 +246,9 @@
       const q = Object.assign({}, p, opt.art ? { avatar: opt.art } : {});
       const nav = `<nav class="vs-tabs">${T.map(([k, l]) => `<button data-vt="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</nav>`;
       const ex = opt.extra && opt.extra[t] != null ? opt.extra[t] : null;
-      if (!q.store) { const h = ogl(q), i = h.indexOf('</header>') + 9; const pg = ex != null ? ex : t === 'comp' ? compHtml(p) : h.slice(i); return h.slice(0, i) + nav + '<div class="vs-page">' + (opt.pre && opt.pre[t] || '') + pg + '</div>'; }
+      if (!q.store) { const h = ogl(q), i = h.indexOf('</header>') + 9; const pg = (ex != null ? ex : t === 'comp' ? compHtml(p) : h.slice(i)) + (ex == null && t === 'main' ? growHtml(p.name) : ''); return h.slice(0, i) + nav + '<div class="vs-page">' + (opt.pre && opt.pre[t] || '') + pg + '</div>'; }
       const c = calc(q);
-      const pg = ex != null ? ex : t === 'main' ? main(c) : t === 'inv' ? inventory(c) : t === 'feat' ? features(c) : t === 'spell' ? spells(c) : t === 'comp' ? compHtml(p) : about(q, c);
+      const pg = ex != null ? ex : t === 'main' ? main(c) + growHtml(p.name) : t === 'inv' ? inventory(c) : t === 'feat' ? features(c) : t === 'spell' ? spells(c) : t === 'comp' ? compHtml(p) : about(q, c);
       return head(q, c) + nav + `<div class="vs-page">${opt.pre && opt.pre[t] || ''}${pg}</div>`;
     } finally { tab = prevTab; }
   }
@@ -268,7 +306,7 @@
   }
   // 저널 캐릭터 시트(안쪽 창)에서 쓰는 통로: 이름으로 시트를 찾아 그려 줘요
   window.vsApi = {
-    load, ready: () => !!DATA, icons,
+    load, ready: () => !!DATA, icons, growCheck, growSnap,
     find: name => { if (!DATA || !name) return null; return DATA.pcs.find(p => p.name === name || p.jname === name) || (sxPick(DATA.pcs, [name])[0] || {}).c || null; },
     html: (p, t, opt) => bodyHtml(p, t, opt),
     // 이름이 달라서 못 찾은 Roll20 캐릭터들 + 저널 PC에 연결하기
@@ -319,6 +357,7 @@
   .vs-eq{font-style:normal;font-size:11px;background:#7a1f1f;color:#fff;border-radius:8px;padding:0 6px;margin-left:6px}
   .vs-desc{font-size:14px;line-height:1.6;padding:4px 6px 10px;color:#2b2a24}
   .vs-mut{color:#7a6a53}
+  .vs-grow{margin:14px 0 4px;border:1px solid #c9c7b8;border-radius:4px;background:rgba(255,255,255,.4);padding:6px 10px}.vs-grow summary{cursor:pointer;font-weight:700;color:#4b0000}.vs-grow summary small{color:#7a6a53;font-weight:400}.vs-gr{padding:6px 0;border-top:1px dashed #c9c7b8;font-size:13px}.vs-gr small{color:#7a6a53}.vs-gr ul{margin:2px 0 0 18px;padding:0}
   .vs-hist{display:flex;gap:10px;align-items:center;margin:0 44px 8px 0;font-size:13px;color:#4f4b43}.vs-hist select{font:inherit;padding:3px 6px;border:1px solid #c9c7b8;border-radius:3px;background:#fff;min-height:30px}.vs-hist span{color:#7a1f1f}
   .vs-coins{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px;font-size:14px}
   .vs-coin{padding:2px 10px;border:1px solid #c9c7b8;border-radius:12px;background:#fff}.vs-coin b{margin-right:3px}
