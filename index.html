@@ -3511,7 +3511,7 @@
       try {
         const r = await fetchT(execUrl(), { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ __log: 'put', meta, msgs, av }) }, 90000);
         if (r.status !== 'OK') throw new Error(r.message || r.status);
-        meta.srv = 1; try { lgPartySave(meta.id, party); } catch (e) {} LG.idx.push(meta); LG.data[meta.id] = msgs; LG.av[meta.id] = av; LG.idx.sort((p, q) => String(p.date || '').localeCompare(String(q.date || '')) || p.id - q.id);
+        meta.srv = 1; try { lgPartySave(meta.id, party); } catch (e) {} try { if (dcGmOn()) dcSend('pub', [{ k: 'log:' + meta.id, t: '세션 로그: ' + label + (title ? ' — ' + title : '') }]); } catch (e) {} LG.idx.push(meta); LG.data[meta.id] = msgs; LG.av[meta.id] = av; LG.idx.sort((p, q) => String(p.date || '').localeCompare(String(q.date || '')) || p.id - q.id);
         lgList(); lgShow(meta.id); showToast('로그를 저장했어요'); try { if (AUTH_S.gm && !plView()) setTimeout(() => sessSumOpen(), 600); } catch (e) {}
       } catch (e) { jAlert('로그 저장 실패: ' + (e.message || e) + '\n(앱스크립트 서버 코드를 새 버전으로 다시 배포했는지 확인해주세요)'); }
     }
@@ -4258,7 +4258,7 @@
         });
     }
 
-    function applyLoadedData(data, canPersist) { try { return applyLoadedData0(data, canPersist); } finally { gBase(); try { landApply(canPersist); } catch (e) {} } }
+    function applyLoadedData(data, canPersist) { try { return applyLoadedData0(data, canPersist); } finally { gBase(); try { landApply(canPersist); } catch (e) {} try { dcBase(); } catch (e) {} } }
     // ---- 기본 랜딩 페이지 (전체 / PL별) ----
     const LAND_OPTS = [['quests:all', '전체 퀘스트'], ['quests:active', '진행 중 퀘스트'], ['quests:completed', '완료 퀘스트'], ['npcs', '도감'], ['board', '퀘스트 보드'], ['timeline', '타임라인'], ['journal:pc', '기록실 · 일지'], ['journal:items', '기록실 · 창고'], ['journal:clues', '기록실 · 단서'], ['map', '지도']];
     function landCfg() { const b = state.boardTex; b.landing = b.landing || {}; b.landing.pl = b.landing.pl || {}; return b.landing; }
@@ -4737,7 +4737,46 @@
       } catch (e) {}
     }
     setInterval(syncPollTick, 5000);
+    // ===== 디스코드 알림 (서버 스크립트 속성 DC_PUB / DC_GM 에 웹후크가 있을 때만 실제로 가요) =====
+    // GM이 이 기기에서 바꾼 것만 봐요: 저장할 때 직전 모습과 비교해서 새로 생긴 인물·퀘스트·단서와 상점 열림/닫힘을 1분 뒤에 한 번에 보내요.
+    const DC = { base: null, q: {}, tm: 0 };
+    function dcGmOn() { return !!(AUTH_S.gm && !plView()); }
+    function dcSnap() {
+      const s = { npc: {}, quest: {}, clue: {}, shop: {} };
+      (state.globalNpcs || []).forEach(n => { if (n && n.id && !n.hidden) s.npc[n.id] = 1; });
+      (state.quests || []).forEach(q => { if (q && q.id) s.quest[q.id] = 1; });
+      try { (((state.boardTex || {}).clueBoard || {}).cards || []).forEach(c => { if (c && c.id && !c.type) s.clue[c.id] = 1; }); } catch (e) {}
+      (((state.boardTex || {}).shops) || []).forEach(x => { if (x && x.id) s.shop[x.id] = !x.off; });
+      return s;
+    }
+    function dcBase() { DC.base = dcSnap(); }
+    function dcDiff() {
+      if (!dcGmOn()) { DC.base = null; return; } const cur = dcSnap(), b = DC.base, now = Date.now(); DC.base = cur; if (!b) return;
+      ['npc', 'quest', 'clue'].forEach(k => Object.keys(cur[k]).forEach(id => { if (!b[k][id] && !DC.q[k + ':' + id]) DC.q[k + ':' + id] = { k, id, t: now }; }));
+      Object.keys(cur.shop).forEach(id => { if (id in b.shop && b.shop[id] !== cur.shop[id]) { const q = DC.q['shop:' + id]; if (q) q.t = now; else DC.q['shop:' + id] = { k: 'shop', id, was: b.shop[id], t: now }; } });
+      if (!DC.tm && Object.keys(DC.q).length) DC.tm = setInterval(dcTick, 15000);
+    }
+    function dcTxt(h) { const d = document.createElement('div'); d.innerHTML = String(h || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80); }
+    function dcTick() {
+      const now = Date.now(), lines = [], hr = Math.floor(now / 36e5);
+      Object.keys(DC.q).forEach(key => { const q = DC.q[key]; if (now - q.t < 60000) return; const late = now - q.t > 600000; let t = '', k = key;
+        if (q.k === 'npc') { const n = (state.globalNpcs || []).find(x => x.id === q.id && !x.hidden); if (n) t = '인물 공개: ' + (n.name || '이름 없음'); }
+        else if (q.k === 'quest') { const x = (state.quests || []).find(x => x.id === q.id); if (x) { const nm = dcTxt(x.title); if (nm && nm !== '새로운 퀘스트') t = '새 퀘스트: ' + nm; else if (!late) return; } }
+        else if (q.k === 'clue') { const c = ((((state.boardTex || {}).clueBoard || {}).cards) || []).find(c => c.id === q.id); if (c) { const nm = dcTxt(c.title || c.text); if (nm) t = '새 단서: ' + nm; else if (!late) return; } }
+        else if (q.k === 'shop') { const x = shopsList().find(x => x.id === q.id); if (x && !x.off !== q.was) { t = (x.off ? '상점 닫힘: ' : '상점 열림: ') + shopLbl(x); k = key + ':' + (x.off ? 0 : 1) + ':' + hr; } }
+        delete DC.q[key]; if (t) lines.push({ k, t });
+      });
+      if (!Object.keys(DC.q).length) { clearInterval(DC.tm); DC.tm = 0; }
+      if (lines.length) dcSend('pub', lines);
+    }
+    function dcSend(kind, lines) {
+      if (!AUTH_S.tk || !lines.length) return; const u = location.origin + location.pathname;
+      try { authPost({ __dc: kind, lines: lines.slice(0, 15), u }).catch(() => {}); } catch (e) {}
+    }
+    function dcGm(k, t) { dcSend('gm', [{ k, t: String(t).replace(/<[^>]*>/g, '').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ').trim() }]); }
+
     function persistState(forceOverwrite = false) {
+      try { if (!gRestoring) dcDiff(); } catch (e) {}
       syncDirty = true;
       gSnapshot();
       tlSnapshot();
@@ -7056,7 +7095,7 @@
       if (!dr.give.length && !dr.take.length && !pay && !ask) { showToast('주고받을 것을 골라 주세요.'); return; }
       if (pay && !shopPay(shopDetail(me).money, pay)) { showToast('돈이 부족해요. (필요: ' + shopPriceTxt(pay) + ')'); return; }
       const t = { id: 'tr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), from: me.id, fromName: me.name || 'PC', to: to.id, toName: to.name || 'PC', give: dr.give.map(x => ({ name: x.name, qty: x.qty })), take: dr.take.map(x => ({ name: x.name, qty: x.qty })), pay, ask, note: (dr.note || '').slice(0, 120), st: 'wait', t: Date.now() };
-      trList().push(t); state.tradeDraft = null;
+      trList().push(t); state.tradeDraft = null; try { dcGm('tr:' + t.id, '[거래 제안] ' + trSummary(t)); } catch (e) {}
       try { window.__fbcSend && window.__fbcSend({ ev: 'trade', t: '[거래 제안] ' + trSummary(t).replace(/&[a-z#0-9]+;/g, '') }); } catch (e) {}
       persistState(); showToast(t.toName + '에게 거래 제안을 보냈어요. 상대가 수락하면 처리돼요.'); renderShop();
     }
@@ -7262,6 +7301,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       }
       const id = 'sr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       b.sellReq.push({ id, pc: by.shared ? '-' : by.pc.id, pcName: by.shared ? '공용 가방' : (by.pc.name || 'PC'), shop: sh.id, shopName: shopLbl(sh), name: x.name || '물건', qty: n, price: gain, sid: by.shared ? (x._sid || '') : '', t: Date.now() });
+      try { dcGm('sell:' + id, '[판매 요청] ' + (by.shared ? '공용 가방' : (by.pc.name || 'PC')) + ' → ' + shopLbl(sh) + ': ' + (x.name || '물건') + ' ×' + n + ' (' + shopPriceTxt(gain) + ')'); } catch (e) {}
       if (!by.shared) x.sellPend = id;
       try { window.__fbcSend && window.__fbcSend({ ev: 'sell', rid: id, q: b.sellReq[b.sellReq.length - 1], t: '[판매 요청] ' + (x.name || '물건') + (n > 1 ? ' ×' + n : '') + ' · ' + shopPriceTxt(gain) + ' (' + (sh.name || '') + ')' }); } catch (e) {}
       state.shopSel = null; persistState(); try { sheetSend(); } catch (e) {}
@@ -7451,6 +7491,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (b.sellReq.some(r => r.kind === 'buy' && r.pc === pid && r.item === it.id)) { showToast('이미 구매 요청 중이에요.'); return; }
       const id = 'sr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       b.sellReq.push({ id, kind: 'buy', pc: pid, pcName: by.shared ? '공용 가방' : (by.pc.name || 'PC'), shop: sh.id, shopName: shopLbl(sh), item: it.id, name: o.name, qty: n, price: total, t: Date.now() });
+      try { dcGm('buy:' + id, '[구매 요청] ' + (by.shared ? '공용 가방' : (by.pc.name || 'PC')) + ' ← ' + shopLbl(sh) + ': ' + o.name + ' ×' + n + ' (' + shopPriceTxt(total) + ')'); } catch (e) {}
       try { window.__fbcSend && window.__fbcSend({ ev: 'sell', rid: id, q: b.sellReq[b.sellReq.length - 1], t: '[구매 요청] ' + o.name + (n > 1 ? ' ×' + n : '') + ' · ' + shopPriceTxt(total) + ' (' + (sh.name || '') + ')' }); } catch (e) {}
       persistState(); showToast('구매 요청을 보냈어요. GM이 확인하면 처리돼요.'); renderShop();
     }
