@@ -1058,7 +1058,7 @@
     .lg-pbox textarea { width: 100%; box-sizing: border-box; height: 260px; resize: vertical; padding: 8px; border: 1px solid #c9bb98; border-radius: 8px; background: #fff; font: inherit; font-size: .88rem; }
     .lg-pbox input[type=text] { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #c9bb98; border-radius: 8px; background: #fff; font: inherit; }
     .lg-prow { display: flex; gap: 8px; align-items: center; } .lg-psub { font-size: .78rem; color: #7a6a48; line-height: 1.5; }
-    .lg-pm { color: var(--pm-fg, inherit); resize: both; overflow: auto; min-width: 220px; max-width: 100%; min-height: 40px; box-sizing: border-box; margin: 6px 0 12px; padding: 6px 10px; border: 1px var(--pm-bs, dashed) var(--pm-bc, #c9bb98); border-radius: var(--pm-r, 10px); background: var(--pm-img, none) center / 100% 100% no-repeat, var(--pm-bg, rgba(255,250,235,.55)); } .lg-pm summary { cursor: pointer; font-weight: 800; font-size: .82rem; color: var(--pm-fg, #5a3d12); }
+    .lg-pm { color: var(--pm-fg, inherit); resize: both; overflow: auto; min-width: 220px; max-width: 100%; min-height: 40px; box-sizing: border-box; margin: 6px 0 12px; padding: 6px 10px; border: 1px var(--pm-bs, dashed) var(--pm-bc, #c9bb98); border-radius: var(--pm-r, 10px); background: var(--pm-img, none) center / 100% 100% no-repeat, var(--pm-bg, rgba(255,250,235,.55)); } .lg-pmimg .lg-pm { border-style: solid; border-color: transparent; border-width: var(--pm-bw); border-image: var(--pm-bimg); border-radius: 0; background: var(--pm-bg, transparent); background-clip: padding-box; padding: 2px 4px; } .lg-pm summary { cursor: pointer; font-weight: 800; font-size: .82rem; color: var(--pm-fg, #5a3d12); }
     .lg-pmi { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid rgba(120,90,40,.15); } .lg-pmi .pcib { width: 30px; height: 30px; background: #eadfc3; } .lg-pmb { flex: 1; min-width: 0; font-size: .85rem; word-break: break-word; } .lg-pmimg { display: block; max-width: min(100%, 280px); max-height: 220px; border-radius: 8px; margin-top: 4px; cursor: zoom-in; border: 1px solid #d8cdb4; }
     .lg-pmf textarea { width: calc(100% - 18px); resize: none; height: 34px; transition: height .12s; max-width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 8px; border: 1px solid #c9bb98; border-radius: 8px; background: #fffaf0; font: inherit; font-size: .85rem; } .lg-pmr { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
     .lg-selbtn { border: 1px solid #c9bb98; background: #fffaf0; border-radius: 999px; padding: 1px 9px; font-size: .72rem; cursor: pointer; float: right; margin-right: 6px; color: #5a3d12; } .lg-selbtn.on { background: #e4d3a8; font-weight: 800; }
@@ -1214,7 +1214,7 @@
     #lg-cctx .lg-ci { background: transparent !important; border: 0 !important; box-shadow: none !important; } #lg-cctx .lg-ci.on { background: rgba(255,230,160,.55) !important; } #lg-cctx .lg-ci.txt { width: auto; font: inherit; font-size: .78rem; padding: 4px 8px; color: #3b2a14; }
     .lg-cmp { margin: 6px 0 2px; padding: 6px 8px; border-top: 1px dashed rgba(120,90,40,.35); } .lg-cmp b { font-size: .8rem; } .lg-cmp .lg-pml { margin-top: 4px; }
     .lg-cmp textarea { width: 100%; box-sizing: border-box; min-height: 34px; height: 34px; resize: vertical; font: inherit; font-size: .84rem; background: rgba(255,250,235,.6); border: 1px solid #c9bb98; padding: 4px 6px; margin-top: 4px; }
-    .lg-pml { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; } .lg-pml .lg-pmi { flex: 1 1 220px; max-width: 360px; box-sizing: border-box; padding: 8px 10px; border: 0; background: var(--pmi-bg, rgba(240,226,190,.85)) center/cover; box-shadow: 0 3px 6px rgba(0,0,0,.22); }
+    .lg-pml { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; } html.pmi-img .lg-pml .lg-pmi { background: none; border-style: solid; border-color: transparent; border-width: var(--pmi-bw); border-image: var(--pmi-bimg); box-shadow: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.22)); padding: 2px 4px; } html.pmi-img .lg-qc { background: none; border-style: solid; border-color: transparent; border-width: var(--pmi-bw2); border-image: var(--pmi-bimg2); box-shadow: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.22)); padding: 2px 4px; } .lg-pml .lg-pmi { flex: 1 1 220px; max-width: 360px; box-sizing: border-box; padding: 8px 10px; border: 0; background: var(--pmi-bg, rgba(240,226,190,.85)) center/cover; box-shadow: 0 3px 6px rgba(0,0,0,.22); }
     .lg-pm summary { cursor: pointer; display: flex; align-items: center; gap: 6px; list-style: none; } .lg-pm summary::-webkit-details-marker { display: none; } .lg-pm summary img { width: 34px; height: 34px; object-fit: contain; }
     .lg-seal { background: transparent !important; border: 0 !important; padding: 0 !important; cursor: pointer; } .lg-seal img { width: 40px; height: 40px; object-fit: contain; display: block; }
     #lg-pmbg { position: fixed; z-index: 99999; background: #fffaf0; border: 1px solid #c9bb98; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 360px; max-height: 300px; overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.35); } #lg-pmbg i { width: 56px; height: 56px; background: center/cover; cursor: pointer; border: 1px solid #0003; display: block; }
@@ -3529,7 +3529,15 @@
       m.onclick = ev => { const t = ev.target.closest('i'); if (!t) return; state.boardTex.lgPmBg = t.dataset.u || ''; persistState(); lgPmBgApply(); m.remove(); };
       setTimeout(() => document.addEventListener('pointerdown', function f(ev) { if (!ev.target.closest('#lg-pmbg')) m.remove(); document.removeEventListener('pointerdown', f, true); }, true), 0);
     }
-    function lgPmBgApply() { const u = (state.boardTex || {}).lgPmBg; document.documentElement.style.setProperty('--pmi-bg', u ? `url(${u})` : 'rgba(240,226,190,.85)'); }
+    function lgPmBgApply() { const u = (state.boardTex || {}).lgPmBg, R = document.documentElement; R.style.setProperty('--pmi-bg', u ? `url(${u})` : 'rgba(240,226,190,.85)');
+      // 종이 그림이면 가장자리(말린 부분·장식)를 테두리로 써서 글씨가 종이 안쪽에만 오게 해요
+      let pp = null; try { if (u) { const c = paperCat().find(x => x.url === u); if (c) pp = paperNorm(c); } } catch (e) {}
+      const set = (k, v) => { if (v) R.style.setProperty(k, v); else R.style.removeProperty(k); };
+      if (pp) { const pd = pp.pad, ar = pp.ar || 0.8, U = 'url("' + String(u).replace(/"/g, '%22') + '")', sl = pd.map(v => Math.round(v * 1000) / 10 + '%').join(' ');
+        const ws = (RW, mx) => { const RH = RW / ar, px = (f, ref) => Math.max(4, Math.min(mx, Math.round(f * ref))); return [px(pd[0], RH), px(pd[1], RW), px(pd[2], RH), px(pd[3], RW)].map(v => v + 'px').join(' '); };
+        const w1 = ws(260, 60), w2 = ws(150, 30); set('--pmi-bw', w1); set('--pmi-bimg', U + ' ' + sl + ' fill / ' + w1 + ' stretch'); set('--pmi-bw2', w2); set('--pmi-bimg2', U + ' ' + sl + ' fill / ' + w2 + ' stretch'); }
+      else ['--pmi-bw', '--pmi-bimg', '--pmi-bw2', '--pmi-bimg2'].forEach(k => set(k, ''));
+      R.classList.toggle('pmi-img', !!pp); }
     document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#lg-modal .lg-pmw, #lg-modal .lg-cmp')) lgPmBgMenu(e); });
     setTimeout(() => { try { lgPmBgApply(); } catch (e) {} }, 1500);
     // ---- 회차 로그 <-> 퀘스트 연결 (q.logs = 회차 id 목록, q.endLog = 종료 표시한 회차 id) ----
@@ -3828,7 +3836,11 @@
     function lgPmApply() {
       const box = document.querySelector('#lg-modal .lg-box'); if (!box) return; const d = lgDecoGet(), S = (k, v) => { if (v === undefined || v === null || v === '') box.style.removeProperty(k); else box.style.setProperty(k, v); };
       let bg = ''; if (d.pmbg) { const m = /^#([0-9a-f]{6})$/i.exec(d.pmbg); if (m) { const n = parseInt(m[1], 16); bg = 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + ((d.pmo == null ? 55 : d.pmo) / 100) + ')'; } } else if (d.pmo != null) bg = 'rgba(255,248,230,' + d.pmo / 100 + ')';
-      let pimg = ''; try { const pp = d.pmpaper && paperByKey(d.pmpaper); if (pp) pimg = 'url("' + String(pp.url).replace(/"/g, '%22') + '")'; } catch (e) {}
+      let pimg = '', bimg = '', bw = ''; try { const pp = d.pmpaper && paperByKey(d.pmpaper); if (pp) { const u = 'url("' + String(pp.url).replace(/"/g, '%22') + '")', pd = pp.pad || [.1, .09, .1, .09], ar = pp.ar || 0.8, RW = 260, RH = RW / ar, px = (f, ref) => Math.max(6, Math.min(70, Math.round(f * ref)));
+        // 종이 그림의 가장자리(말린 부분·장식)를 테두리로 써서 글씨가 종이 안쪽에만 오게 해요
+        bimg = u + ' ' + pd.map(v => Math.round(v * 1000) / 10 + '%').join(' ') + ' fill / ' + [px(pd[0], RH), px(pd[1], RW), px(pd[2], RH), px(pd[3], RW)].map(v => v + 'px').join(' ') + ' stretch';
+        bw = [px(pd[0], RH), px(pd[1], RW), px(pd[2], RH), px(pd[3], RW)].map(v => v + 'px').join(' '); } } catch (e) {}
+      box.classList.toggle('lg-pmimg', !!bimg); S('--pm-bimg', bimg); S('--pm-bw', bw);
       S('--lg-ff', d.lff ? fontOf(d.lff) : ''); S('--lg-fs', d.lfs ? d.lfs + 'px' : ''); S('--lg-fg', d.lfg); box.classList.toggle('lg-hasfg', !!d.lfg); S('--pm-img', pimg); S('--pm-bg', bg); S('--pm-bs', d.pmbs); S('--pm-bc', d.pmbc); S('--pm-r', d.pmr == null || d.pmr === '' ? '' : d.pmr + 'px'); S('--pm-fg', d.pmfg);
     }
     function lgDecoToggle() { const el = document.getElementById('lg-deco'); if (!el) return; el.hidden = !el.hidden; if (!el.hidden) lgDecoRender(); else if (window.__lgTgt) { window.__lgTgt = ''; window.__lgd = null; try { lgDecoApply(); } catch (e) {} } }
