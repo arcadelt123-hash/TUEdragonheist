@@ -9061,7 +9061,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         fullPadBottom = pt + pb;
       }
       const tags = (q.tags || []).map(t => '#' + t).join(' ');
-      const meta = [q.folder, q.sessionNum ? q.sessionNum + '회차' : '', q.gameDate ? (q.gameDateEnd ? q.gameDate + ' ~ ' + q.gameDateEnd : q.gameDate) : ''].filter(Boolean).join(' · ');
+      const meta = [q.folder, q.sessionNum ? q.sessionNum + '회차' : '', qDateMeta(q)].filter(Boolean).join(' · ');
       el.innerHTML = `
         <span class="qn-pin"></span>
         <div class="qn-top">
@@ -10410,6 +10410,38 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     // ---- v6: 로그 메모 팝오버 / 퀘스트 줄 ----
     function lgPmTog() { LG.pmOpen = !LG.pmOpen; const p = document.getElementById('lg-pmpop'); if (p) p.classList.toggle('on', !!LG.pmOpen); const b = document.getElementById('lg-pm-b'); if (b) { b.classList.toggle('lg-on', !!LG.pmOpen); b.classList.toggle('lg-off', !LG.pmOpen); } }
     function lgQIc(e, id, n) { e.stopPropagation(); if (!n) { lgQSearch(e, id); return; } lgCastToggle('qcol'); }
+    // ---- 2026-11-29: 게임 속 날짜 계산 (하프토스 달력: 30일 × 12달 + 축제 5일, 4년마다 실드밋) · 사건 기점 며칠째 · 마감 D-day ----
+    const H_MON = ['Hammer', 'Alturiak', 'Ches', 'Tarsakh', 'Mirtul', 'Kythorn', 'Flamerule', 'Eleasias', 'Eleint', 'Marpenoth', 'Uktar', 'Nightal'];
+    function hDayOf(rt) {
+      if (!rt) return null; let y, mo, d;
+      if (typeof rt === 'string') { const m = rt.match(/(\d+)\s*DR\s*,?\s*([A-Za-z]+)\s+(\d+)/); if (!m) return null; y = +m[1]; mo = m[2]; d = +m[3]; } else { y = parseInt(rt.year, 10); mo = rt.month; d = parseInt(rt.day, 10) || 1; }
+      const mi = H_MON.findIndex(x => x.toLowerCase() === String(mo || '').toLowerCase()); if (!(y > 0) || mi < 0) return null;
+      const yd = y * 365 + Math.floor((y + 3) / 4), fest = [1, 4, 7, 9, 11].filter(k => mi >= k).length + (mi >= 7 && y % 4 === 0 ? 1 : 0);
+      return yd + mi * 30 + fest + Math.max(1, Math.min(30, d));
+    }
+    function hDayNow() { try { const rt = ((typeof mapData !== 'undefined' && mapData && mapData.realmTime) ? mapData : (mapLocal() || {})).realmTime; return hDayOf(rt); } catch (e) { return null; } }
+    function hRelTxt(n) { return n === 0 ? '오늘' : n > 0 ? n + '일 뒤' : (-n) + '일 전'; }
+    function qDueTxt(q) { const a = hDayOf(q && q.gameDue), n = hDayNow(); if (a == null || n == null) return ''; const k = a - n; return k > 0 ? 'D-' + k : k === 0 ? 'D-day' : '마감 ' + (-k) + '일 지남'; }
+    function qDateMeta(q) {
+      if (!q) return ''; const base = q.gameDate ? (q.gameDateEnd ? q.gameDate + ' ~ ' + q.gameDateEnd : q.gameDate) : '', n = hDayNow(), a = hDayOf(q.gameDate), parts = [];
+      if (base) parts.push(base);
+      if (a != null && n != null && !q.gameDateEnd) parts.push(n >= a ? (n - a === 0 ? '오늘 시작' : '시작 후 ' + (n - a) + '일째') : (a - n) + '일 뒤 시작');
+      const du = qDueTxt(q); if (du) parts.push(du); else if (q.gameDue) parts.push('마감 ' + q.gameDue);
+      return parts.join(' · ');
+    }
+    // 게임 날짜가 넘어가면 (Mod !시간 동기, 지도에서 날짜 바꾸기 등) GM에게 마감이 3일 안쪽이거나 지난 퀘스트를 한 번 알려요
+    function qDueAlert(force) {
+      if (!(AUTH_S.gm && !plView()) || !Array.isArray(state.quests)) return; const n = hDayNow(); if (n == null) return;
+      let last = null; try { last = Number(localStorage.getItem('adv_due_day')) || null; } catch (e) {}
+      if (!force && last === n) return; try { localStorage.setItem('adv_due_day', String(n)); } catch (e) {} if (!force && last == null) return;
+      const L = state.quests.filter(q => q && q.gameDue && !q.deleted && !q.trash && q.status !== 'completed' && q.status !== 'done' && q.status !== 'failed').map(q => ({ q, k: hDayOf(q.gameDue) - n })).filter(x => !isNaN(x.k) && x.k <= 3).sort((a, b) => a.k - b.k);
+      if (!L.length) { if (force) showToast('마감이 3일 안쪽인 퀘스트가 없어요.'); return; }
+      const old = document.getElementById('due-pop'); if (old) old.remove();
+      const el = document.createElement('div'); el.id = 'due-pop'; el.style.cssText = 'position:fixed;right:12px;bottom:70px;z-index:9700;max-width:min(320px,90vw);background:#fffdf6;color:#3b2a14;border:2px solid #b8481f;border-radius:12px;padding:10px 12px;font:13px sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35)';
+      el.innerHTML = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><b>퀘스트 마감</b><small style="opacity:.6">' + escapeHtml(__gameDate()) + '</small><span style="flex:1"></span><button type="button" class="btn-mini" onclick="this.closest(\'#due-pop\').remove()">닫기</button></div>' + L.map(x => '<div style="padding:2px 0;cursor:pointer" onclick="try{openQuestView(\'' + escapeHtml(x.q.id) + '\')}catch(e){}"><b style="color:' + (x.k < 0 ? '#b3261e' : '#8a5a10') + '">' + escapeHtml(x.k > 0 ? 'D-' + x.k : x.k === 0 ? 'D-day' : (-x.k) + '일 지남') + '</b> ' + escapeHtml(x.q.title || '제목 없음') + '</div>').join('');
+      document.body.appendChild(el);
+    }
+    setInterval(() => { try { qDueAlert(false); } catch (e) {} }, 20000);
     // ---- v6: 퀘스트 게임 내 날짜 고르기 (지도의 포가튼 렐름 달력과 같은 항목) ----
     const QDP_MONTHS = [['Hammer', 'Hammer (Deepwinter)'], ['Alturiak', 'Alturiak (The Claw of Winter)'], ['Ches', 'Ches (The Claw of Sunsets)'], ['Tarsakh', 'Tarsakh (The Claw of Storms)'], ['Mirtul', 'Mirtul (The Melting)'], ['Kythorn', 'Kythorn (The Time of Flowers)'], ['Flamerule', 'Flamerule (Summertide)'], ['Eleasias', 'Eleasias (Highsun)'], ['Eleint', 'Eleint (The Fading)'], ['Marpenoth', 'Marpenoth (Leaffall)'], ['Uktar', 'Uktar (The Rotting)'], ['Nightal', 'Nightal (The Drawing Down)']];
     const QDP_SLOTS = ['새벽', '아침', '정오', '오후', '어스름', '일몰', '저녁', '한밤중', '밤의 끄트머리', '어둠달', '밤'];
@@ -10419,8 +10451,10 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       try { const rt = ((typeof mapData !== 'undefined' && mapData) || mapLocal() || {}).realmTime; if (rt) { y = Number(rt.year) || y; mo = rt.month || mo; d = Number(rt.day) || d; fe = rt.festival || ''; } } catch (e) {}
       const m = String(q[F] || '').match(/(\d+)\s*DR\s*,?\s*([A-Za-z]+)\s+(\d+)(?:\s*\[([^\]]*)\])?(?:\s*·\s*(.+))?/); if (m) { y = Number(m[1]); mo = m[2]; d = Number(m[3]) || 1; fe = m[4] || ''; ts = (m[5] || '').trim(); } else if (q[F]) { fe = ''; }
       const ov = document.createElement('div'); ov.id = 'qd-datepick';
-      ov.innerHTML = `<div class="qdp"><h4>${F === 'gameDateEnd' ? '종료 날짜' : '시작 날짜'} (포가튼 렐름 달력)</h4><label>연도 (Year DR)</label><input type="number" id="qdp-y" value="${y}"><label>월 (Harptos Month)</label><select id="qdp-m">${QDP_MONTHS.map(x => `<option value="${x[0]}"${x[0] === mo ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><label>일 (1 ~ 30)</label><input type="number" id="qdp-d" min="1" max="30" value="${d}"><label>시간대</label><select id="qdp-t"><option value="">(없음)</option>${QDP_SLOTS.map(x => `<option${x === ts ? ' selected' : ''}>${x}</option>`).join('')}</select><label>그 날의 이름 · 축제 (선택)</label><input type="text" id="qdp-f" value="${escapeHtml(fe)}" placeholder="예: 대축제 기간"><div class="qdr"><button type="button" id="qdp-c">지우기</button><button type="button" id="qdp-x">취소</button><button type="button" class="pri" id="qdp-ok">적용</button></div></div>`;
+      ov.innerHTML = `<div class="qdp"><h4>${F === 'gameDateEnd' ? '종료 날짜' : F === 'gameDue' ? '마감 날짜' : '시작 날짜'} (포가튼 렐름 달력)</h4><div id="qdp-rel" style="font-size:12px;opacity:.75;margin:-2px 0 6px"></div><label>연도 (Year DR)</label><input type="number" id="qdp-y" value="${y}"><label>월 (Harptos Month)</label><select id="qdp-m">${QDP_MONTHS.map(x => `<option value="${x[0]}"${x[0] === mo ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><label>일 (1 ~ 30)</label><input type="number" id="qdp-d" min="1" max="30" value="${d}"><label>시간대</label><select id="qdp-t"><option value="">(없음)</option>${QDP_SLOTS.map(x => `<option${x === ts ? ' selected' : ''}>${x}</option>`).join('')}</select><label>그 날의 이름 · 축제 (선택)</label><input type="text" id="qdp-f" value="${escapeHtml(fe)}" placeholder="예: 대축제 기간"><div class="qdr"><button type="button" id="qdp-c">지우기</button><button type="button" id="qdp-x">취소</button><button type="button" class="pri" id="qdp-ok">적용</button></div></div>`;
       document.body.appendChild(ov); ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); });
+      const rel = () => { const el = document.getElementById('qdp-rel'); if (!el) return; const a = hDayOf({ year: document.getElementById('qdp-y').value, month: document.getElementById('qdp-m').value, day: document.getElementById('qdp-d').value }), n = hDayNow(); el.textContent = a == null || n == null ? '' : '지금 게임 날짜 기준: ' + hRelTxt(a - n); };
+      ['qdp-y', 'qdp-m', 'qdp-d'].forEach(id => { const e = document.getElementById(id); if (e) { e.addEventListener('input', rel); e.addEventListener('change', rel); } }); rel();
       const fin = v => { q[F] = v; persistState(); ov.remove(); try { renderQuestDetail(); } catch (e) {} try { renderQuests(); } catch (e) {} };
       document.getElementById('qdp-x').onclick = () => ov.remove(); document.getElementById('qdp-c').onclick = () => fin('');
       document.getElementById('qdp-ok').onclick = () => { const yy = parseInt(document.getElementById('qdp-y').value) || 1492, dd = Math.max(1, Math.min(30, parseInt(document.getElementById('qdp-d').value) || 1)), f = document.getElementById('qdp-f').value.trim(), t = document.getElementById('qdp-t').value; fin(`${yy} DR, ${document.getElementById('qdp-m').value} ${dd}${f ? ` [${f}]` : ''}${t ? ' · ' + t : ''}`); };
@@ -10758,7 +10792,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const canDrag = state.sortMode === 'custom';
       const tags = (Array.isArray(q.tags) ? q.tags : []).slice(0, 4).map(t => `<span class="qt-tag">#${escapeHtml(t)}</span>`).join('');
       const npcLine = (Array.isArray(q.npcIds) ? q.npcIds : []).map(npcLike).filter(Boolean).map(n => `<img src="${escapeHtml(n.image || IC_NPC)}" alt="" title="${escapeHtml(n.name || 'NPC')}" draggable="false" onerror="this.src='${IC_NPC}'" />`).join('');
-      const meta = [q.gameDate ? (q.gameDateEnd ? q.gameDate + ' ~ ' + q.gameDateEnd : q.gameDate) : '', (q.sessionNum !== undefined && q.sessionNum !== null && q.sessionNum !== '') ? q.sessionNum + '회차' : '', q.folder].filter(Boolean).join(' · ');
+      const meta = [qDateMeta(q), (q.sessionNum !== undefined && q.sessionNum !== null && q.sessionNum !== '') ? q.sessionNum + '회차' : '', q.folder].filter(Boolean).join(' · ');
       paperDimsKick();
       const pp = qPaperOf(q), pd = pp.pad, ar = pp.ar, tw = Math.max(0.6, Math.min(1.9, Number(q.tw) || Number(q.tscale) || 1)), th = Math.max(0.6, Math.min(1.9, Number(q.th) || Number(q.tscale) || 1)), W = Math.round(236 * Math.sqrt(Math.min(ar, 2.2)) * tw * (ar > 2.2 ? 1.25 : 1));
       const shp = (!pp.full && q.tshape && NOTE_SHAPE[q.tshape]) ? NOTE_SHAPE[q.tshape] : null, pdd = shp ? shp.pad.map(v => v + 0.02) : pd;
@@ -10803,7 +10837,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
             <div class="quest-header">
               <div class="quest-header-left">
                 ${folderImg ? `<img class="folder-ico-only" src="${escapeHtml(folderImg)}" alt="" title="${escapeHtml(q.folder)}" />` : ''}
-                ${q.gameDate ? `<span class="badge-day">${escapeHtml((q.gameDateEnd ? q.gameDate + ' ~ ' + q.gameDateEnd : q.gameDate))}</span>` : ''}
+                ${qDateMeta(q) ? `<span class="badge-day">${escapeHtml(qDateMeta(q))}</span>` : ''}
                 <span class="quest-title-display">${escapeHtml(q.title || '제목 없음')}</span>
               </div>
               <div class="quest-header-right"></div>
@@ -10826,6 +10860,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
                        oninput="state.quests.find(item => item.id === '${q.id}').gameDate = this.value; persistState();" />
                 <input type="text" style="margin-top:6px" value="${escapeHtml(q.gameDateEnd || '')}" placeholder="종료 날짜 (선택 · 눌러서 달력 열기)" onclick="qdDatePick('${q.id}', 'gameDateEnd')"
                        oninput="state.quests.find(item => item.id === '${q.id}').gameDateEnd = this.value; persistState();" />
+                <input type="text" style="margin-top:6px" value="${escapeHtml(q.gameDue || '')}" placeholder="마감 날짜 (선택 · 날짜가 지나가면 GM에게 D-day 알림)" onclick="qdDatePick('${q.id}', 'gameDue')"
+                       oninput="state.quests.find(item => item.id === '${q.id}').gameDue = this.value; persistState();" />
               </div>
 
               <div class="field-group">
@@ -10887,7 +10923,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     function renderQuestView() {
       const m = document.getElementById('quest-view'), q = qvId && state.quests.find(x => x.id === qvId);
       if (!q) { m.classList.remove('open'); return; }
-      const meta = [q.gameDate ? (q.gameDateEnd ? q.gameDate + ' ~ ' + q.gameDateEnd : q.gameDate) : '', (q.sessionNum !== undefined && q.sessionNum !== null && q.sessionNum !== '') ? q.sessionNum + '회차' : '', q.folder].filter(Boolean).join(' · ');
+      const meta = [qDateMeta(q), (q.sessionNum !== undefined && q.sessionNum !== null && q.sessionNum !== '') ? q.sessionNum + '회차' : '', q.folder].filter(Boolean).join(' · ');
       const npcs = (Array.isArray(q.npcIds) ? q.npcIds : []).map(npcLike).filter(Boolean).map(n => `<img src="${escapeHtml(n.image || IC_NPC)}" alt="" title="${escapeHtml(n.name || 'NPC')}" onerror="this.src='${IC_NPC}'">`).join('');
       const tags = (Array.isArray(q.tags) ? q.tags : []).map(t => `<span>#${escapeHtml(t)}</span>`).join('');
       const done = q.status === 'completed';
