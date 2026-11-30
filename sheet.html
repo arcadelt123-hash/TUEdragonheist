@@ -5457,6 +5457,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
   function list(el) { [...el.childNodes].forEach(c => { if (c.nodeType !== 3 || !/[A-Za-z]/.test(c.nodeValue)) return; const en = c.nodeValue; const ko = en.split(/(,\s*|\s·\s)/).map(t => /^(,\s*|\s·\s)$/.test(t) ? t : (WORD[t.trim().toLowerCase()] || tn(t) || (() => { let x = t; TERM.forEach(([re, to]) => { x = x.replace(re, to); }); return x.replace(/(\d+)\s*ft\b/gi, '$1피트'); })())).join(''); if (ko !== en) { const sp = document.createElement('span'); sp.innerHTML = esc(ko) + EN(en.trim()); c.replaceWith(sp); } }); }
   function css() { if (document.getElementById('ko-sheet-css')) return; const st = document.createElement('style'); st.id = 'ko-sheet-css'; st.textContent = '.r20v .ko-en{display:none!important;margin-left:5px;font-size:.78em;font-weight:400;opacity:.62}body.ko-en-on .r20v .ko-en{display:inline!important}.r20v .ko-en-b{display:none;margin-top:8px;padding-top:6px;border-top:1px dashed #0002;font-size:.85em;opacity:.7}body.ko-en-on .r20v .ko-en-b{display:block}'; document.head.appendChild(st); }
   window.__koTn = s => (window.KO_SHEET && tn(s)) || null;
+  document.addEventListener('keydown', e => { try { if (parent !== window && parent.__koEnKey) parent.__koEnKey(e); } catch (x) {} });
   window.__koEnApply = function () { let on = false; try { on = !!(parent.__koEn && parent.__koEn()); } catch (e) {} document.body.classList.toggle('ko-en-on', on); };
   window.__koSheet = function (root) {
     if (!root) return; css(); window.__koEnApply();

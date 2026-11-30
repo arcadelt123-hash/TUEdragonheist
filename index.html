@@ -640,6 +640,9 @@
     .qv-paper .qv-done span { display: none; }
     .qv-paper .qv-done img, .qv-paper .qv-done svg { width: 2.6em; height: 2.6em; filter: drop-shadow(0 1px 2px rgba(60,40,10,.35)); }
     .qv-paper .qv-foot { margin-top: auto; }
+    .qv-paper .qv-flow { display: block; }
+    .qv-paper .qv-flow > :not(.qv-notch) { margin-bottom: .7em; }
+    .qv-paper .qv-flow > .qv-head, .qv-paper .qv-flow > .qv-meta, .qv-paper .qv-flow > .qv-npc { overflow: hidden; }
     .qv-tagbar { display: flex; align-items: center; gap: .5em; justify-content: center; flex: none; padding-top: .3em; }
     .qv-tgl { border: 0; background: transparent; cursor: pointer; font-weight: 800; font-size: 1.1em; color: #6b5226; opacity: .75; line-height: 1; padding: 0 .2em; }
     .qv-tagbar.hide .qv-tags { display: none; } .qv-tagbar.hide .qv-tgl { opacity: .35; }
@@ -2552,8 +2555,7 @@
       <details class="land-box" id="lamp-box" ontoggle="if(this.open)lampBoxRender()"><summary>등불 아이콘 (접속 · 저장 표시)</summary><div id="lamp-body" class="manual"></div></details>
       <details class="land-box" id="cluebg-box" ontoggle="if(this.open)clueBgBoxRender()"><summary>기록함 단서 탭 배경</summary><div id="cluebg-body" class="manual"></div></details>
       <details class="land-box" id="dev-box" ontoggle="if(this.open)devRender()"><summary>기기 관리 · 보안 (로그인)</summary><div id="dev-body" class="manual"></div></details>
-      <details class="land-box" id="koen-box" ontoggle="if(this.open){var c=document.getElementById('koen-cb');if(c)c.checked=window.__koEn();}"><summary>번역 · 원문 같이 보기</summary><div class="manual"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="koen-cb" onchange="koEnSet(this.checked)"> 한국어로 옮긴 이름·설명 옆에 영어 원문을 작게 같이 보기</label><p style="font-size:.82rem;opacity:.75;margin:6px 0 0">상점 상품 설명, Roll20 시트 보기의 자원·공격·특성·주문에 적용돼요. 이 기기에서만 바뀌어요. (사용설명서는 화면 안내로 대신해서 뺐어요)</p></div></details>
-      <details class="land-box" id="tutset-box"><summary>화면 안내</summary><div class="manual"><p style="font-size:.85rem;margin:0 0 8px">화면 안내는 화면마다 처음 한 번만 떠요. 위 메뉴의 <b>?</b> 버튼이나 F2를 누르면 지금 화면 안내를 다시 볼 수 있어요. GM 화면에서는 저절로 뜨지 않아요.</p><button class="btn btn-secondary" onclick="window.advTutReset&&advTutReset();showToast('이 기기에서 화면 안내를 처음부터 다시 보여 줄게요.')">처음부터 다시 보기</button></div></details>
+      <details class="land-box" id="tutset-box"><summary>화면 안내</summary><div class="manual"><p style="font-size:.85rem;margin:0 0 8px">화면 안내는 화면마다 처음 한 번만 떠요. 위 메뉴의 <b>?</b> 버튼이나 F2를 누르면 지금 화면 안내를 다시 볼 수 있어요. GM 화면에서는 저절로 뜨지 않아요.</p><p style="font-size:.85rem;margin:0 0 8px">한국어로 옮긴 이름·설명 옆에 영어 원문을 같이 보려면 <b>Q</b> 키를 누르세요. 다시 누르면 꺼져요.</p><button class="btn btn-secondary" onclick="window.advTutReset&&advTutReset();showToast('이 기기에서 화면 안내를 처음부터 다시 보여 줄게요.')">처음부터 다시 보기</button></div></details>
       <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
         <button class="btn btn-primary" onclick="closeFolderModal()">확인 및 저장</button>
       </div>
@@ -5512,7 +5514,7 @@
       f1: { name: '켈틱 장식 종이', paper: true, builtin: true, full: true, ar: 0.877, pad: [0.17, 0.17, 0.15, 0.17], url: 'img/img_223dc968.webp' },
       f2: { name: '꽃 장식 필사본', paper: true, builtin: true, full: true, ar: 0.884, pad: [0.13, 0.19, 0.13, 0.22], url: 'img/img_8e0c38c0.webp' },
       f3: { name: '꽃 모서리 양피지', paper: true, builtin: true, full: true, ar: 1.0, pad: [0.14, 0.18, 0.14, 0.25], url: 'img/img_97127659.webp' },
-      f4: { name: '노란 문양 종이', paper: true, builtin: true, full: true, ar: 0.682, pad: [0.24, 0.1, 0.1, 0.1],   /* 점검(11/30): 왼쪽 위 장식은 위 24% 안에만 있어서 그 아래는 테두리 안쪽 끝까지 쓰기 */ url: 'img/img_c535b702.webp' },
+      f4: { name: '노란 문양 종이', paper: true, builtin: true, full: true, ar: 0.682, pad: [0.24, 0.1, 0.1, 0.1], qvPad: [0.075, 0.1, 0.1, 0.1], notch: [0.31, 0.25],   /* 점검(11/30): 펼친 카드는 위 테두리 바로 아래부터 쓰고, 왼쪽 위 장식 자리(가로 31%·세로 25%)만 비워 둬요 */ url: 'img/img_c535b702.webp' },
       f5: { name: '문장 테두리 종이', paper: true, builtin: true, full: true, ar: 0.661, pad: [0.2, 0.17, 0.2, 0.17], url: 'img/img_479e888e.webp' },
       f6: { name: '불에 그을린 종이', paper: true, builtin: true, full: true, ar: 0.755, pad: [0.15, 0.14, 0.14, 0.14], url: 'img/img_efcd240b.webp' },
       f7: { name: '얼룩진 낡은 종이', paper: true, builtin: true, full: true, ar: 1.356, pad: [0.12, 0.1, 0.12, 0.1], url: 'img/img_68ddd0c3.webp' },
@@ -6488,7 +6490,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: '8982ddf4', map: '8af481da' };
+    const SUBDOC_VER = { sheet: '5f8b744b', map: '8af481da' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -6815,6 +6817,9 @@
     function scMatch(o, q) { const a = scNorm(o.n), b = scNorm(koN(o)); return String(q).split(/\s+/).filter(Boolean).every(t => { const n = scNorm(t); return !n || a.includes(n) || b.includes(n); }); }
     /* 점검(11/30): 원문 같이 보기 (이 기기만) */
     window.__koEn = function () { try { return localStorage.getItem('adv_ko_en') === '1'; } catch (e) { return false; } };
+    // 11/30: Q 키로 영어 원문 같이 보기 켜고 끄기 (입력칸에서는 무시)
+    window.__koEnKey = function (e) { try { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false; if (!(e.code === 'KeyQ' || e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ')) return false; const t = e.target, tg = t && t.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable)) return false; const on = !window.__koEn(); koEnSet(on); showToast(on ? '영어 원문 같이 보기 켬 (Q로 끄기)' : '영어 원문 같이 보기 끔'); return true; } catch (x) { return false; } };
+    document.addEventListener('keydown', e => { window.__koEnKey(e); });
     function koEnSet(v) { try { localStorage.setItem('adv_ko_en', v ? '1' : '0'); } catch (e) {} document.body.classList.toggle('ko-en-on', !!v); document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.__koEnApply && f.contentWindow.__koEnApply(); } catch (e) {} }); }
     try { document.addEventListener('DOMContentLoaded', () => document.body.classList.toggle('ko-en-on', window.__koEn())); if (document.body) document.body.classList.toggle('ko-en-on', window.__koEn()); } catch (e) {}
     const SHOP_FKO = { 'Gaming Sets': '놀이 도구', Wands: '완드', Junk: '잡동사니', 'Heavy Armor': '중갑', Shield: '방패', "Artisan's Tools": '장인 도구', 'Light Armor': '경갑', Equipment: '장비', Poisons: '독', 'Martial Melee': '군용 근접 무기', Ammunition: '탄약', Trinkets: '장신구·잡화', Loot: '전리품', 'Art Object': '예술품', 'Musical Instruments': '악기', 'Medium Armor': '평갑', 'Wondrous items': '경이로운 물건', Gemstone: '보석', 'Simple Ranged': '단순 원거리 무기', Rods: '로드', Containers: '용기', Tool: '도구', Treasure: '보물', 'Adventuring Gear': '모험 장비', Scrolls: '두루마리', 'Trade Goods': '교역품', Improvised: '임시 무기', Food: '음식', 'Martial Ranged': '군용 원거리 무기', 'Simple Melee': '단순 근접 무기', Rings: '반지', Clothing: '의복', Potions: '물약', Consumable: '소모품' };
@@ -11056,12 +11061,14 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const tags = (Array.isArray(q.tags) ? q.tags : []).map(t => `<span>#${escapeHtml(t)}</span>`).join('');
       const done = q.status === 'completed';
       paperDimsKick();
-      const pp = qPaperOf(q), box = document.getElementById('qv-box'), ar = pp.ar, pd = pp.pad;
+      const pp = qPaperOf(q), box = document.getElementById('qv-box'), ar = pp.ar, pd = pp.qvPad || pp.pad;
       const VW = Math.min(window.innerWidth * 0.94, 3000), VH = window.innerHeight * 0.9;
       const w = Math.round(Math.min(VW, VH * ar, 660 * Math.sqrt(ar))), h = Math.round(w / ar);
       box.className = 'modal-box qv-card qv-paper' + (q.fc ? ' qv-fc' : '');
       box.style.cssText = `width:${w}px;height:${h}px;background-image:url(${pp.url});padding:${Math.round(h * pd[0])}px ${Math.round(w * pd[1])}px ${Math.round(h * pd[2])}px ${Math.round(w * pd[3])}px;--fs:${Math.max(12, Math.min(17, w / 30)).toFixed(1)}px;${q.fc ? '--qv-fc:' + q.fc + ';' : ''}`;
-      box.innerHTML = `<div class="qv-in"><div class="qv-body">${q.bannerImage ? `<img class="qv-banner" src="${escapeHtml(q.bannerImage)}" alt="" onerror="this.style.display='none'">` : ''}<div class="qv-head"><div class="qv-title">${escapeHtml(q.title || '제목 없음')}</div><button class="qv-quill" title="수정" aria-label="수정" onclick="questViewEdit()"><img src="${IC_FEATHER}" alt=""></button></div>${meta ? `<div class="qv-meta">${escapeHtml(meta)}</div>` : ''}${npcs ? `<div class="qv-npc">${npcs}</div>` : ''}${q.description ? `<div class="qv-txt">${escapeHtml(q.description)}</div>` : ''}${q.outcome ? `<div class="qv-txt">${escapeHtml(q.outcome)}</div>` : ''}<div class="qv-foot"><button class="qv-done" onclick="qvToggle('${q.id}')" title="${done ? '진행 중으로 복귀' : '완료 처리'}" aria-label="${done ? '진행 중으로 복귀' : '퀘스트 완료 처리'}">${done ? ICONS.scrollClosed : ICONS.scrollOpen}<span>${done ? '완료됨' : '진행 중'}</span></button></div>${tags ? `<div class="qv-tagbar${qvTagsHide ? ' hide' : ''}"><button type="button" class="qv-tgl" onclick="qvTagsToggle()" title="태그 ${qvTagsHide ? '보이기' : '가리기'}" aria-label="태그 보이기/가리기">#</button><div class="qv-tags">${tags}</div></div>` : ''}</div></div>`;
+      const nt = pp.notch ? `<div class="qv-notch" aria-hidden="true" style="float:left;width:${Math.max(0, Math.round(w * (pp.notch[0] - pd[3])))}px;height:${Math.max(0, Math.round(h * (pp.notch[1] - pd[0])))}px;margin:0 8px 4px 0"></div>` : '';
+      box.innerHTML = `<div class="qv-in"><div class="qv-body">${nt}${q.bannerImage ? `<img class="qv-banner" src="${escapeHtml(q.bannerImage)}" alt="" onerror="this.style.display='none'">` : ''}<div class="qv-head"><div class="qv-title">${escapeHtml(q.title || '제목 없음')}</div><button class="qv-quill" title="수정" aria-label="수정" onclick="questViewEdit()"><img src="${IC_FEATHER}" alt=""></button></div>${meta ? `<div class="qv-meta">${escapeHtml(meta)}</div>` : ''}${npcs ? `<div class="qv-npc">${npcs}</div>` : ''}${q.description ? `<div class="qv-txt">${escapeHtml(q.description)}</div>` : ''}${q.outcome ? `<div class="qv-txt">${escapeHtml(q.outcome)}</div>` : ''}<div class="qv-foot"><button class="qv-done" onclick="qvToggle('${q.id}')" title="${done ? '진행 중으로 복귀' : '완료 처리'}" aria-label="${done ? '진행 중으로 복귀' : '퀘스트 완료 처리'}">${done ? ICONS.scrollClosed : ICONS.scrollOpen}<span>${done ? '완료됨' : '진행 중'}</span></button></div>${tags ? `<div class="qv-tagbar${qvTagsHide ? ' hide' : ''}"><button type="button" class="qv-tgl" onclick="qvTagsToggle()" title="태그 ${qvTagsHide ? '보이기' : '가리기'}" aria-label="태그 보이기/가리기">#</button><div class="qv-tags">${tags}</div></div>` : ''}</div></div>`;
+      if (nt) { const bd = box.querySelector('.qv-body'), ft = bd && bd.querySelector(':scope > .qv-foot'), fl = document.createElement('div'); if (bd) { fl.className = 'qv-flow'; [...bd.children].forEach(c => { if (c !== ft) fl.appendChild(c); }); bd.insertBefore(fl, ft || null); } }   // 장식 자리만 비우고 글은 그 옆·아래로 흐르게
       m.classList.add('open'); qvMoreInit(); try { gmQvMemos(q); } catch (e) {}
     }
     function qvScroll(d) { const sc = document.querySelector('#qv-box .qv-in'); if (sc) sc.scrollBy({ top: d * Math.max(80, sc.clientHeight * 0.7), behavior: 'smooth' }); }
@@ -12475,7 +12482,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     $('fbc-txt').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send($('fbc-txt')); } };
     var box = document.createElement('details'); box.className = 'land-box'; box.id = 'fb-box';
     box.innerHTML = '<summary>실시간 채팅 (Firebase)</summary><div class="manual"><p style="font-size:.85rem">Firebase 콘솔의 <code>firebaseConfig</code> 글을 아래에 통째로 붙여넣고 저장하세요. 같은 사이트 주소를 쓰는 사람끼리 한 방에서 대화해요.</p><textarea id="fb-cfg" rows="6" style="width:100%;box-sizing:border-box" placeholder="const firebaseConfig = { apiKey: ..., ... };"></textarea><div style="margin:6px 0"><label style="font-size:.85rem">내 채팅 이름(비우면 자동) <input id="fb-nick" maxlength="30" style="width:140px"></label></div><div style="margin:6px 0"><label style="font-size:.85rem">내 채팅 말풍선 색 <input id="fb-col" type="color" style="width:38px;height:24px;padding:0;vertical-align:middle"></label> <button class="btn" id="fb-colx" type="button">기본색</button></div><button class="btn btn-primary" id="fb-save">저장하고 연결</button> <button class="btn" id="fb-off">연결 끊기</button><p id="fb-status" style="font-size:.8rem;opacity:.75"></p></div>';
-    var ref = $('dev-box') || $('koen-box'); if (ref && ref.parentNode) ref.parentNode.insertBefore(box, ref); else document.body.appendChild(box);
+    var ref = $('dev-box') || $('tutset-box'); if (ref && ref.parentNode) ref.parentNode.insertBefore(box, ref); else document.body.appendChild(box);
     $('fb-nick').value = ls(NK); $('fb-col').value = myColor() || '#fff0d2'; $('fb-col').oninput = function () { ls(CK, this.value); }; $('fb-colx').onclick = function () { ls(CK, null); $('fb-col').value = '#fff0d2'; }; if (ls(KEY)) $('fb-cfg').placeholder = '(저장된 설정이 있어요. 바꾸려면 새로 붙여넣으세요)';
     $('fb-save').onclick = function () {
       ls(NK, $('fb-nick').value.trim() || null); var t = $('fb-cfg').value.trim();
