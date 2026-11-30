@@ -3494,13 +3494,13 @@
     }
     async function lgPartyDel(id) { if (!(await jConfirm('이 회차에 붙은 전투 상태를 지울까요?'))) return; const L = (state.boardTex || {}).lgParty || {}; delete L[id]; persistState(); lgKeepShow(); }
     window.lgPartyDel = lgPartyDel;
-    async function lgSaveLog(msgs, av, label, title, dt, date, party) {
+    async function lgSaveLog(msgs, av, label, title, dt, date, party, extra) {
       const meta = { id: Date.now(), label, title, date: dt, n: msgs.length };
       showToast('로그 저장 중… (' + msgs.length + '줄)');
       try {
         const r = await fetchT(execUrl(), { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ __log: 'put', meta, msgs, av }) }, 90000);
         if (r.status !== 'OK') throw new Error(r.message || r.status);
-        meta.srv = 1; try { lgPartySave(meta.id, party); } catch (e) {} try { if (dcGmOn()) dcSend('pub', [{ k: 'log:' + meta.id, c: 'log', t: '세션 로그: ' + label + (title ? ' — ' + title : '') }]); } catch (e) {} LG.idx.push(meta); LG.data[meta.id] = msgs; LG.av[meta.id] = av; LG.idx.sort((p, q) => String(p.date || '').localeCompare(String(q.date || '')) || p.id - q.id);
+        meta.srv = 1; try { lgPartySave(meta.id, party); } catch (e) {} try { lgExtraSave(meta.id, extra); } catch (e) {} try { if (dcGmOn()) dcSend('pub', [{ k: 'log:' + meta.id, c: 'log', t: '세션 로그: ' + label + (title ? ' — ' + title : '') }]); } catch (e) {} LG.idx.push(meta); LG.data[meta.id] = msgs; LG.av[meta.id] = av; LG.idx.sort((p, q) => String(p.date || '').localeCompare(String(q.date || '')) || p.id - q.id);
         lgList(); lgShow(meta.id); showToast('로그를 저장했어요'); try { if (AUTH_S.gm && !plView()) setTimeout(() => sessSumOpen(), 600); } catch (e) {}
       } catch (e) { jAlert('로그 저장 실패: ' + (e.message || e) + '\n(앱스크립트 서버 코드를 새 버전으로 다시 배포했는지 확인해주세요)'); }
     }
@@ -3693,6 +3693,14 @@
       ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
     }
     window.lgDiaryEdit = lgDiaryEdit;
+    // 회차 날씨·음악: 로그 서버 목록에는 칸이 없어서 저널 데이터(boardTex.lgExtra)에 둬요
+    function lgWeatherNow() { try { const rt = ((typeof mapData !== 'undefined' && mapData && mapData.realmTime) ? mapData : (mapLocal() || {})).realmTime; return rt && rt.weather ? String(rt.weather).slice(0, 40) : ''; } catch (e) { return ''; } }
+    function lgMusicList(v) { return (Array.isArray(v) ? v : []).map(x => typeof x === 'string' ? x : (x && (x.title || x.name || x.t)) || '').map(x => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 60); }
+    function lgExtraSave(id, ex) { ex = ex || {}; const w = String(ex.w || '').slice(0, 40), mu = lgMusicList(ex.music); if (!w && !mu.length) return; const bt = state.boardTex; bt.lgExtra = bt.lgExtra || {}; bt.lgExtra[id] = { w, mu }; persistState(); }
+    function lgExtraHtml(id) {
+      const x = ((state.boardTex || {}).lgExtra || {})[id]; if (!x || (!x.w && !(x.mu || []).length)) return '';
+      return `<div class="lg-ex" style="margin:4px 0 8px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:.86rem;opacity:.9">${x.w ? `<span><b style="opacity:.7">날씨</b> ${escapeHtml(x.w)}</span>` : ''}${(x.mu || []).length ? `<details style="flex:1;min-width:200px"><summary style="cursor:pointer"><b style="opacity:.7">이번 회차 음악</b> ${x.mu.length}곡</summary><ol style="margin:4px 0 0 18px;padding:0">${x.mu.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ol></details>` : ''}</div>`;
+    }
     function lgSumGet(id) { return ((state.boardTex || {}).lgSum || {})[id] || ''; }
     function lgCastLock(id) { try { const D = state.boardTex.lgCastDel && state.boardTex.lgCastDel[id]; if (!D) return; let ch = 0; Object.keys(D).forEach(k => { if (D[k] === 1) { D[k] = 2; ch = 1; } }); if (ch) persistState(); } catch (e) {} }
     function lgCastRestore(id) { const D = state.boardTex.lgCastDel && state.boardTex.lgCastDel[id]; if (D) { Object.keys(D).forEach(k => { if (D[k] === 1) delete D[k]; }); if (!Object.keys(D).length) delete state.boardTex.lgCastDel[id]; } persistState(); lgKeepShow(); }
@@ -4051,7 +4059,7 @@
     function lgShow(id, hit) {
       if (LG.cur && LG.cur !== id) { lgCastLock(LG.cur); LG.mo = {}; } LG.cur = id; lgList(); const main = document.getElementById('lg-main'), x = LG.idx.find(a => a.id === id); if (!LG.data[id]) main.innerHTML = '<div class="lg-empty">불러오는 중…</div>';
       lgLoad(id).then(ms => {
-        const canEd = x.srv && AUTH_S.gm && !plView(), sm = lgSumGet(id); let prev = null, h = `<div class="lg-h">${escapeHtml(x.label)} — <span class="lg-ht${canEd ? ' ed' : ''}"${canEd ? ` onclick="lgInfoEdit(${x.id})" title="눌러서 제목 고치기"` : ''}>${escapeHtml(x.title || '(제목 없음)')}</span></div>${sm || canEd ? `<div class="lg-sum${canEd ? ' ed' : ''}${sm ? '' : ' empty'}"${canEd ? ` onclick="lgInfoEdit(${x.id})" title="눌러서 요약 고치기"` : ''}>${escapeHtml(sm || '(한 줄보다 조금 긴 요약을 적어 보세요)')}</div>` : ''}${x.srv ? `<div class="lg-hb"><button class="lg-rune" title="이 로그 삭제" aria-label="이 로그 삭제" onclick="lgDel(${x.id})"><img src="${IC_RUNE}" alt=""></button>${AUTH_S.gm && !plView() ? `<button class="btn btn-secondary" style="padding:2px 10px;font-size:.78rem;margin-left:8px" title="회차 이름 · 제목 · 날짜 고치기" onclick="lgInfoEdit(${x.id})">정보 수정</button>` : ''}</div>` : ''}`;
+        const canEd = x.srv && AUTH_S.gm && !plView(), sm = lgSumGet(id); let prev = null, h = `<div class="lg-h">${escapeHtml(x.label)} — <span class="lg-ht${canEd ? ' ed' : ''}"${canEd ? ` onclick="lgInfoEdit(${x.id})" title="눌러서 제목 고치기"` : ''}>${escapeHtml(x.title || '(제목 없음)')}</span></div>${lgExtraHtml(id)}${sm || canEd ? `<div class="lg-sum${canEd ? ' ed' : ''}${sm ? '' : ' empty'}"${canEd ? ` onclick="lgInfoEdit(${x.id})" title="눌러서 요약 고치기"` : ''}>${escapeHtml(sm || '(한 줄보다 조금 긴 요약을 적어 보세요)')}</div>` : ''}${x.srv ? `<div class="lg-hb"><button class="lg-rune" title="이 로그 삭제" aria-label="이 로그 삭제" onclick="lgDel(${x.id})"><img src="${IC_RUNE}" alt=""></button>${AUTH_S.gm && !plView() ? `<button class="btn btn-secondary" style="padding:2px 10px;font-size:.78rem;margin-left:8px" title="회차 이름 · 제목 · 날짜 고치기" onclick="lgInfoEdit(${x.id})">정보 수정</button>` : ''}</div>` : ''}`;
         const pmH = lgPmHtml(id);
         const AVm = LG.av[id] || {}, AVn = {}, stat = !((LG.idx.find(a => a.id === id)) || {}).srv, hid = lgNmHide(); Object.keys(AVm).forEach(k => { AVn[nameKey(k)] = AVm[k]; });
         const avu = n => (stat ? LG_TOK[String(n).replace(/\s*\(GM\)\s*$/, '')] : '') || AVm[n] || AVn[nameKey(n)] || lgAvG(n) || '', avh = n => avu(n) ? `<img class="lg-av" loading="lazy" src="${escapeHtml(avu(n))}" alt="" title="${escapeHtml(n)}" ${AVm['@alt:' + n] ? 'style="cursor:pointer" onclick="lgAlt(this)"' : ''} onerror="this.remove()">` : '', nmh = n => (hid && avu(n)) ? '' : escapeHtml(n);
@@ -5261,7 +5269,7 @@
       return new Date().toLocaleDateString('sv-SE');
     };
     // ---- Roll20 (ParchmentCards Mod) 연동: 날짜·상점 거래 복사 / Roll20 날짜 받기 ----
-    function r20Rt() { try { const rt = ((typeof mapData !== 'undefined' && mapData && mapData.realmTime) ? mapData : (mapLocal() || {})).realmTime; if (rt && rt.month) return { year: Number(rt.year) || 1492, month: String(rt.month), day: Number(rt.day) || 1, timeSlot: String(rt.timeSlot || ''), festival: String(rt.festival || '') }; } catch (e) {} return null; }
+    function r20Rt() { try { const rt = ((typeof mapData !== 'undefined' && mapData && mapData.realmTime) ? mapData : (mapLocal() || {})).realmTime; if (rt && rt.month) return { year: Number(rt.year) || 1492, month: String(rt.month), day: Number(rt.day) || 1, timeSlot: String(rt.timeSlot || ''), festival: String(rt.festival || '') , weather: String(rt.weather || '')}; } catch (e) {} return null; }
     function r20DateCmd() { const r = r20Rt(); if (!r) return ''; return '!시간 동기 ' + [r.year, r.month, r.day, r.timeSlot || 'Morning', r.festival].join('|'); }
     // ---- 확장 연동: 거래가 바뀌면 !상점반영 명령을 확장에게 넘겨요 (확장의 '자동 반영'이 켜져 있을 때만 Roll20에 입력돼요) ----
     let __r20Last = null;
@@ -5289,7 +5297,7 @@
     function r20Open() {
       if (!AUTH_S.gm || plView()) return; const old = document.getElementById('r20-ov'); if (old) old.remove();
       const ov = document.createElement('div'); ov.id = 'r20-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center';
-      const r = r20Rt(), dt = r ? r.year + ' DR, ' + r.month + ' ' + r.day + (r.timeSlot ? ' · ' + r.timeSlot : '') + (r.festival ? ' [' + r.festival + ']' : '') : '(지도에 날짜가 없어요)';
+      const r = r20Rt(), dt = r ? r.year + ' DR, ' + r.month + ' ' + r.day + (r.timeSlot ? ' · ' + r.timeSlot : '') + (r.festival ? ' [' + r.festival + ']' : '') + (r.weather ? ' · ' + r.weather : '') : '(지도에 날짜가 없어요)';
       ov.innerHTML = `<div style="background:#fbf3df;color:#3b2a14;border:2px solid #b8893a;border-radius:12px;padding:14px;width:min(460px,94vw);font:13px sans-serif"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Roll20 연동 (ParchmentCards)</b><button class="btn btn-secondary" style="padding:3px 10px" onclick="document.getElementById('r20-ov').remove()">닫기</button></div>
         <p style="margin:8px 0 4px">인게임 날짜: <b>${escapeHtml(dt)}</b></p>
         <p style="opacity:.7;margin:0 0 10px">복사한 글을 Roll20 채팅에 붙여넣으면 Mod가 처리해요. (Roll20에 ParchmentCards가 켜져 있어야 해요)</p>
@@ -5300,8 +5308,8 @@
     // Roll20 Mod의 "저널에 반영" 링크: ...#r20date=1492|Mirtul|15|Morning|축제
     async function r20ApplyDate(key) {
       const p = String(key || '').split('|').map(x => x.trim()), y = parseInt(p[0], 10), mo = p[1], d = parseInt(p[2], 10) || 1; if (!(y > 0) || !mo) return;
-      if (!(await jConfirm('Roll20 날짜로 저널의 인게임 날짜를 바꿀까요?\n\n' + y + ' DR, ' + mo + ' ' + d + (p[3] ? ' · ' + p[3] : '') + (p[4] ? ' [' + p[4] + ']' : '')))) return;
-      const apply = base => { base = base || { maps: [], pins: [] }; base.realmTime = Object.assign({}, base.realmTime || {}, { year: y, month: mo, day: Math.max(1, Math.min(30, d)), timeSlot: p[3] || (base.realmTime || {}).timeSlot || 'Morning', festival: p[4] || '' }); mapSave(base, true); try { if (mapReady) mapInit(base); } catch (e) {} showToast('인게임 날짜를 Roll20과 맞췄어요.'); };
+      if (!(await jConfirm('Roll20 날짜로 저널의 인게임 날짜를 바꿀까요?\n\n' + y + ' DR, ' + mo + ' ' + d + (p[3] ? ' · ' + p[3] : '') + (p[4] ? ' [' + p[4] + ']' : '') + (p[5] ? '\n날씨: ' + p[5] : '')))) return;
+      const apply = base => { base = base || { maps: [], pins: [] }; base.realmTime = Object.assign({}, base.realmTime || {}, { year: y, month: mo, day: Math.max(1, Math.min(30, d)), timeSlot: p[3] || (base.realmTime || {}).timeSlot || 'Morning', festival: p[4] || '', weather: p.length > 5 ? String(p[5] || '').slice(0, 40) : ((base.realmTime || {}).weather || '') }); mapSave(base, true); try { if (mapReady) mapInit(base); } catch (e) {} showToast('인게임 날짜를 Roll20과 맞췄어요.'); };
       srvMapLoad(dd => { const ok = dd && ((dd.maps && dd.maps.length) || (dd.pins && dd.pins.length) || dd.imageData); const loc = mapLocal(); if (ok) apply(dd); else if (loc) apply(loc); else showToast('지도 데이터를 불러오지 못해서 날짜를 바꾸지 못했어요.'); }, () => { const loc = mapLocal(); if (loc) apply(loc); else showToast('지도 데이터를 불러오지 못해서 날짜를 바꾸지 못했어요.'); });
     }
     (function () { try { const m = String(location.hash || '').match(/^#r20date=(.+)$/); if (!m) return; const key = decodeURIComponent(m[1]); let n = 0; const t = setInterval(() => { if (++n > 360) { clearInterval(t); return; } if (!(AUTH_S.gm && !plView())) return; clearInterval(t); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} r20ApplyDate(key); }, 500); } catch (e) {} })();
@@ -6538,7 +6546,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: '5869eb36', map: '6104d64f' };
+    const SUBDOC_VER = { sheet: '5869eb36', map: 'bd16173d' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -10301,7 +10309,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const title = (await jPrompt('한 줄 제목 (선택)', d.title || '')) || '';
       const dt = (await jPrompt('날짜 (YYYY-MM-DD)', d.date || calYmd(new Date()))) || calYmd(new Date());
       try { lgOpen(); } catch (e) {}
-      return lgSaveLog(r.msgs, av, label, title, dt, dt, d.party);
+      return lgSaveLog(r.msgs, av, label, title, dt, dt, d.party, { w: d.weather || lgWeatherNow(), music: d.music || (d.pendLog && d.pendLog.music) });
     }
     window.addEventListener('message', e => {
       if (e.source !== window) return; const d = e.data; if (!d || d.src !== 'r20jh-ext') return;

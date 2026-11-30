@@ -1121,7 +1121,8 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
             month: calMonthSelect.value,
             day: parseInt(calDayInput.value) || 1,
             timeSlot: calTimeSlotSelect.value,
-            festival: calFestivalInput.value.trim()
+            festival: calFestivalInput.value.trim(),
+            weather: (appData.realmTime && appData.realmTime.weather) || ''
         };
         calendarModal.style.display = 'none';
         updateRealmClockDisplay();
@@ -1152,7 +1153,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
         const rt = appData.realmTime;
         let festivalText = (rt.festival && rt.festival.trim() !== "") ? ` [${rt.festival}]` : "";
         displayDateStr.textContent = `${rt.year} DR, ${rt.month} ${rt.day || 1}${festivalText}`;
-        displayTimeStr.textContent = getTimeSlotKorean(rt.timeSlot);
+        displayTimeStr.textContent = getTimeSlotKorean(rt.timeSlot) + (rt.weather ? ' · ' + rt.weather : '');
     }
 
     toggleCatFilterBtn.addEventListener('click', (e) => {
