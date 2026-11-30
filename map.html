@@ -3529,6 +3529,21 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
     const p = mapPt(e); if (p) addPoint(p);
   }, true);
 
+  // 2026-11-30: 경로 거리 → Roll20 Mod !여행 경로 (여러 날 · 식량 · 조우). 지도 축척(가로 전체 마일)은 지도마다 한 번 물어봐요
+  function rtTrip(r) {
+    const m = (appData.maps || []).find(x => x.id === r.mapId), P = r.pts || []; if (!m || P.length < 2) return showToast('점이 두 개 이상인 경로만 여행할 수 있어요.');
+    let mi = Number(m.milesW) || 0;
+    if (!mi) { const v = prompt('이 지도 가로 전체가 몇 마일인가요? (지도마다 한 번만 물어요)', ''); mi = parseFloat(v); if (!(mi > 0)) return; m.milesW = mi; saveDataToServer(); }
+    const W = mapImage.naturalWidth || 1000, H = mapImage.naturalHeight || 1000; let d = 0;
+    for (let i = 1; i < P.length; i++) d += Math.hypot((P[i].x - P[i - 1].x) * W / 100, (P[i].y - P[i - 1].y) * H / 100);
+    const miles = Math.max(1, Math.round(d / W * mi));
+    const v = prompt(`「${r.name || '경로'}」 약 ${miles}마일 (지도 가로 ${mi}마일 기준)\n거리와 속도를 고쳐서 Roll20으로 보내요. 축척을 바꾸려면 '축척 숫자'라고 쓰세요.`, miles + ' 보통'); if (v == null) return;
+    const ms = /^\s*축척\s+([\d.]+)/.exec(v); if (ms) { m.milesW = parseFloat(ms[1]) || m.milesW; saveDataToServer(); return rtTrip(r); }
+    const a = String(v).trim().split(/\s+/), n = parseFloat(a[0]), pace = /^(빠름|보통|느림)$/.test(a[1] || '') ? a[1] : '보통'; if (!(n > 0)) return;
+    const cmd = '!여행 경로 ' + Math.round(n * 10) / 10 + ' ' + pace + ' ' + String(r.name || '').replace(/[\r\n<>]+/g, ' ').trim().slice(0, 50);
+    let msg = ''; try { const o = parent.gbR20Cmd && parent.gbR20Cmd(cmd.trim()); msg = o && o.msg; } catch (e) {}
+    showToast(msg || ('Roll20 채팅에 붙여넣으세요: ' + cmd));
+  }
   function ensurePanel() {
     if (panel) return panel;
     panel = document.createElement('div'); panel.id = 'routePanel'; document.body.appendChild(panel);
@@ -3574,7 +3589,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
         : (rtLatest() ? `<div class="rt-hint">모든 회차 경로를 보는 중 <button data-a="latest">최근 회차만</button></div>` : '')}
       ${so ? `<div class="rt-hint" style="background:#f1e2b8;border-radius:6px;padding:4px 6px">'${esc(so.name || '이름 없음')}'만 보는 중 <button data-a="solo0">전체로</button></div>` : ''}
       ${L.length > 1 ? `<div style="display:flex;gap:5px;margin-bottom:4px"><button data-a="allon">모두 켜기</button><button data-a="alloff">모두 끄기</button><span class="rt-hint" style="margin:0;align-self:center">내 화면에만 적용</span></div>` : ''}
-      ${L.length ? L.map(r => `<div class="rt-row" data-id="${esc(r.id)}"><input type="checkbox" data-a="show" ${rtOn(r) ? 'checked' : ''} title="지도에 표시 (내 화면만)"><i class="rt-sw" style="background:${esc(r.color)};display:inline-block"></i><b title="${esc(r.name)}">${r.hidden ? '<span style="font-size:11px;color:#8a3a1a">[숨김] </span>' : ''}${esc([(r.sessions || []).length ? r.sessions.join('·') + '회차' : '', rtDays(r), r.name].filter(Boolean).join(' · ') || '이름 없음')}</b>${rtGM() ? `<button data-a="hide" title="PL에게 보이기/숨기기">${r.hidden ? '공개' : '숨기기'}</button>` : ''}<button data-a="solo" title="이 경로만 지도에 보기"${rtSolo === r.id ? ' class="pri"' : ''}>${rtSolo === r.id ? '보는 중' : '이것만'}</button>${rtPlEd() ? `<button data-a="edit">수정</button><button data-a="post">올리기</button><button data-a="del">${delArm === r.id ? '정말?' : '삭제'}</button>` : ''}</div>`).join('') : '<div class="rt-hint">이 지도에 저장된 경로가 없어요.</div>'}
+      ${L.length ? L.map(r => `<div class="rt-row" data-id="${esc(r.id)}"><input type="checkbox" data-a="show" ${rtOn(r) ? 'checked' : ''} title="지도에 표시 (내 화면만)"><i class="rt-sw" style="background:${esc(r.color)};display:inline-block"></i><b title="${esc(r.name)}">${r.hidden ? '<span style="font-size:11px;color:#8a3a1a">[숨김] </span>' : ''}${esc([(r.sessions || []).length ? r.sessions.join('·') + '회차' : '', rtDays(r), r.name].filter(Boolean).join(' · ') || '이름 없음')}</b>${rtGM() ? `<button data-a="hide" title="PL에게 보이기/숨기기">${r.hidden ? '공개' : '숨기기'}</button><button data-a="trip" title="이 경로 거리로 Roll20에서 여행 (날짜·식량·조우)">여행</button>` : ''}<button data-a="solo" title="이 경로만 지도에 보기"${rtSolo === r.id ? ' class="pri"' : ''}>${rtSolo === r.id ? '보는 중' : '이것만'}</button>${rtPlEd() ? `<button data-a="edit">수정</button><button data-a="post">올리기</button><button data-a="del">${delArm === r.id ? '정말?' : '삭제'}</button>` : ''}</div>`).join('') : '<div class="rt-hint">이 지도에 저장된 경로가 없어요.</div>'}
       <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${rtPlEd() ? '<button class="pri" data-a="new">+ 새 경로 그리기</button>' : '<span class="rt-hint" style="margin:0">경로는 GM만 그리고 고칠 수 있어요.</span>'}${rtGM() ? `<label style="font-size:12px;white-space:nowrap" title="켜면 PL 화면에서 그리기·수정·올리기·삭제 버튼이 사라져요"><input type="checkbox" data-a="pllock" ${appData.routePlLock ? 'checked' : ''}> PL은 보기만</label>` : ''}</div>`;
     }
   }
@@ -3611,6 +3626,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
     else if (a === 'allon' || a === 'alloff') { rtListed().forEach(x => rtSet(x.id, a === 'allon')); rtSolo = ''; render(); panelRender(); }
     else if (a === 'hide' && r && rtGM()) { if (r.hidden) delete r.hidden; else r.hidden = true; saveDataToServer(); render(); panelRender(); }
     else if (a === 'hidechk' && draft && rtGM()) { draft.hidden = b.checked; }
+    else if (a === 'trip' && r && rtGM()) rtTrip(r);
     else if (a === 'post' && r) hostPost({ type: 'postRoute', id: r.id });
     else if (a === 'del' && r) {
       if (delArm !== r.id) { delArm = r.id; panelRender(); setTimeout(() => { if (delArm === r.id) { delArm = ''; panelRender(); } }, 3000); return; }
@@ -3726,8 +3742,24 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
       <div style="margin-bottom:6px">현재: <b>${esc(mapName(p.mapId))}</b>${here ? '' : ' (다른 지도)'}</div>
       ${here ? '' : '<button class="pri" data-a="here">이 지도로 가져오기</button>'}
       <div style="margin-top:6px">이름</div><input type="text" data-a="name" value="${esc(m.name)}" placeholder="파티">
-      <button data-a="icon">아이콘 이미지 선택</button>`;
+      <button data-a="icon">아이콘 이미지 선택</button>${r20PairHtml()}`;
   }
+  // 2026-11-30: Roll20 플레이어 페이지와 짝짓기 — 확장이 페이지가 바뀌었다고 알려 주면 파티 토큰이 짝지은 자리로 가요 (GM 화면에서만)
+  const r20Now = () => { try { const R = parent.__r20Page; return R && R.id ? R : null; } catch (e) { return null; } };
+  function r20PairHtml() {
+    const R = r20Now(), P = appData.r20Pairs || {}, L = Object.keys(P);
+    return `<div style="margin-top:8px;border-top:1px dashed #d8c89c;padding-top:6px"><b>Roll20 페이지 따라가기</b>
+      <div style="font-size:12px;opacity:.85;margin:2px 0 4px">${R ? `지금 Roll20 플레이어 페이지: <b>${esc(R.name || '(이름 없음)')}</b>` : 'Roll20 GM 탭이 열려 있으면 지금 페이지가 여기 나와요. (확장 0.8.64부터)'}</div>
+      ${R ? `<button data-a="pair">이 자리를 「${esc(R.name || '페이지')}」에 짝짓기</button>${P[R.id] ? '<button data-a="unpair">짝 지우기</button>' : ''}` : ''}
+      ${L.length ? `<div style="font-size:12px;margin-top:4px">짝지은 페이지 ${L.length}개: ${L.map(k => esc(P[k].n || '?') + ' → ' + esc(mapName(P[k].mapId))).join(', ')}</div>` : '<div style="font-size:12px;opacity:.75">파티 토큰을 그 장소에 놓고 짝지어 두면, Roll20에서 플레이어 페이지를 바꿀 때 토큰이 따라가요.</div>'}</div>`;
+  }
+  window.partyFollowR20 = function (R) {
+    if (!gmOk() || !R || !R.id) return; const P = (appData.r20Pairs || {})[R.id]; if (!P) return;
+    const c = at(); if (c && c.mapId === P.mapId && c.x === P.x && c.y === P.y) return;
+    appData.partyAt = { mapId: P.mapId, x: P.x, y: P.y }; saveDataToServer(); render();
+    try { showToast('Roll20 페이지 「' + (R.name || '') + '」 → 파티 토큰을 ' + mapName(P.mapId) + '에 놓았어요.'); } catch (e) {}
+  };
+  setTimeout(() => { try { const R = r20Now(); if (R && Date.now() - (R.t || 0) < 6 * 3600000) window.partyFollowR20(R); } catch (e) {} }, 3000);
   function openCtx(x, y) {
     const mu = ensureMenu(); mu.innerHTML = '<button data-a="rm">토큰 치우기</button>'; mu.classList.add('on');
     mu.style.width = 'auto'; setTimeout(() => { mu.style.width = ''; }, 0);
@@ -3760,6 +3792,13 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
       const c = centerPt(); appData.partyAt = { mapId: appData.currentMapId, x: c.x, y: c.y };
       saveDataToServer(); render(); openMenu(parseFloat(menu.style.left), parseFloat(menu.style.top) - 8);
     } else if (a === 'rm') { appData.partyAt = null; saveDataToServer(); render(); menu.classList.remove('on'); }
+    else if ((a === 'pair' || a === 'unpair') && gmOk()) {
+      const R = r20Now(), p = at(); if (!R) return;
+      appData.r20Pairs = Object.assign({}, appData.r20Pairs || {});
+      if (a === 'pair' && p) { appData.r20Pairs[R.id] = { n: String(R.name || '').slice(0, 80), mapId: p.mapId, x: p.x, y: p.y }; showToast('「' + (R.name || '') + '」 페이지와 짝지었어요.'); }
+      else delete appData.r20Pairs[R.id];
+      saveDataToServer(); openMenu(parseFloat(menu.style.left), parseFloat(menu.style.top) - 8);
+    }
     else if (a === 'iconreset') { meta().icon = ''; saveDataToServer(); render(); }
     else if (a === 'icon') {
       const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';

@@ -204,7 +204,7 @@
     const uniq = L => Array.from(new Set(L.filter(Boolean).map(x => String(x).trim()).filter(Boolean))).sort();
     const atOn = v => Object.keys(v).concat(Object.keys(v.equipData || {})).some(k => /attun/i.test(k) && (v[k] === true || (v.equipData || {})[k] === true || v[k] === 'true' || (v.equipData || {})[k] === 'true'));
     if (p.store) { const c = calc(p); if (!c) return null;
-      return { lv: c.lvl, hp: c.hpMax, ac: c.ac, sp: uniq(c.T('Spell').map(v => v.name)), ft: uniq(c.T('Features').map(v => v.name)), at: uniq(c.T('Item').filter(atOn).map(v => v.name)) }; }
+      return { lv: c.lvl, hp: c.hpMax, ac: c.ac, sp: uniq(c.T('Spell').map(v => v.name)), ft: uniq(c.T('Features').map(v => v.name)), at: uniq(c.T('Attunement').filter(v => v._attuned === true).map(v => { const it = c.I.find(y => y && (y._id === v.parentID || y.id === v.parentID)); return (it && it.name) || String(v.name || '').replace(/\s*Attunement$/i, ''); }).concat(c.T('Item').filter(atOn).map(v => v.name))) }; }   // 2026-11-30: 2024 시트는 조율을 'Attunement' 항목(_attuned)에 적어요
     const a = p.attrs || {}, v = k => (a[k] ? a[k][0] : ''), R = re => uniq(Object.keys(a).filter(k => re.test(k)).map(k => a[k][0]));
     return { lv: +v('level') || +v('base_level') || 0, hp: +(a.hp ? a.hp[1] : 0) || 0, ac: +v('ac') || 0, sp: R(/^repeating_spell-[^_]+_-[A-Za-z0-9_-]{19}_spellname$/), ft: R(/^repeating_traits_-[A-Za-z0-9_-]{19}_name$/), at: [] };
   }
