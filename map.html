@@ -3440,6 +3440,9 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
   .rt-dot.rt-dot0{width:10px;height:10px;margin:-5px 0 0 -5px;border-width:2px}
   .rt-lb{position:absolute;transform:translate(8px,-6px) scale(var(--inv,1));transform-origin:0 100%;white-space:nowrap;font:700 11px sans-serif;color:#3b2a14;background:rgba(255,248,230,.9);padding:1px 5px;border-radius:5px;border:1px solid rgba(0,0,0,.25)}
   .rt-ar{position:absolute;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid;margin:-6px 0 0 -7px;filter:drop-shadow(0 0 1.5px #fff)}
+  .rt-h{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid #3b2a14;box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:auto;cursor:grab;touch-action:none;transform:scale(var(--inv,1));z-index:2}
+  .rt-h.on{cursor:grabbing;background:#f1c40f}
+  .rt-hm{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:rgba(255,248,230,.95);border:1.5px dashed #3b2a14;color:#3b2a14;font:700 12px/13px sans-serif;text-align:center;pointer-events:auto;cursor:copy;touch-action:none;transform:scale(var(--inv,1));opacity:.85;z-index:2}
   #routePanel{position:fixed;left:12px;top:72px;width:310px;max-height:72vh;overflow:auto;z-index:9999;background:#fbf3df;border:2px solid #b8893a;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);padding:10px;font:13px/1.4 sans-serif;color:#3b2a14;display:none}
   #routePanel.on{display:block}
   #routePanel h4{cursor:move;touch-action:none;margin:0 0 8px;display:flex;align-items:center;font-size:14px}
@@ -3493,7 +3496,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
       let h = '';
       if (rtSolo && !mine().some(r => r.id === rtSolo && (rtGM() || !r.hidden))) rtSolo = '';
       mine().forEach(r => { const ok = rtSolo ? r.id === rtSolo : (rtOn(r) && rtVisible(r)); if (ok && !(draft && draft.id === r.id)) h += draw(r, !!r.hidden); });
-      if (draft) h += draw(draft, true);
+      if (draft) h += draw(draft, true) + rtHandles();
       l.innerHTML = h;
     } catch (e) {}
   }
@@ -3511,7 +3514,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
   let dn = null;
   window.addEventListener('pointerdown', e => {
     if (!draft || !draft.draw || e.button !== 0) return;
-    if (e.target.closest('#routePanel,.sidebar,.controls,.zoom-ctl,.map-popup,.modal-backdrop')) return;
+    if (e.target.closest('#routePanel,.sidebar,.controls,.zoom-ctl,.map-popup,.modal-backdrop,.rt-h,.rt-hm')) return;
     if (!mapContainer.contains(e.target)) return;
     dn = { x: e.clientX, y: e.clientY, pin: e.target.closest('.map-pin') };
     if (dn.pin) { e.stopPropagation(); e.preventDefault(); }
@@ -3540,10 +3543,35 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
     const v = prompt(`「${r.name || '경로'}」 약 ${miles}마일 (지도 가로 ${mi}마일 기준)\n거리와 속도를 고쳐서 Roll20으로 보내요. 축척을 바꾸려면 '축척 숫자'라고 쓰세요.`, miles + ' 보통'); if (v == null) return;
     const ms = /^\s*축척\s+([\d.]+)/.exec(v); if (ms) { m.milesW = parseFloat(ms[1]) || m.milesW; saveDataToServer(); return rtTrip(r); }
     const a = String(v).trim().split(/\s+/), n = parseFloat(a[0]), pace = /^(빠름|보통|느림)$/.test(a[1] || '') ? a[1] : '보통'; if (!(n > 0)) return;
-    const cmd = '!여행 경로 ' + Math.round(n * 10) / 10 + ' ' + pace + ' ' + String(r.name || '').replace(/[\r\n<>]+/g, ' ').trim().slice(0, 50);
+    const cmd = '!여행 경로 ' + Math.round(n * 10) / 10 + ' ' + pace + ' ' + String(r.name || '').replace(/[\r\n<>@]+/g, ' ').trim().slice(0, 36) + ' @' + r.id;   // @경로 id → 도착하면 끝점에 날짜 + 파티 토큰
     let msg = ''; try { const o = parent.gbR20Cmd && parent.gbR20Cmd(cmd.trim()); msg = o && o.msg; } catch (e) {}
     showToast(msg || ('Roll20 채팅에 붙여넣으세요: ' + cmd));
   }
+  // 2026-11-30 편의 기능: Roll20 여행이 끝나면(확장이 '저널에 반영' 링크를 넘겨 줌) 경로 끝점에 도착 날짜를 적고 파티 토큰을 옮겨요 (GM 화면에서만)
+  window.routeTripPend = function () {
+    if (!rtGM()) return; let L = []; try { L = JSON.parse(parent.localStorage.getItem('r20TripPend') || '[]'); } catch (e) { return; } if (!L.length) return;
+    const left = []; let did = 0;
+    L.forEach(t => { const r = routes().find(x => x.id === t.rid); if (!r || !(r.pts || []).length) { if (Date.now() - (t.t || 0) < 3 * 86400000 && !(appData.routes || []).length) left.push(t); return; }
+      const e = r.pts[r.pts.length - 1]; if (t.date) e.date = t.date; appData.partyAt = { mapId: r.mapId, x: e.x, y: e.y }; did++;
+      try { showToast('「' + (r.name || '경로') + '」 도착' + (t.date ? ' (' + t.date + ')' : '') + ' · 파티 토큰을 끝점으로 옮겼어요.'); } catch (x) {} });
+    try { parent.localStorage.setItem('r20TripPend', JSON.stringify(left)); } catch (e) {}
+    if (did) { saveDataToServer(); render(); try { window.partyRender && window.partyRender(); } catch (e) {} }
+  };
+  setTimeout(() => { try { window.routeTripPend(); } catch (e) {} }, 3500);
+  // 2026-11-30 편의 기능: 경로 수정 중 — 점을 끌어 옮기고, 두 점 사이 + 를 끌면 점이 새로 끼워져요 (지그재그로 간 길 고치기)
+  let rtDrag = null;
+  function rtPtAt(e) { const r = mapImage.getBoundingClientRect(); return { x: +Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)).toFixed(2), y: +Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100)).toFixed(2) }; }
+  window.addEventListener('pointerdown', e => {
+    if (!draft || e.button !== 0) return; const h = e.target.closest && e.target.closest('.rt-h,.rt-hm'); if (!h) return;
+    e.stopPropagation(); e.preventDefault();
+    let i = +h.dataset.i; if (h.classList.contains('rt-hm')) { const a = draft.pts[i], b = draft.pts[i + 1]; if (!a || !b) return; draft.pts.splice(i + 1, 0, { x: +((a.x + b.x) / 2).toFixed(2), y: +((a.y + b.y) / 2).toFixed(2), label: '' }); i++; }
+    rtDrag = { i, moved: false }; render();
+  }, true);
+  window.addEventListener('pointermove', e => { if (!rtDrag || !draft) return; e.stopPropagation(); e.preventDefault(); const q = draft.pts[rtDrag.i]; if (!q) return; const p = rtPtAt(e); q.x = p.x; q.y = p.y; delete q.pin; rtDrag.moved = true; render(); }, true);
+  window.addEventListener('pointerup', e => { if (!rtDrag) return; e.stopPropagation(); e.preventDefault(); rtDrag = null; dn = null; render(); panelRender(true); }, true);
+  function rtHandles() { if (!draft || !(draft.pts || []).length) return ''; const P = draft.pts; let h = '';
+    for (let i = 0; i + 1 < P.length; i++) h += `<div class="rt-hm" data-i="${i}" title="끌어서 점 끼워 넣기" style="left:${(P[i].x + P[i + 1].x) / 2}%;top:${(P[i].y + P[i + 1].y) / 2}%">+</div>`;
+    P.forEach((p, i) => { h += `<div class="rt-h${rtDrag && rtDrag.i === i ? ' on' : ''}" data-i="${i}" title="끌어서 옮기기" style="left:${p.x}%;top:${p.y}%"></div>`; }); return h; }
   function ensurePanel() {
     if (panel) return panel;
     panel = document.createElement('div'); panel.id = 'routePanel'; document.body.appendChild(panel);
@@ -3577,7 +3605,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
       <div style="margin-bottom:6px;display:flex;align-items:center;flex-wrap:wrap;gap:2px">${COLORS.map(c => `<button class="rt-sw${draft.color === c ? ' on' : ''}" data-a="color" data-c="${c}" style="background:${c}"></button>`).join('')}<label title="팔레트에서 색 고르기" style="display:inline-flex;align-items:center;gap:3px;font-size:12px;margin-left:4px">팔레트 <input type="color" data-f="color" value="${/^#[0-9a-f]{6}$/i.test(draft.color || '') ? draft.color : '#3498db'}" style="width:30px;height:22px;padding:0;border:1px solid #8a6a30;border-radius:5px;background:none"></label></div>
       <textarea data-f="desc" rows="2" placeholder="메모 (선택)">${esc(draft.desc)}</textarea>
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px"><input type="text" data-f="sessText" style="margin:0;flex:1" placeholder="회차 (예: 3, 5) — 비우면 회차 필터에서 안 보여요" value="${esc(draft.sessText || '')}">${rtGM() ? `<label style="white-space:nowrap;font-size:12px"><input type="checkbox" data-a="hidechk" ${draft.hidden ? 'checked' : ''}> PL에게 숨기기</label>` : ''}</div>
-      <div style="display:flex;gap:6px;align-items:center;margin:4px 0"><button data-a="drawtog" class="${draft.draw ? 'pri' : ''}">${draft.draw ? '경로 그리는 중 (멈추기)' : '경로 이어 그리기'}</button><span class="rt-hint" style="margin:0">${draft.draw ? '지도를 클릭할 때마다 꺾는 점이 찍혀요. 핀을 누르면 그 장소에 찍혀요.' : '멈춘 동안에는 지도를 움직여도 점이 안 찍혀요.'}</span></div>
+      <div style="display:flex;gap:6px;align-items:center;margin:4px 0"><button data-a="drawtog" class="${draft.draw ? 'pri' : ''}">${draft.draw ? '경로 그리는 중 (멈추기)' : '경로 이어 그리기'}</button><span class="rt-hint" style="margin:0">${draft.draw ? '흰 점은 끌어서 옮기고, 점 사이 + 를 끌면 점이 끼워져요. 지도를 클릭할 때마다 꺾는 점이 찍혀요. 핀을 누르면 그 장소에 찍혀요.' : '멈춘 동안에는 지도를 움직여도 점이 안 찍혀요.'}</span></div>
       <div id="rt-pts"></div>
       <div style="display:flex;gap:6px;margin-top:8px"><button data-a="undo">한 점 지우기</button><span style="flex:1"></span><button class="pri" data-a="save">저장</button></div>`;
       panelPts();

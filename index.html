@@ -6559,7 +6559,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: '5869eb36', map: '51378160' };
+    const SUBDOC_VER = { sheet: '5869eb36', map: '06cc3e57' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -10278,6 +10278,13 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     function r20Wait(fn) { let n = 0; const t = setInterval(() => { if (++n > 360) { clearInterval(t); showToast('Roll20 연동: GM으로 로그인한 화면에서만 반영돼요.'); return; } if (!r20Ready()) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 500); }
     function r20BagApply(raw) {
       let o; try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { showToast('가방 반영 내용을 읽지 못했어요.'); return; }
+      if (o && o.trip && o.trip.rid) {   // 2026-11-30 편의 기능: Roll20 !여행 경로 끝 → 저널 지도 경로 끝점에 도착 날짜 + 파티 토큰
+        const bt0 = state.boardTex; bt0.r20bagDone = Array.isArray(bt0.r20bagDone) ? bt0.r20bagDone : [];
+        if (!(o.id && bt0.r20bagDone.indexOf(o.id) >= 0)) { if (o.id) { bt0.r20bagDone.push(o.id); bt0.r20bagDone = bt0.r20bagDone.slice(-200); persistState(); }
+          const t = { rid: String(o.trip.rid).replace(/[^\w]/g, ''), date: String(o.trip.date || '').slice(0, 40), t: Date.now() };
+          try { const L = JSON.parse(localStorage.getItem('r20TripPend') || '[]').filter(x => x && x.rid !== t.rid && Date.now() - (x.t || 0) < 3 * 86400000); L.push(t); localStorage.setItem('r20TripPend', JSON.stringify(L)); } catch (e) {}
+          try { const f = document.getElementById('map-frame'); if (f && f.contentWindow && f.contentWindow.routeTripPend) f.contentWindow.routeTripPend(); } catch (e) {} }
+        if (!Array.isArray(o.ev) || !o.ev.length) return; }
       if (!o || !Array.isArray(o.ev) || !o.ev.length) return;
       const bt = state.boardTex; bt.r20bagDone = Array.isArray(bt.r20bagDone) ? bt.r20bagDone : [];
       if (o.id && bt.r20bagDone.indexOf(o.id) >= 0) { showToast('이미 가방에 반영한 내용이에요.'); return; }
