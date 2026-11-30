@@ -6537,7 +6537,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: 'ebd8fd79', map: '6104d64f' };
+    const SUBDOC_VER = { sheet: '423c5d4d', map: '6104d64f' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -7201,7 +7201,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         d.ledger.unshift({ d: __gameDate(), s: -1, text: '−' + shopPriceTxt(total) + ' · 구매: ' + o.name + (n > 1 ? ' ×' + n : '') + ' (' + shopLbl(sh) + ')', id: ledId(), buy: 1, name: o.name, qty: n, cn: o.cn || '', cb: o.cb || '', shop: sh.name || '', merchant: sh.merchant || '', shopItem: it.id, ref: it.ref || '' });
         d.ledger = d.ledger.slice(0, 100);
         const have = d.items.find(x => x.shopItem === it.id && !x.equipped);
-        if (have) have.qty = (Number(have.qty) || 0) + n; else d.items.push({ name: o.name, qty: n, note: (o.desc || '').slice(0, 200), equipped: false, img: o.img || '', bag: '', cat: '', rar: o.r || '', w: o.w || 0, shopItem: it.id, ref: it.ref || '' });
+        if (have) have.qty = (Number(have.qty) || 0) + n; else d.items.push({ name: o.name, qty: n, note: (o.desc || '').slice(0, 200), equipped: false, r20g: 1, img: o.img || '', bag: '', cat: '', rar: o.r || '', w: o.w || 0, shopItem: it.id, ref: it.ref || '' });
       }
       if (!inf) it.stock = newStock != null ? newStock : (Number(it.stock) || 0) - n;
       persistState(); try { sheetSend(); } catch (e) {}
@@ -7338,7 +7338,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const f = unidFind(k); if (!sec || !sec.real) { showToast('진짜 정보를 찾지 못했어요.'); return false; }
       if (!f) { showToast('그 미확인 아이템이 이제 어느 가방에도 없어요.'); return false; }
       if (!silent && !(await jConfirm((f.p.name || 'PC') + '의 「' + (f.d.items[f.i].name || '') + '」을(를) 식별할까요?\n\n진짜: ' + sec.real.name + (sec.real.note ? '\n' + String(sec.real.note).slice(0, 200) : '')))) return false;
-      const it = f.d.items[f.i]; delete it.unid; Object.assign(it, sec.real); it.idf = Date.now();
+      const it = f.d.items[f.i]; delete it.unid; Object.assign(it, sec.real); it.idf = Date.now(); it.r20g = 1; giftLog(f.d, [it], '식별');
       __fbx.set('gm/unid/' + k, null); unidAfter();
       try { dcMe && dcMe([f.p.id], 'idf:' + k, '[식별] ' + (sec.vague && sec.vague.name || '미확인 물건') + ' → ' + sec.real.name); } catch (e) {}
       showToast('식별했어요: ' + sec.real.name); return true;
@@ -7359,6 +7359,12 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       try { const ok = await jConfirm((q.pcName || 'PC') + ' 이(가) 「' + (q.name || '미확인 물건') + '」을(를) 식별하려고 해요 (' + (q.how || '식별 주문') + ').\n\n진짜 정보를 공개할까요?', '공개');
         if (ok) await unidReveal(q.k, true); else { try { dcMe && dcMe([q.pc], 'idx:' + id, '[식별 못 함] ' + (q.name || '미확인 물건')); } catch (e) {} }
       } catch (e) {} reqBoxDel(id); unidBusy = false; setTimeout(unidPump, 400);
+    }
+    // ---- 2026-11-30: 저널에서 직접 넣은 아이템도 Roll20 시트에 — 장부에 '지급' 줄(거래 형식: get 목록)을 남기면 확장의 !상점반영이 시트에 넣어요 ----
+    function giftLog(d, list, why) {
+      if (!d) return; d.ledger = d.ledger || []; const gd = (typeof __gameDate === 'function') ? __gameDate() : '';
+      (list || []).forEach(x => { if (!x || !x.name) return; const li = ledItem(x, Number(x.qty) || 1); d.ledger.unshift({ d: gd, s: 0, text: '지급: ' + li.name + (li.qty > 1 ? ' ×' + li.qty : '') + (why ? ' (' + why + ')' : ''), id: ledId(), trade: 1, gift: 1, with: why || '', give: [], get: [li] }); });
+      d.ledger = d.ledger.slice(0, 100);
     }
     function reqBoxPut(q) { try { if (q && q.id && window.__fbx && __fbx.ok()) __fbx.set('reqs/' + q.id, { q: q, ts: Date.now(), u: __fbx.uid() }); } catch (e) {} }
     function reqBoxDel(id) { try { if (id && window.__fbx && __fbx.ok()) __fbx.set('reqs/' + id, null); } catch (e) {} }
@@ -7802,7 +7808,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     function shopSettleRows(since) {
       const rows = [], tOf = id => { const t = id ? parseInt(String(id).slice(1, 9), 36) : 0; return t > 1.6e12 && t < 2.2e12 ? t : 0; };
       (state.boardTex.pcs || []).forEach(p => (((p.sheet || {}).detail || {}).ledger || []).forEach(l => { if (!l || !(l.buy || l.sell || l.trade)) return; const t = tOf(l.id); if (t < since) return;
-        rows.push({ t, who: p.name || 'PC', pc: p.id, kind: l.buy ? '구매' : l.sell ? '판매' : '거래', text: l.text || '', st: l.r20 || '', why: l.r20why || '', lid: l.id }); }));
+        rows.push({ t, who: p.name || 'PC', pc: p.id, kind: l.buy ? '구매' : l.sell ? '판매' : l.gift ? '지급' : '거래', text: l.text || '', st: l.r20 || '', why: l.r20why || '', lid: l.id }); }));
       try { (((state.boardTex || {}).sharedMoney || {}).log || []).forEach(l => { if (l.t >= since && /구매|판매/.test(l.m || '')) rows.push({ t: l.t, who: '공용 가방', kind: /구매/.test(l.m) ? '구매' : '판매', text: (l.d > 0 ? '+' : '−') + Math.abs(l.d) + ' ' + l.k + ' · ' + l.m, st: 'na' }); }); } catch (e) {}
       const seen = new Set(); return rows.sort((a, b) => b.t - a.t).filter(x => { const k = x.who + x.text + Math.round(x.t / 1000); if (seen.has(k)) return false; seen.add(k); return true; });
     }
@@ -10056,7 +10062,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     function sheetCatPick(bag) {
       if (!((AUTH_S.gm || AUTH_S.off) && !plView())) { showToast('카탈로그에서 아이템 넣기는 GM만 할 수 있어요.'); return; }
       shopCatLoad(() => shopCatPick('@sheet', (ids, n) => {
-        const items = ids.map(id => { const o = SHOP_CAT.find(x => x.id === id); if (!o) return null; return { ref: o.id, name: koN(o) || o.n, img: o.img || o.alt || '', w: o.w || 0, rar: o.r || '', qty: n }; }).filter(Boolean);
+        const items = ids.map(id => { const o = SHOP_CAT.find(x => x.id === id); if (!o) return null; const li = ledItem({ ref: o.id, name: koN(o) || o.n }, n); return { ref: o.id, name: koN(o) || o.n, img: o.img || o.alt || '', w: o.w || 0, rar: o.r || '', qty: n, cn: li.cn || '', cb: li.cb || '' }; }).filter(Boolean);
         const fr = document.getElementById('sheet-frame'); try { fr.contentWindow.postMessage({ __host: 1, type: 'catItems', items, bag }, '*'); } catch (e) {}
       }));
     }
@@ -10274,7 +10280,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
             if (!it) { miss.push((pc.name || 'PC') + '의 ' + item); return; }
             it.qty = (Number(it.qty) || 1) + n; if (it.qty <= 0) d.items.splice(d.items.indexOf(it), 1);
           } else if (it && !it.equipped) it.qty = (Number(it.qty) || 0) + n;
-          else d.items.push({ name: c ? (koN(c) || c.n) : item, qty: n, note: '', equipped: false, img: c ? (c.img || c.alt || '') : '', bag: '', cat: '', rar: c ? (c.r || '') : '', w: c ? (c.w || 0) : 0, shopItem: '', ref: c ? c.id : '' });
+          else d.items.push({ name: c ? (koN(c) || c.n) : item, qty: n, note: '', equipped: false, r20g: 1, img: c ? (c.img || c.alt || '') : '', bag: '', cat: '', rar: c ? (c.r || '') : '', w: c ? (c.w || 0) : 0, shopItem: '', ref: c ? c.id : '' });
           const shown = it ? it.name : (c ? (koN(c) || c.n) : item);
           d.ledger.unshift({ d: __gameDate(), s: 0, text: why + ': ' + shown + ' ' + (n > 0 ? '+' : '−') + Math.abs(n) });
           d.ledger = d.ledger.slice(0, 100); rep.push((pc.name || 'PC') + ' ' + shown + ' ' + (n > 0 ? '+' : '−') + Math.abs(n));
@@ -10348,7 +10354,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         ov.querySelector('#r20inv-ok').onclick = () => { let n = 0;
           ov.querySelectorAll('input[data-i]:checked').forEach(cb => { const r = rows[+cb.dataset.i], add = r.want - r.hq; if (add <= 0) return; const d = r.d, it = d.items.filter(r.same).find(x => !x.equipped);
             if (it) it.qty = (Number(it.qty) || 0) + add;
-            else d.items.push({ name: r.c ? (koN(r.c) || r.c.n) : r.name, qty: add, note: '', equipped: false, img: r.c ? (r.c.img || r.c.alt || '') : '', bag: '', cat: '', rar: r.c ? (r.c.r || '') : '', w: r.c ? (r.c.w || 0) : 0, shopItem: '', ref: r.c ? r.c.id : '' });
+            else d.items.push({ name: r.c ? (koN(r.c) || r.c.n) : r.name, qty: add, note: '', equipped: false, r20g: 1, img: r.c ? (r.c.img || r.c.alt || '') : '', bag: '', cat: '', rar: r.c ? (r.c.r || '') : '', w: r.c ? (r.c.w || 0) : 0, shopItem: '', ref: r.c ? r.c.id : '' });
             d.ledger = d.ledger || []; d.ledger.unshift({ d: __gameDate(), s: 0, text: 'Roll20 불러오기: ' + (r.c ? (koN(r.c) || r.c.n) : r.name) + ' +' + add }); d.ledger = d.ledger.slice(0, 100); n++; });
           ov.remove(); if (n) { persistState(); try { renderAll(); } catch (e) {} try { renderShop(); } catch (e) {} try { sheetSend(); } catch (e) {} } showToast(n ? `가방에 ${n}가지를 넣었어요.` : '넣은 게 없어요.'); };
       });
