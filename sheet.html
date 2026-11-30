@@ -274,6 +274,9 @@
     }
 
     .fab-w { position: absolute; touch-action: none; }
+    /* 점검(11/30): Roll20 시트 보기에선 가방·책을 프로필 오른쪽 위에 작게 고정 */
+    .fab-w.fab-pin img { width: 32px !important; height: 32px !important; }
+    .fab-w.fab-pin button { cursor: pointer; }
     #tb-gear { background: none; border: 0; padding: 0; cursor: pointer; filter: drop-shadow(0 2px 4px rgba(0,0,0,.3)); opacity: .9; }
     #tb-gear:hover { opacity: 1; transform: rotate(30deg); }
     #tb-gear img { width: 34px; height: 34px; object-fit: contain; display: block; }
@@ -3882,10 +3885,11 @@ function dpLedEdit(i, el) {
   const KM={bag:['bagImg','bagSize','pouch-img',56],book:['bookImg','bookSize','book-img',56],back:['backImg','backSize','dp-back-img',56]};
   const FABS={pouch:{id:'pouch-wrap',dl:12,db:10},book:{id:'book-wrap',dl:150,db:10},gear:{id:'gear-wrap',right:true,db:10}};
   function applyFabs(){const cv=document.getElementById('sheet-canvas');if(!cv)return;let pc;try{pc=getActiveCharacter();}catch(e){}if(!pc)return;
-    Object.keys(FABS).forEach(function(k){const c=FABS[k],w=document.getElementById(c.id);if(!w)return;const mx=Math.max(0,cv.clientWidth-w.offsetWidth),my=Math.max(0,cv.clientHeight-w.offsetHeight);let p=pc.fab&&pc.fab[k];if(!p&&k==='pouch'&&pc.pouch)p=pc.pouch;let l,b;if(p){l=p.l;b=p.b;}else{l=c.right?cv.clientWidth-w.offsetWidth-12:c.dl;b=c.db;}w.style.left=Math.min(Math.max(0,l),mx)+'px';w.style.bottom=Math.min(Math.max(0,b),my)+'px';});
+    const hd=document.querySelector('#sheet-layout-root .vs-head');let px=0;if(hd){const cr=cv.getBoundingClientRect(),hr=hd.getBoundingClientRect();px=hr.right-cr.left-10;['book','pouch'].forEach(function(k){const w=document.getElementById(FABS[k].id);if(!w)return;w.classList.add('fab-pin');px-=w.offsetWidth;w.style.left=Math.max(0,px)+'px';w.style.top=Math.max(0,hr.top-cr.top+8)+'px';w.style.bottom='auto';px-=6;});}else{['book','pouch'].forEach(function(k){const w=document.getElementById(FABS[k].id);if(w){w.classList.remove('fab-pin');w.style.top='';}});}
+    Object.keys(FABS).forEach(function(k){const c=FABS[k],w=document.getElementById(c.id);if(!w||w.classList.contains('fab-pin'))return;const mx=Math.max(0,cv.clientWidth-w.offsetWidth),my=Math.max(0,cv.clientHeight-w.offsetHeight);let p=pc.fab&&pc.fab[k];if(!p&&k==='pouch'&&pc.pouch)p=pc.pouch;let l,b;if(p){l=p.l;b=p.b;}else{l=c.right?cv.clientWidth-w.offsetWidth-12:c.dl;b=c.db;}w.style.left=Math.min(Math.max(0,l),mx)+'px';w.style.bottom=Math.min(Math.max(0,b),my)+'px';});
     Object.keys(KM).forEach(function(k){const m=KM[k];const sl=document.getElementById(k+'-size');if(sl)sl.value=pc[m[1]]||m[3];});if(window.__applyIk)window.__applyIk(pc);}
   let _pd=null;
-  document.addEventListener('pointerdown',function(e){const b=e.target.closest&&e.target.closest('.fab-w button');if(!b||e.button)return;const w=b.closest('.fab-w');const k=w.id==='gear-wrap'?'gear':w.id==='pouch-wrap'?'pouch':'book';_pd={k:k,w:w,sx:e.clientX,sy:e.clientY,l:parseFloat(w.style.left)||0,b:parseFloat(w.style.bottom)||0,on:false,id:e.pointerId};try{b.setPointerCapture(e.pointerId);}catch(_){}});
+  document.addEventListener('pointerdown',function(e){const b=e.target.closest&&e.target.closest('.fab-w button');if(!b||e.button)return;const w=b.closest('.fab-w');if(w.classList.contains('fab-pin'))return;const k=w.id==='gear-wrap'?'gear':w.id==='pouch-wrap'?'pouch':'book';_pd={k:k,w:w,sx:e.clientX,sy:e.clientY,l:parseFloat(w.style.left)||0,b:parseFloat(w.style.bottom)||0,on:false,id:e.pointerId};try{b.setPointerCapture(e.pointerId);}catch(_){}});
   document.addEventListener('pointermove',function(e){const d=_pd;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.sx,dy=e.clientY-d.sy;if(!d.on){if(Math.hypot(dx,dy)<5)return;d.on=true;}const cv=document.getElementById('sheet-canvas'),w=d.w;const mx=Math.max(0,cv.clientWidth-w.offsetWidth),my=Math.max(0,cv.clientHeight-w.offsetHeight);d.nl=Math.min(Math.max(0,d.l+dx),mx);d.nb=Math.min(Math.max(0,d.b-dy),my);w.style.left=d.nl+'px';w.style.bottom=d.nb+'px';});
   function _pdEnd(e){const d=_pd;if(!d)return;_pd=null;if(!d.on)return;window.__pdrag=true;setTimeout(function(){window.__pdrag=false;},80);const pc=getActiveCharacter();if(pc){pc.fab=pc.fab||{};pc.fab[d.k]={l:Math.round(d.nl),b:Math.round(d.nb)};try{saveRoster();}catch(_){}}}
   document.addEventListener('pointerup',_pdEnd);document.addEventListener('pointercancel',_pdEnd);
@@ -5095,8 +5099,8 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
   window.r20Html = r20Html;
   ['openDetailPage', 'sheetOpenDetail', 'backToRoster', 'closeDetailPage', 'dpSwitchTab'].forEach(f => { const o = window[f]; if (typeof o === 'function') window[f] = function () { bagUnmount(); return o.apply(this, arguments); }; });
   const _rcs = window.renderCurrentSheet;
-  const paint = (root, pc) => { bagUnmount(); root.innerHTML = r20Html(pc); deco(root, tab); if (document.getElementById('r20-inv')) invFill(); };
-  const deco = (root, t) => { try { window.r20Deco && window.r20Deco(root.querySelector('.r20v'), t); } catch (e) { console.warn(e); } };
+  const paint = (root, pc) => { bagUnmount(); root.innerHTML = r20Html(pc); deco(root, tab); if (document.getElementById('r20-inv')) invFill(); try { window.__applyFabs && window.__applyFabs(); } catch (e) {} };
+  const deco = (root, t) => { try { window.r20Deco && window.r20Deco(root.querySelector('.r20v'), t); } catch (e) { console.warn(e); } try { window.__koSheet && window.__koSheet(root); } catch (e) { console.warn(e); } };
   window.r20Repaint = () => { const pc = pcOf(); const root = document.getElementById('sheet-layout-root'); if (pc && root && root.querySelector('.r20v[data-r20="sheet"]')) paint(root, pc); const f = document.getElementById('dp-fv-view'); if (f && !f.classList.contains('hidden') && f.querySelector('.r20v')) fvShow(); };
   window.r20Tab = () => tab; window.r20FvTab = () => fvTab;
   window.renderCurrentSheet = function () {
@@ -5415,6 +5419,54 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
   #r2-ed .r2note{font-size:12px;color:#7a6a53;margin:8px 0 4px}#r2-ed .r2kv{list-style:none;padding:0;margin:0 0 8px;font-size:13px}#r2-ed .r2kv li{display:flex;gap:10px;padding:4px 0;border-bottom:1px dashed #e3d3a6}#r2-ed .r2kv span{width:90px;color:#7a6a53;flex:none}
   #r2-ed .r2chk{display:flex;gap:6px;align-items:center;font-size:13px}`;
   document.head.appendChild(st);
+})();
+</script>
+<script>
+/* 점검(11/30): Roll20 시트 보기(상세)의 영어 이름·자원·공격·특성·주문을 한국어로. 원문은 환경 설정 「원문 같이 보기」를 켜면 작게 같이 보여요. 사전: ko_sheet.js */
+(function () {
+  let P = null;
+  function load() { if (window.KO_SHEET) return Promise.resolve(); if (!P) P = new Promise(r => { const s = document.createElement('script'); s.src = 'ko_sheet.js?v=1130a'; s.onload = r; s.onerror = r; document.head.appendChild(s); }); return P; }
+  const SUF = { r: '반응', ba: '추가 행동', finesse: '기교', 'off-hand': '보조 손', 'one-handed': '한 손', 'one handed': '한 손', 'two-handed': '양손', 'two handed': '양손', 'versatile': '다용도' };
+  const DT = { acid: '산성', bludgeoning: '타격', cold: '냉기', fire: '화염', force: '역장', lightning: '번개', necrotic: '사령', piercing: '관통', poison: '독', psychic: '정신', radiant: '광휘', slashing: '참격', thunder: '천둥', healing: '치유', heal: '치유' };
+  const TERM = [[/\bSpell Attack\b/gi, '주문 공격'], [/\bSpell Save\b/gi, '주문 내성'], [/\bAttack Save\b/gi, '공격 내성'], [/\bMelee\b/gi, '근접'], [/\bRanged\b/gi, '원거리'], [/\bTouch\b/gi, '접촉'], [/\bSelf\b/gi, '자신'], [/\bfeet\b/gi, '피트'], [/\bft\.?(?=\s|$)/gi, '피트'],
+    [/\bBonus Action\b/gi, '추가 행동'], [/\bReaction\b/gi, '반응'], [/\bAction\b/gi, '행동'], [/\bSave\b/gi, '내성'],
+    [/\b(Acid|Bludgeoning|Cold|Fire|Force|Lightning|Necrotic|Piercing|Poison|Psychic|Radiant|Slashing|Thunder|Healing)\b/gi, m => DT[m.toLowerCase()]]];
+  const WORD = { darkvision: '암시야', truesight: '진시야', blindsight: '맹시', tremorsense: '진동 감지', common: '공용어', elvish: '엘프어', dwarvish: '드워프어', draconic: '용언어', undercommon: '지하공용어', halfling: '하플링어', gnomish: '노움어', goblin: '고블린어', orc: '오크어', giant: '거인어', abyssal: '심연어', celestial: '천상어', infernal: '지옥어', primordial: '원시어', sylvan: '숲속어', 'deep speech': '심층어', "thieves' cant": '도둑 은어', 'sign language': '수화', light: '경갑', medium: '평갑', heavy: '중갑', shield: '방패', shields: '방패', 'simple weapons': '단순 무기', 'martial weapons': '군용 무기', 'simple': '단순 무기', 'martial': '군용 무기', drum: '북', flute: '피리', lute: '류트', "disguise kit": '변장 도구', "forgery kit": '위조 도구', "herbalism kit": '약초 도구', "poisoner's kit": '독살자 도구', "navigator's tools": '항해 도구', "thieves' tools": '도둑 도구', 'dice set': '주사위 세트', 'playing card set': '카드 세트', 'vehicles (land)': '탈것 (육상)', 'vehicles (water)': '탈것 (수상)' };
+  const N = () => (window.KO_SHEET && window.KO_SHEET.n) || {};
+  function tn(s0) {
+    const s = String(s0 || '').trim().replace(/\.$/, ''); if (!s || !/[A-Za-z]/.test(s)) return null;
+    const n = N(), l = s.toLowerCase(); if (n[l]) return n[l]; if (WORD[l]) return WORD[l];
+    let m;
+    if ((m = /^(.*?)\s*\(([^)]*)\)$/.exec(s))) { const b = tn(m[1]), i = SUF[m[2].toLowerCase()] || tn(m[2]); if (b) return b + ' (' + (i || m[2]) + ')'; }
+    if (s.includes(' - ')) { const p = s.split(' - ').map(x => tn(x) || (/^next round$/i.test(x.trim()) ? '다음 라운드' : null)); if (p.every(Boolean)) return p.join(' - '); }
+    if ((m = /^(.+?):\s*(.+)$/.exec(s))) { const a = tn(m[1]); let b = tn(m[2]); if (!b && (m = [m[0], m[1], m[2]]) && /^additional (\w+) damage$/i.test(m[2])) b = '추가 ' + (DT[m[2].split(' ')[1].toLowerCase()] || m[2].split(' ')[1]) + ' 피해'; if (a && b) return a + ': ' + b; }
+    if ((m = /^throw (.+)$/i.exec(s))) { const x = tn(m[1]); if (x) return x + ' 던지기'; }
+    if ((m = /^(.+) charges$/i.exec(s))) { const x = tn(m[1]); if (x) return x + ' 충전'; }
+    if ((m = /^(.+) extra damage$/i.exec(s))) { const x = tn(m[1]); if (x) return x + ' 추가 피해'; }
+    if ((m = /^(.+) spellcasting$/i.exec(s))) { const x = tn(m[1]); if (x) return x + ' 주문시전'; }
+    if ((m = /^(.+) suggested characteristics$/i.exec(s))) { const x = tn(m[1]); if (x) return x + ' 추천 성격'; }
+    if ((m = /^(.+?) (\d+)$/.exec(s))) { const x = tn(m[1]); if (x) return x + ' ' + m[2]; }
+    if ((m = /^(.+?) (\d+ ?ft\.?|\d+ feet)$/i.exec(s))) { const x = tn(m[1]); if (x) return x + ' ' + m[2].replace(/\s*(ft\.?|feet)$/i, '피트'); }
+    return null;
+  }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const EN = s => `<small class="ko-en">${esc(s)}</small>`;
+  function lastText(el) { for (let i = el.childNodes.length - 1; i >= 0; i--) { const c = el.childNodes[i]; if (c.nodeType === 3 && c.nodeValue.trim()) return c; } return null; }
+  function nameEl(el) { const t = lastText(el); if (!t) return; const en = t.nodeValue.trim(), ko = tn(en); if (!ko) return; const sp = document.createElement('span'); sp.innerHTML = esc(ko) + EN(en); t.replaceWith(sp); return en; }
+  function terms(el) { if (el.children.length) return; const en = el.textContent; let ko = en; TERM.forEach(([re, to]) => { ko = ko.replace(re, to); }); if (ko !== en) el.innerHTML = esc(ko) + EN(en); }
+  function list(el) { [...el.childNodes].forEach(c => { if (c.nodeType !== 3 || !/[A-Za-z]/.test(c.nodeValue)) return; const en = c.nodeValue; const ko = en.split(/(,\s*|\s·\s)/).map(t => /^(,\s*|\s·\s)$/.test(t) ? t : (tn(t) || (() => { let x = t; TERM.forEach(([re, to]) => { x = x.replace(re, to); }); return x.replace(/(\d+)\s*ft\b/gi, '$1피트'); })())).join(''); if (ko !== en) { const sp = document.createElement('span'); sp.innerHTML = esc(ko) + EN(en.trim()); c.replaceWith(sp); } }); }
+  function css() { if (document.getElementById('ko-sheet-css')) return; const st = document.createElement('style'); st.id = 'ko-sheet-css'; st.textContent = '.r20v .ko-en{display:none;margin-left:5px;font-size:.78em;font-weight:400;opacity:.62}body.ko-en-on .r20v .ko-en{display:inline}.r20v .ko-en-b{display:none;margin-top:8px;padding-top:6px;border-top:1px dashed #0002;font-size:.85em;opacity:.7}body.ko-en-on .r20v .ko-en-b{display:block}'; document.head.appendChild(st); }
+  window.__koEnApply = function () { let on = false; try { on = !!(parent.__koEn && parent.__koEn()); } catch (e) {} document.body.classList.toggle('ko-en-on', on); };
+  window.__koSheet = function (root) {
+    if (!root) return; css(); window.__koEnApply();
+    if (!window.KO_SHEET) { load().then(() => { try { window.__koSheet(root); } catch (e) { console.warn(e); } }); return; }
+    const v = root.querySelector('.r20v') || root; if (v.dataset.ko) return; v.dataset.ko = '1';
+    const D = window.KO_SHEET.d || {};
+    v.querySelectorAll('summary > b').forEach(b => { const en = nameEl(b); const dt = b.closest('details'), d = dt && dt.querySelector('.vs-desc'); if (en && d && D[en.toLowerCase()]) { const o = d.innerHTML; d.innerHTML = esc(D[en.toLowerCase()]).replace(/\n/g, '<br>') + `<div class="ko-en-b">${o}</div>`; } });
+    v.querySelectorAll('.vs-list li > span:first-child').forEach(nameEl);
+    v.querySelectorAll('summary > span, summary > em').forEach(terms);
+    v.querySelectorAll('.vs-cols p').forEach(p => { if (!p.closest('.vs-desc')) list(p); });
+  };
 })();
 </script>
 </body>

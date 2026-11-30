@@ -1239,6 +1239,7 @@
     .lgp-hd { text-align: center; font-family: 'Gowun Batang', 'Noto Serif KR', serif; color: #4a2410; font-weight: 700; font-size: 1.1rem; margin: 0 0 16px; text-shadow: 0 1px 0 #fff8; }
     .lgp-hd small { display: block; font-weight: 400; font-size: .75rem; color: #6b5536; margin-top: 2px; }
     .lgp-grid { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 26px 22px; }
+    .ko-en { display: none; margin-left: 5px; font-size: .8em; opacity: .62; font-weight: 400; } body.ko-en-on .ko-en { display: inline; } body.ko-en-on p.ko-en { display: block; margin: 4px 0 0; }
     .lgp-n { position: relative; width: 250px; box-sizing: border-box; display: flex; flex-direction: column; background-repeat: no-repeat; background-size: 100% 100%; filter: drop-shadow(0 5px 6px rgba(0,0,0,.45)); transform: rotate(var(--rt, 0deg)); color: #2d2410; font-family: 'Gowun Batang', 'Noto Serif KR', serif; }
     .lgp-who { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: .9rem; color: #5a2a14; margin-bottom: 6px; border-bottom: 1px solid #5a2a1433; padding-bottom: 4px; }
     .lgp-who img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid #0003; }
@@ -2551,87 +2552,8 @@
       <details class="land-box" id="lamp-box" ontoggle="if(this.open)lampBoxRender()"><summary>등불 아이콘 (접속 · 저장 표시)</summary><div id="lamp-body" class="manual"></div></details>
       <details class="land-box" id="cluebg-box" ontoggle="if(this.open)clueBgBoxRender()"><summary>기록함 단서 탭 배경</summary><div id="cluebg-body" class="manual"></div></details>
       <details class="land-box" id="dev-box" ontoggle="if(this.open)devRender()"><summary>기기 관리 · 보안 (로그인)</summary><div id="dev-body" class="manual"></div></details>
-      <details class="land-box" id="manual-box"><summary>사용설명서</summary>
-        <div class="manual">
-          <h4>화면별 안내 (그림)</h4>
-          <p style="font-size:.82rem;opacity:.8">그림이 안 보이면 <code>img/manual</code> 폴더가 올라가 있는지 확인해 주세요.</p>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">상단 메뉴</figcaption><img src="img/manual/m01_topbar.webp" loading="lazy" alt="상단 메뉴" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">퀘스트 목록</figcaption><img src="img/manual/m02_quests.webp" loading="lazy" alt="퀘스트 목록" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">퀘스트 상세</figcaption><img src="img/manual/m03_quest_detail.webp" loading="lazy" alt="퀘스트 상세" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">도감 (PC · NPC)</figcaption><img src="img/manual/m04_codex.webp" loading="lazy" alt="도감 (PC · NPC)" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">카드 꾸미기 (카드 우클릭) · 본모습 추가</figcaption><img src="img/manual/m10_card_edit.webp" loading="lazy" alt="카드 꾸미기" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">타임라인</figcaption><img src="img/manual/m05_timeline.webp" loading="lazy" alt="타임라인" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">기록실</figcaption><img src="img/manual/m06_journal.webp" loading="lazy" alt="기록실" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">퀘스트 보드</figcaption><img src="img/manual/m07_board.webp" loading="lazy" alt="퀘스트 보드" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">지도</figcaption><img src="img/manual/m08_map.webp" loading="lazy" alt="지도" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">환경 설정</figcaption><img src="img/manual/m09_settings.webp" loading="lazy" alt="환경 설정" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <h4>세션 로그</h4>
-          <ul>
-            <li><b>로그 추가:</b> 로그 창 위쪽 깃펜을 누르면 「텍스트 붙여넣기」와 「파일 올리기」가 나와요. 텍스트 붙여넣기는 롤20 · FVTT 채팅 창에서 복사한 글을 그대로 붙여넣으면 돼요 (「이름: 대사」 형식도 알아봐요). 붙여넣으면 인식된 줄 수와 발언자, 이미지가 있는지 없는지가 먼저 보여요. 파일 올리기는 롤20 채팅 아카이브(.htm) 또는 FVTT 내보내기(.txt)용이에요.</li>
-            <li><b>회차 이름:</b> 새 로그의 회차 이름은 마지막 회차 번호 + 1로 자동 입력돼요 (예: 19회차 다음은 20회차). 고쳐 써도 돼요.</li>
-            <li><b>캐릭터 이미지:</b> 미리 올려 둔 토큰, PC · 인물 도감의 이미지를 이름으로 찾아 붙여요.</li>
-            <li><b>등장인물 카드:</b> 로그 맨 위에 이 회차에서 말한 사람이 카드로 나와요. 첫 줄은 PC, 다음 줄은 NPC예요. GM과 PL은 목록에서 빠져요. 두 줄 모두 처음에는 접혀 있고 「펼치기」로 펼쳐요. 카드를 누르면 강조 표시가 되고, 강조한 카드는 접은 상태에서도 계속 보여요 (이 기기에 기억돼요).</li>
-            <li><b>카드 우클릭:</b> 「관련 메모 추가」(그 인물 표시가 붙은 메모가 메모 상자에 들어가요), 「이미지 바꾸기」(이미지 주소 또는 파일, 그 인물의 모든 로그에 적용). 이미지가 없는 인물은 기본 이미지가 연하게 보이고 「이미지 추가」라고 떠요.</li>
-            <li><b>대사에 메모 달기:</b> 대사를 마우스로 드래그해서 고른 뒤 우클릭 → 「메모 추가」. 고른 대사가 인용으로 보이는 창에서 내용을 쓰고 「붙이기」를 눌러요. 글을 고르지 않아도 한 줄에 우클릭하면 그 줄에 달 수 있어요.</li>
-            <li><b>메모 상자:</b> 오른쪽 아래 모서리를 끌어 가로 · 세로 크기를 바꿔요. 내용이 길면 상자 안에서 스크롤돼요.</li>
-            <li><b>PL · 이름 버튼:</b> PL은 PL(플레이어) 발언 보이기 / 숨기기, 이름은 캐릭터 이름 보이기 / 숨기기예요. 누르면 읽던 위치가 그대로 유지돼요.</li>
-            <li><b>로그 화면 꾸미기 (붓 버튼):</b> 배경 텍스처 · 바탕색 · 테두리 외에 「메모 상자」 항목에서 바탕색 · 진하기 · 테두리 · 둥글기 · 글자색과 퀘스트 보드 메모와 같은 「배경 종이」를 고를 수 있어요. 「메모 상자만 기본으로」로 되돌려요.</li>
-          </ul>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">로그 추가 (깃펜 메뉴)</figcaption><img src="img/manual/m11_log_menu.webp" loading="lazy" alt="로그 추가 (깃펜 메뉴)" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">채팅 텍스트 붙여넣기</figcaption><img src="img/manual/m12_log_paste.webp" loading="lazy" alt="채팅 텍스트 붙여넣기" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">로그 위쪽 등장인물 카드</figcaption><img src="img/manual/m13_log_cast.webp" loading="lazy" alt="로그 위쪽 등장인물 카드" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">카드 우클릭 메뉴</figcaption><img src="img/manual/m14_log_card_ctx.webp" loading="lazy" alt="카드 우클릭 메뉴" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">대사 드래그 후 우클릭</figcaption><img src="img/manual/m15_log_line_memo.webp" loading="lazy" alt="대사 드래그 후 우클릭" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">대사 메모 쓰기</figcaption><img src="img/manual/m16_log_memo_panel.webp" loading="lazy" alt="대사 메모 쓰기" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">메모 상자와 꾸미기</figcaption><img src="img/manual/m17_log_memo_deco.webp" loading="lazy" alt="메모 상자와 꾸미기" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-
-          <h4>GM 보드에서 가져오기 (GM 전용)</h4>
-          <ul>
-            <li>GM 권한이 있는 기기에서 환경설정(톱니바퀴) 안의 「GM 보드에서 가져오기」 항목을 열고 「가져오기 창 열기」를 누르면 창이 떠요. 이 항목은 GM에게만 보여요. 처음 한 번은 GM 보드 서버 주소와 비밀번호를 한 번 넣으면 이 기기에 저장돼요.</li>
-            <li>GM 보드에서 박스를 고르고 우클릭 → 「어드벤처 저널로 보내기」로 표시해 두면, 가져오기 창 맨 위의 「표시한 박스만」을 체크해 그것만 받을 수 있어요.</li>
-            <li>서버에서 바로 가져오거나, GM 보드에서 「내보내기」로 받은 파일을 「파일에서 불러오기」로 열어요.</li>
-            <li>가져올 항목을 고를 수 있어요: 단서 · 떡밥 메모(종류와 공개 상태로 거름, 기본은 공개한 것만), 퀘스트(고른 보드의 글 박스), 인물(인물 도감에 만들기), 지도(지도 카드와 핀, 퀘스트와 연결된 핀은 같이 연결).</li>
-            <li>한 번 가져온 항목은 다시 가져와도 중복되지 않고 내용만 갱신돼요. 이 저널은 플레이어도 보니까, 미공개 단서는 직접 체크했을 때만 가져와요.</li>
-          </ul>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">GM 보드에서 가져오기 버튼</figcaption><img src="img/manual/m18_gm_import_btn.webp" loading="lazy" alt="GM 보드에서 가져오기 버튼" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-          <figure style="margin:10px 0"><figcaption style="font-weight:700;margin-bottom:4px">가져오기 창</figcaption><img src="img/manual/m19_gm_import_dlg.webp" loading="lazy" alt="가져오기 창" style="max-width:100%;border-radius:8px;border:1px solid #0002" onerror="(this.closest('figure')||this).style.display='none'"></figure>
-
-          <h4>단축키</h4>
-          <table>
-            <tr><th>ESC</th><td>열려 있는 창·메뉴·카드를 닫아요. 아무것도 안 열려 있으면 <b>상단 메뉴 탭을 숨기거나 다시 불러와요</b>. (숨긴 상태에선 화면 왼쪽 위 모서리의 작은 네모 버튼을 눌러도 돼요)</td></tr>
-            <tr><th>Ctrl + K</th><td>통합 검색 열기 (ESC로 닫기)</td></tr>
-            <tr><th>Ctrl + Z / Ctrl + Y</th><td>실행 취소 / 다시 실행 (Ctrl + Shift + Z도 다시 실행). 지도·보드·타임라인에서 사용해요</td></tr>
-            <tr><th>Shift + R</th><td>퀘스트 우클릭 메뉴가 열려 있을 때 연결선 화살표 방향 전환</td></tr>
-            <tr><th>← → · Enter</th><td>카드 뽑기 줄 / 인물 부채꼴 목록에서 카드 넘기기 · 뽑기. Home / End 는 처음 · 끝, ↑ ↓ 는 PC · NPC 줄 이동</td></tr>
-            <tr><th>↑ ↓ · PageUp/PageDown · 스페이스</th><td>퀘스트 상세 보기에서 위아래로 스크롤</td></tr>
-            <tr><th>Enter / ESC</th><td>이름 입력칸에서 확정 / 취소</td></tr>
-          </table>
-          <h4>마우스 · 터치</h4>
-          <ul>
-            <li><b>인물 카드 우클릭 (모바일은 길게 누르기)</b>: 카드 꾸미기 · 시트 열기 메뉴</li>
-            <li><b>큰 카드(카드 뽑기 화면)</b>: 카드를 누르면 뒤집기, 빈 곳을 누르면 닫기. 빈 곳을 길게 누르면 꾸미기를 물어봐요. 아래 카드 줄은 옆으로 밀어 고르고, 위로 끌면 여러 장을 함께 펼쳐요.</li>
-            <li><b>캐릭터 시트</b>: 목록 글씨를 한 번 눌러 수정 모드로 들어가야 삭제 버튼이 나와요. 상세 페이지 왼쪽 위 두루마리로 시트로 돌아와요.</li>
-            <li><b>지도</b>: 분류에 커서를 올리면 수정 버튼이 나오고, 삭제는 수정 창 안에 있어요. 핀도 이름 옆 깃펜으로 수정·삭제해요.</li>
-            <li><b>꾸미기</b>: 시트 · 로그 화면 · 카드 · 노트에서 텍스처, 배경, 테두리를 고를 수 있고, 내 이미지는 덧붙이기(원본 크기 반복) 또는 꽉 채우기로 적용해요.</li>
-          </ul>
-          <h4>다른 사이트 안내</h4>
-          <ul>
-            <li>이 도구는 사이트마다 따로 저장돼요 (드래곤하이스트 · 판델버 · 평일). 데이터가 서로 섞이지 않아요.</li>
-            <li>새 사이트를 만들 때는 그 사이트용 Apps Script를 새로 배포하고, 배포 주소만 <code>index.html</code>에 바꿔 넣으면 돼요.</li>
-            <li>이미지 폴더(<code>img</code>)는 각 사이트 폴더 안에 같이 올려야 해요.</li>
-            <li><b>로그인·기기 관리:</b> 처음 접속한 기기가 비밀번호를 정하고 GM 기기가 돼요. 다른 기기는 그 비밀번호를 입력해야 접속해요. GM 기기는 환경설정 → 기기 관리에서 기기 삭제, GM 권한 주기, 기기별 연결 PC 확인·변경, 비밀번호 변경을 할 수 있어요. 비밀번호를 잊으면 Apps Script 편집기에서 <code>secReset</code> 함수를 한 번 실행해 처음 상태로 되돌려요.</li>
-            <li><b>내 PL · PC:</b> 처음 접속하면 로그인 직후 내 PL을 고르는 화면이 떠요. 그 PL에 연결된 PC로 자동으로 들어와요. PC가 여러 개면 환경설정 「기기 관리」에서 지금 PC를 바꿀 수 있고, PL을 바꿔야 하면 GM에게 요청해요.</li>
-            <li><b>부채꼴 보기 키보드:</b> ←→ 카드 넘기기, ↑ 선택한 카드 뽑기, 카드가 뽑힌 상태에서 ←→ 뒤집기, ↓ PC/NPC 줄 전환. 카드가 7장 이상이면 한 번에 다 펼쳐 보여요.</li>
-            <li><b>PL과 PC:</b> PL은 캐릭터의 주인, PC는 캐릭터예요. GM은 환경설정 「기기 관리」의 「PL 목록」에서 PL을 만들고, 도감 「＋ PC(캐릭터) 추가」로 만든 PC 카드는 우클릭 → 꾸미기 창의 「주인 PL」에서 PL에 연결해요. 새 기기는 로그인 후 PL을 한 명 고르고, 그 PL의 PC들을 쓸 수 있어요(여러 PC면 한 번에 한 PC만 활성화).</li>
-            <li><b>PC 비활성화:</b> GM은 도감에서 PC 카드를 우클릭 → 「비활성화하기」. 비활성 PC는 카드가 회색이고 PC별 환경설정 탭에서 사라져요.</li>
-            <li><b>여러 기기 동기화:</b> 다른 기기에서 먼저 저장해도 더 이상 경고창이 뜨지 않아요. 서로 다른 곳을 고쳤으면 자동으로 합치고, 같은 칸을 동시에 고쳤으면 이 기기의 내용이 남아요. 15초마다 다른 기기의 새 내용을 확인해서 가져와요(글자를 입력하는 중이거나 시트·창이 열려 있을 때는 쉬어요).</li>
-            <li><b>시트 박스 조정:</b> 시트의 특성 · 소지품 · 개인 목표 · 소지금 박스에 마우스를 올리면(모바일은 박스를 눌러서) 위쪽에 「이동 · A− · A+ · ↺」가 나와요. 「이동」을 끌어 위치를 옮기고, 오른쪽 아래 모서리를 끌어 크기를 바꾸고, A−/A+로 글씨 크기를, ↺로 처음 상태를 되돌려요.</li>
-            <li><b>PL 시점으로 보기 (GM):</b> 환경설정 「기기 관리」에서 PL 줄을 펼치고 「이 PL 시점으로 보기」를 누르면, 그 PL이 보는 화면으로 이 탭이 열려요. 아래쪽 「GM으로 돌아가기」를 누르거나 탭을 닫으면 돌아와요.</li>
-            <li>새 사이트를 만들 때도 최신 <code>Code.gs</code>(보안 기능 포함)를 배포하고, 배포 직후 바로 접속해 비밀번호를 정해 주세요. 처음 접속한 기기가 GM이 돼요.</li>
-          </ul>
-          <div class="manual-note">단축키나 사용법이 바뀌면 이 설명서에도 함께 기록해 둘게요.</div>
-        </div>
-      </details>
+      <details class="land-box" id="koen-box" ontoggle="if(this.open){var c=document.getElementById('koen-cb');if(c)c.checked=window.__koEn();}"><summary>번역 · 원문 같이 보기</summary><div class="manual"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="koen-cb" onchange="koEnSet(this.checked)"> 한국어로 옮긴 이름·설명 옆에 영어 원문을 작게 같이 보기</label><p style="font-size:.82rem;opacity:.75;margin:6px 0 0">상점 상품 설명, Roll20 시트 보기의 자원·공격·특성·주문에 적용돼요. 이 기기에서만 바뀌어요. (사용설명서는 화면 안내로 대신해서 뺐어요)</p></div></details>
+      <details class="land-box" id="tutset-box"><summary>화면 안내</summary><div class="manual"><p style="font-size:.85rem;margin:0 0 8px">화면 안내는 화면마다 처음 한 번만 떠요. 위 메뉴의 <b>?</b> 버튼이나 F2를 누르면 지금 화면 안내를 다시 볼 수 있어요. GM 화면에서는 저절로 뜨지 않아요.</p><button class="btn btn-secondary" onclick="window.advTutReset&&advTutReset();showToast('이 기기에서 화면 안내를 처음부터 다시 보여 줄게요.')">처음부터 다시 보기</button></div></details>
       <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
         <button class="btn btn-primary" onclick="closeFolderModal()">확인 및 저장</button>
       </div>
@@ -3659,7 +3581,9 @@
     // ===== 회차 일지 (긴 글) — "## 제목" 줄은 장 제목, "- " 줄은 목록, 빈 줄로 문단을 나눠요 =====
     // ===== 회차 일지: PC마다 포스트잇 한 장 (한 탭에 모두) — 각 PL은 자기 PC 것만, GM은 모두 쓸 수 있어요 =====
     const LGP_MAX = 4000, LGP_PAPER = ['m6', 'm8', 'm5', 'm9'];
-    function lgpPaper(k) { const key = LGP_PAPER[k % LGP_PAPER.length], mp = NOTE_MEMO[key] || NOTE_MEMO[Object.keys(NOTE_MEMO)[0]], W = 250, H = Math.round(W / (mp.ar || 1)), pd = mp.pad || [.1, .1, .1, .1]; return `background-image:url(${mp.url});min-height:${Math.max(H, 170)}px;padding:${Math.round(Math.max(H, 170) * pd[0])}px ${Math.round(W * pd[1])}px ${Math.round(Math.max(H, 170) * pd[2])}px ${Math.round(W * pd[3])}px`; }
+    // 점검(11/30): 왼쪽 위가 비스듬히 찢긴 종이(m6)는 글씨 칸을 찢기지 않은 오른쪽 아래로 (위 33% · 왼쪽 34% 비움)
+    const LGP_PAD = { m6: [0.33, 0.06, 0.08, 0.34] };
+    function lgpPaper(k) { const key = LGP_PAPER[k % LGP_PAPER.length], mp = NOTE_MEMO[key] || NOTE_MEMO[Object.keys(NOTE_MEMO)[0]], W = 250, H = Math.round(W / (mp.ar || 1)), pd = LGP_PAD[key] || mp.pad || [.1, .1, .1, .1]; return `background-image:url(${mp.url});min-height:${Math.max(H, 170)}px;padding:${Math.round(Math.max(H, 170) * pd[0])}px ${Math.round(W * pd[1])}px ${Math.round(Math.max(H, 170) * pd[2])}px ${Math.round(W * pd[3])}px`; }
     function lgpPcs(id) { const L = (state.boardTex && state.boardTex.pcs) || []; return L.filter(p => p && p.id != null && (!p.off || ((p.lgd || {})[id]))); }
     function lgpCan(p) { if (!p) return false; if (AUTH_S.gm && !plView()) return true; try { return myPcs().includes(p.id); } catch (e) { return false; } }
     function lgDiaryMount(main, id, x, forceLog) {
@@ -4801,7 +4725,7 @@
     // 내 일(거래 결과·거래 제안)은 그 PC 주인 PL의 비밀 채널로만 가요
     function dcMe(pcs, k, t) { pcs = (pcs || []).filter(x => x && x !== '-'); if (!AUTH_S.tk || !pcs.length) return; try { authPost({ __dc: 'me', pcs, lines: [{ k, t: dcClean(t) }], u: location.origin + location.pathname }).catch(() => {}); } catch (e) {} }
     function dcFb(o) { try { if (o && o.ev === 'sellres') dcMe([o.pc], 'res:' + o.rid, o.t); } catch (e) {} return window.__fbcSend && window.__fbcSend(o); }
-    const DC_CATS = [['npc', '인물 공개'], ['quest', '새 퀘스트 · 단서'], ['log', '세션 로그'], ['shop', '상점 열림 · 닫힘'], ['me', '내 거래 (승인 · 거절 · PC 거래)']];
+    const DC_CATS = [['npc', '인물 공개'], ['quest', '새 퀘스트 · 단서'], ['log', '세션 로그'], ['shop', '상점 열림 · 닫힘'], ['me', '내 거래 (승인 · 거절 · 주고받기)']];
     function dcPrefOff(key) { const P = ((state.boardTex || {}).dcPref || {})[key]; return (P && P.off) || {}; }
     function dcPrefSet(pc, c, on) { if (landDeny(pc)) return; const b = state.boardTex, key = lk(pc); b.dcPref = b.dcPref || {}; const P = b.dcPref[key] = b.dcPref[key] || { off: {} }; P.off = P.off || {}; if (on) delete P.off[c]; else P.off[c] = 1; persistState(); }
     function dcHookSt(force) { if (!AUTH_S.gm || plView()) return; if (window.__dcSt && !force) return; window.__dcSt = { wait: 1 }; authPost({ __dc: 'st' }).then(r => { window.__dcSt = (r && r.keys) ? { keys: r.keys } : { err: 1 }; try { landRender(); } catch (e) {} }).catch(() => { window.__dcSt = { err: 1 }; }); }
@@ -5282,7 +5206,7 @@
       return new Date().toLocaleDateString('sv-SE');
     };
     // ---- Roll20 (ParchmentCards Mod) 연동: 날짜·상점 거래 복사 / Roll20 날짜 받기 ----
-    function r20Rt() { try { const rt = ((typeof mapData !== 'undefined' && mapData && mapData.realmTime) ? mapData : (mapLocal() || {})).realmTime; if (rt && rt.month) return { year: Number(rt.year) || 1492, month: String(rt.month), day: Number(rt.day) || 1, timeSlot: String(rt.timeSlot || ''), festival: String(rt.festival || '') , weather: String(rt.weather || '')}; } catch (e) {} return null; }
+    function r20Rt() { try { const rt = ((typeof mapData !== 'undefined' && mapData && mapData.realmTime) ? mapData : (mapLocal() || {})).realmTime || window.__r20RtSrv; if (rt && rt.month) return { year: Number(rt.year) || 1492, month: String(rt.month), day: Number(rt.day) || 1, timeSlot: String(rt.timeSlot || ''), festival: String(rt.festival || '') , weather: String(rt.weather || '')}; } catch (e) {} return null; }
     function r20DateCmd() { const r = r20Rt(); if (!r) return ''; return '!시간 동기 ' + [r.year, r.month, r.day, r.timeSlot || 'Morning', r.festival].join('|'); }
     // ---- 확장 연동: 거래가 바뀌면 !상점반영 명령을 확장에게 넘겨요 (확장의 '자동 반영'이 켜져 있을 때만 Roll20에 입력돼요) ----
     let __r20Last = null;
@@ -5310,13 +5234,16 @@
     function r20Open() {
       if (!AUTH_S.gm || plView()) return; const old = document.getElementById('r20-ov'); if (old) old.remove();
       const ov = document.createElement('div'); ov.id = 'r20-ov'; ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center';
-      const r = r20Rt(), dt = r ? r.year + ' DR, ' + r.month + ' ' + r.day + (r.timeSlot ? ' · ' + r.timeSlot : '') + (r.festival ? ' [' + r.festival + ']' : '') + (r.weather ? ' · ' + r.weather : '') : '(지도에 날짜가 없어요)';
+      const rtTxt = r => r.year + ' DR, ' + r.month + ' ' + r.day + (r.timeSlot ? ' · ' + r.timeSlot : '') + (r.festival ? ' [' + r.festival + ']' : '') + (r.weather ? ' · ' + r.weather : '');
+      const r = r20Rt(), dt = r ? rtTxt(r) : '(지도 날짜 불러오는 중…)';
       ov.innerHTML = `<div style="background:#fbf3df;color:#3b2a14;border:2px solid #b8893a;border-radius:12px;padding:14px;width:min(460px,94vw);font:13px sans-serif"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">Roll20 연동 (ParchmentCards)</b><button class="btn btn-secondary" style="padding:3px 10px" onclick="document.getElementById('r20-ov').remove()">닫기</button></div>
-        <p style="margin:8px 0 4px">인게임 날짜: <b>${escapeHtml(dt)}</b></p>
+        <p style="margin:8px 0 4px">인게임 날짜: <b id="r20-dt">${escapeHtml(dt)}</b></p>
         <p style="opacity:.7;margin:0 0 10px">복사한 글을 Roll20 채팅에 붙여넣으면 Mod가 처리해요. (Roll20에 ParchmentCards가 켜져 있어야 해요)</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary" onclick="r20Copy('date')">날짜 복사 (!시간 동기)</button><button class="btn btn-primary" onclick="r20Copy('shop')">소지금·거래 복사 (!상점반영)</button><button class="btn btn-primary" onclick="document.getElementById('r20-ov').remove();shopSettleOpen()">상점 정산</button></div>
         <textarea id="r20-ta" readonly style="display:none;width:100%;height:80px;margin-top:8px"></textarea></div>`;
-      document.body.appendChild(ov); ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); });
+      document.body.appendChild(ov);
+      /* 점검(11/30): 지도 탭을 열기 전에도 저장된 지도에서 날짜·날씨를 바로 읽어 와요 */
+      if (!r) srvMapLoad(md => { try { if (typeof md === 'string') md = JSON.parse(md); if (md && md.data && !md.maps) md = md.data; const rt = md && md.realmTime, el = document.getElementById('r20-dt'); if (rt && rt.month) { window.__r20RtSrv = rt; const x = r20Rt(); if (el && x) el.textContent = rtTxt(x); } else if (el) { el.textContent = '(지도에 날짜가 없어요)'; el.insertAdjacentHTML('afterend', ' <button class="btn btn-secondary" style="padding:1px 8px;font-size:12px" onclick="document.getElementById(\'r20-ov\').remove();setViewMode(\'map\')">지도에서 날짜 정하기</button>'); } } catch (e) {} }, () => { const el = document.getElementById('r20-dt'); if (el) el.textContent = '(지도 날짜를 불러오지 못했어요)'; }); ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); });
     }
     // Roll20 Mod의 "저널에 반영" 링크: ...#r20date=1492|Mirtul|15|Morning|축제
     async function r20ApplyDate(key) {
@@ -5585,7 +5512,7 @@
       f1: { name: '켈틱 장식 종이', paper: true, builtin: true, full: true, ar: 0.877, pad: [0.17, 0.17, 0.15, 0.17], url: 'img/img_223dc968.webp' },
       f2: { name: '꽃 장식 필사본', paper: true, builtin: true, full: true, ar: 0.884, pad: [0.13, 0.19, 0.13, 0.22], url: 'img/img_8e0c38c0.webp' },
       f3: { name: '꽃 모서리 양피지', paper: true, builtin: true, full: true, ar: 1.0, pad: [0.14, 0.18, 0.14, 0.25], url: 'img/img_97127659.webp' },
-      f4: { name: '노란 문양 종이', paper: true, builtin: true, full: true, ar: 0.682, pad: [0.24, 0.12, 0.12, 0.24], url: 'img/img_c535b702.webp' },
+      f4: { name: '노란 문양 종이', paper: true, builtin: true, full: true, ar: 0.682, pad: [0.24, 0.1, 0.1, 0.1],   /* 점검(11/30): 왼쪽 위 장식은 위 24% 안에만 있어서 그 아래는 테두리 안쪽 끝까지 쓰기 */ url: 'img/img_c535b702.webp' },
       f5: { name: '문장 테두리 종이', paper: true, builtin: true, full: true, ar: 0.661, pad: [0.2, 0.17, 0.2, 0.17], url: 'img/img_479e888e.webp' },
       f6: { name: '불에 그을린 종이', paper: true, builtin: true, full: true, ar: 0.755, pad: [0.15, 0.14, 0.14, 0.14], url: 'img/img_efcd240b.webp' },
       f7: { name: '얼룩진 낡은 종이', paper: true, builtin: true, full: true, ar: 1.356, pad: [0.12, 0.1, 0.12, 0.1], url: 'img/img_68ddd0c3.webp' },
@@ -6559,7 +6486,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: 'ce4c2fae', map: '8af481da' };
+    const SUBDOC_VER = { sheet: '6f4fb555', map: '8af481da' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -6884,6 +6811,11 @@
     // 카탈로그 검색: 영문 원래 이름·한글 이름 모두, 띄어쓰기·하이픈·기호 무시, 여러 단어는 모두 들어 있어야 함
     function scNorm(s) { return String(s || '').toLowerCase().replace(/[\s\-_'’.,:()+/]/g, ''); }
     function scMatch(o, q) { const a = scNorm(o.n), b = scNorm(koN(o)); return String(q).split(/\s+/).filter(Boolean).every(t => { const n = scNorm(t); return !n || a.includes(n) || b.includes(n); }); }
+    /* 점검(11/30): 원문 같이 보기 (이 기기만) */
+    window.__koEn = function () { try { return localStorage.getItem('adv_ko_en') === '1'; } catch (e) { return false; } };
+    function koEnSet(v) { try { localStorage.setItem('adv_ko_en', v ? '1' : '0'); } catch (e) {} document.body.classList.toggle('ko-en-on', !!v); document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.__koEnApply && f.contentWindow.__koEnApply(); } catch (e) {} }); }
+    try { document.addEventListener('DOMContentLoaded', () => document.body.classList.toggle('ko-en-on', window.__koEn())); if (document.body) document.body.classList.toggle('ko-en-on', window.__koEn()); } catch (e) {}
+    const SHOP_FKO = { 'Gaming Sets': '놀이 도구', Wands: '완드', Junk: '잡동사니', 'Heavy Armor': '중갑', Shield: '방패', "Artisan's Tools": '장인 도구', 'Light Armor': '경갑', Equipment: '장비', Poisons: '독', 'Martial Melee': '군용 근접 무기', Ammunition: '탄약', Trinkets: '장신구·잡화', Loot: '전리품', 'Art Object': '예술품', 'Musical Instruments': '악기', 'Medium Armor': '평갑', 'Wondrous items': '경이로운 물건', Gemstone: '보석', 'Simple Ranged': '단순 원거리 무기', Rods: '로드', Containers: '용기', Tool: '도구', Treasure: '보물', 'Adventuring Gear': '모험 장비', Scrolls: '두루마리', 'Trade Goods': '교역품', Improvised: '임시 무기', Food: '음식', 'Martial Ranged': '군용 원거리 무기', 'Simple Melee': '단순 근접 무기', Rings: '반지', Clothing: '의복', Potions: '물약', Consumable: '소모품' };
     function koD(id) { const u = koU(id), k = SHOP_KO[id]; return (u && u.d) || (k && k.d) || ''; }
     function shopCatLoad(cb) {
       if (SHOP_CAT && SHOP_KOP) return cb && cb();
@@ -6926,7 +6858,7 @@
     function shopRes(it) {
       const b = it.ref ? (SHOP_CMAP[it.ref] || null) : null;
       const cp = it.cpo != null ? it.cpo : (b ? b.cp : ((Number(it.gp) || 0) * 100 + (Number(it.sp) || 0) * 10 + (Number(it.cp) || 0)));
-      return { id: it.id, name: it.n || (b && koN(b)) || it.name || '(이름 없음)', img: it.img || (b && (b.img || b.alt)) || '', desc: it.desc || (b && b.d) || '', w: b ? b.w : (it.w || 0), r: b ? b.r : '', f: b ? b.f : '', c: b ? b.c : (SHOP_FMAP[''] || it.cat2 || 'gear'), cp, missing: !!(it.ref && !b), cn: String(it.cn || (b && b.n) || '').trim(), cb: it.cb != null ? it.cb : shopCb(b) };
+      return { id: it.id, name: it.n || (b && koN(b)) || it.name || '(이름 없음)', img: it.img || (b && (b.img || b.alt)) || '', desc: it.desc || (b && (koD(b.id) || b.d)) || '', descEn: !it.desc && b && koD(b.id) && b.d ? b.d : '', nameEn: !it.n && b && b.n && koN(b) !== b.n ? b.n : '', w: b ? b.w : (it.w || 0), r: b ? b.r : '', f: b ? (SHOP_FKO[b.f] || b.f) : '', c: b ? b.c : (SHOP_FMAP[''] || it.cat2 || 'gear'), cp, missing: !!(it.ref && !b), cn: String(it.cn || (b && b.n) || '').trim(), cb: it.cb != null ? it.cb : shopCb(b) };
     }
     /* 2026-11-29: 개요서 이름(cn)·책(cb). 확장이 Roll20 2024 시트에 개요서 아이템으로 넣을 때 써요 */
     function shopCb(b) { const k = b && b.b; return k === 'PHB' ? 'PHB 2024' : k === 'DMG' ? 'DMG 2024' : ''; }
@@ -7028,7 +6960,7 @@
       const nm = String(x.name || '').trim().toLowerCase(), b = SHOP_CAT && SHOP_CAT.find(o => o.n.toLowerCase() === nm);
       return b ? shopRes({ id: 'x', ref: b.id }) : null;
     }
-    // ===== PC끼리 거래 (상대 PC가 수락해야 처리 · GM은 모든 거래 내역을 봐요) =====
+    // ===== PC끼리 거래 (상대 PC가 수락해야 처리 · GM은 모든 주고받기 내역을 봐요) =====
     function trList() { const b = state.boardTex; return (b.trades = Array.isArray(b.trades) ? b.trades : []); }
     function trPc(id) { return (state.boardTex.pcs || []).find(p => p.id === id) || null; }
     function trCp(v) { const n = parseFloat(v); return isNaN(n) || n <= 0 ? 0 : Math.round(n * 100); }
@@ -7040,9 +6972,9 @@
       return escapeHtml(t.fromName) + ' → ' + escapeHtml(t.toName) + ': ' + (a.join(' + ') || '없음') + '  ⇄  ' + (b.join(' + ') || '없음');
     }
     function trDraft() { const d = state.tradeDraft = state.tradeDraft || { to: '', give: [], take: [], pay: '', ask: '', note: '' }; return d; }
-    function trPick(side, i) { if (window.__shopWatch) { showToast('구경 중에는 거래할 수 없어요.'); return; }
+    function trPick(side, i) { if (window.__shopWatch) { showToast('구경 중에는 주고받을 수 없어요.'); return; }
       const dr = trDraft(), L = dr[side], have = side === 'give' ? (shopBuyer().pc ? shopDetail(shopBuyer().pc).items[i] : null) : (trPc(dr.to) ? shopDetail(trPc(dr.to)).items[i] : null); if (!have) return;
-      if (have.equipped && side === 'give') { showToast('장착 중인 물건은 거래할 수 없어요. 먼저 장착을 풀어 주세요.'); return; }
+      if (have.equipped && side === 'give') { showToast('장착 중인 물건은 주고받을 수 없어요. 먼저 장착을 풀어 주세요.'); return; }
       const ex = L.find(x => x.i === i), max = Number(have.qty) || 1;
       if (ex) { if (ex.qty < max) ex.qty++; else { L.splice(L.indexOf(ex), 1); } } else L.push({ i, name: have.name || '물건', qty: 1 });
       renderShop();
@@ -7056,66 +6988,66 @@
       const mine = me ? T.filter(t => t.st === 'wait' && (t.to === me.id || t.from === me.id)) : [];
       const inc = mine.filter(t => t.to === me.id), out = mine.filter(t => t.from === me.id);
       if (inc.length || out.length) h += `<div style="border:1.5px solid #b99a5b;background:rgba(185,154,91,.12);border-radius:10px;padding:8px 10px;font-size:13px">${inc.map(t => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0"><b>[받은 제안]</b><span>${trSummary(t)}</span>${t.note ? `<small style="opacity:.75">“${escapeHtml(t.note)}”</small>` : ''}<span style="flex:1"></span><button class="bg-btn" onclick="trAccept('${t.id}')">수락</button><button class="bg-btn" onclick="trClose('${t.id}','no')">거절</button></div>`).join('')}${out.map(t => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0"><b>[보낸 제안]</b><span>${trSummary(t)}</span><span style="opacity:.7">· 상대가 확인하면 처리돼요</span><span style="flex:1"></span><button class="bg-btn" onclick="trClose('${t.id}','cancel')">취소</button></div>`).join('')}</div>`;
-      if (!me) h += '<div class="bg-empty">위에서 거래할 내 PC를 골라 주세요. (공용 가방은 거래할 수 없어요)</div>';
+      if (!me) h += '<div class="bg-empty">위에서 주고받을 내 PC를 골라 주세요. (공용 가방은 주고받을 수 없어요)</div>';
       else {
         const to = trPc(dr.to), myD = shopDetail(me), toD = to ? shopDetail(to) : null;
         const cell = (side, x, i) => { const sel = dr[side].find(y => y.i === i); return `<button class="bg-slot${sel ? ' sel' : ''}${side === 'give' && x.equipped ? ' out' : ''}" title="${escapeHtml(x.name || '?')}${(Number(x.qty) || 1) > 1 ? ' (보유 ' + x.qty + ')' : ''}${x.equipped ? ' · 장착 중' : ''}" onclick="trPick('${side}',${i})">${x.img ? `<img src="${escapeHtml(x.img)}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ''}<span class="ph">${escapeHtml([...(x.name || '?')][0])}</span>${sel ? `<span class="q">${sel.qty}</span>` : ((Number(x.qty) || 1) > 1 ? `<span class="q" style="opacity:.55">${x.qty}</span>` : '')}</button>`; };
         const col = (title, side, items, moneyKey, ph) => `<div style="flex:1;min-width:240px;border:1px solid rgba(120,90,40,.35);border-radius:10px;padding:8px;background:rgba(255,252,240,.6)"><b>${title}</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;max-height:240px;overflow:auto">${items.length ? items.map((x, i) => cell(side, x, i)).join('') : '<span style="opacity:.6;font-size:12px">가방이 비어 있어요</span>'}</div><div style="font-size:12px;opacity:.8">${dr[side].length ? '고른 것: ' + escapeHtml(trItemsTxt(dr[side])) : '칸을 눌러 고르세요 (여러 번 누르면 개수가 늘어요)'}</div><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px">${ph} <input type="number" min="0" step="any" value="${escapeHtml(dr[moneyKey])}" oninput="trDraft().${moneyKey}=this.value" style="width:90px"> gp</label></div>`;
-        h += `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>거래 상대</b>${others.map(p => `<button class="bg-pcb${dr.to === p.id ? ' on' : ''}" title="${escapeHtml(p.name || 'PC')}" ${pcIconSty(p)} onclick="trDraft().to='${p.id}';trDraft().take=[];renderShop()">${pcIconImg(p)}</button>`).join('') || '<span style="opacity:.6">다른 PC가 없어요</span>'}</div>`;
+        h += `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>주고받을 상대</b>${others.map(p => `<button class="bg-pcb${dr.to === p.id ? ' on' : ''}" title="${escapeHtml(p.name || 'PC')}" ${pcIconSty(p)} onclick="trDraft().to='${p.id}';trDraft().take=[];renderShop()">${pcIconImg(p)}</button>`).join('') || '<span style="opacity:.6">다른 PC가 없어요</span>'}</div>`;
         if (to) {
           h += `<div style="display:flex;gap:10px;flex-wrap:wrap">${col('내가 줄 것 (' + escapeHtml(me.name || 'PC') + ')', 'give', myD.items, 'pay', '내가 줄 돈')}${col('내가 받을 것 (' + escapeHtml(to.name || 'PC') + ')', 'take', toD.items, 'ask', '받을 돈')}</div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="text" placeholder="한마디 (선택)" value="${escapeHtml(dr.note)}" oninput="trDraft().note=this.value" style="flex:1;min-width:180px"><button class="bg-btn" onclick="trSend()">거래 제안 보내기</button><button class="bg-btn" onclick="state.tradeDraft=null;renderShop()">비우기</button></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="text" placeholder="한마디 (선택)" value="${escapeHtml(dr.note)}" oninput="trDraft().note=this.value" style="flex:1;min-width:180px"><button class="bg-btn" onclick="trSend()">주고받기 제안 보내기</button><button class="bg-btn" onclick="state.tradeDraft=null;renderShop()">비우기</button></div>
             <div style="font-size:12px;opacity:.75">가격은 자유롭게 정해요. 상대가 수락하면 아이템과 돈이 옮겨지고, 양쪽 금전 내역에 기록돼요.</div>`;
         }
       }
-      // 거래 내역: 모두가 전체 거래를 볼 수 있어요
+      // 주고받기 내역: 모두가 전체 거래를 볼 수 있어요
       const hist = T.filter(t => t.st !== 'wait').slice().sort((a, b) => (b.tEnd || b.t) - (a.tEnd || a.t)).slice(0, 60);
       const ST = { done: '완료', no: '거절', cancel: '취소', fail: '실패' };
-      h += `<details${gm || hist.length ? ' open' : ''} style="border-top:1px dashed rgba(120,90,40,.4);padding-top:6px"><summary style="cursor:pointer;font-weight:700">거래 내역 (전체) ${hist.length}건</summary>${hist.length ? hist.map(t => `<div style="font-size:12.5px;margin:4px 0;display:flex;gap:6px;flex-wrap:wrap"><span style="opacity:.6">${new Date(t.tEnd || t.t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>[${ST[t.st] || t.st}]</b><span>${trSummary(t)}</span>${t.note ? `<small style="opacity:.7">“${escapeHtml(t.note)}”</small>` : ''}${t.why ? `<small style="color:#a33">${escapeHtml(t.why)}</small>` : ''}</div>`).join('') : '<div style="font-size:12px;opacity:.6">아직 거래가 없어요.</div>'}</details>`;
+      h += `<details${gm || hist.length ? ' open' : ''} style="border-top:1px dashed rgba(120,90,40,.4);padding-top:6px"><summary style="cursor:pointer;font-weight:700">주고받기 내역 (전체) ${hist.length}건</summary>${hist.length ? hist.map(t => `<div style="font-size:12.5px;margin:4px 0;display:flex;gap:6px;flex-wrap:wrap"><span style="opacity:.6">${new Date(t.tEnd || t.t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>[${ST[t.st] || t.st}]</b><span>${trSummary(t)}</span>${t.note ? `<small style="opacity:.7">“${escapeHtml(t.note)}”</small>` : ''}${t.why ? `<small style="color:#a33">${escapeHtml(t.why)}</small>` : ''}</div>`).join('') : '<div style="font-size:12px;opacity:.6">아직 주고받은 게 없어요.</div>'}</details>`;
       return h + '</div>';
     }
     function trSend() {
-      if (window.__shopWatch) { showToast('구경 중에는 거래할 수 없어요.'); return; }
+      if (window.__shopWatch) { showToast('구경 중에는 주고받을 수 없어요.'); return; }
       const by = shopBuyer(), me = by.pc, dr = trDraft(), to = trPc(dr.to); if (!me || !to) return;
       const pay = trCp(dr.pay), ask = trCp(dr.ask);
       if (!dr.give.length && !dr.take.length && !pay && !ask) { showToast('주고받을 것을 골라 주세요.'); return; }
       if (pay && !shopPay(shopDetail(me).money, pay)) { showToast('돈이 부족해요. (필요: ' + shopPriceTxt(pay) + ')'); return; }
       const t = { id: 'tr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), from: me.id, fromName: me.name || 'PC', to: to.id, toName: to.name || 'PC', give: dr.give.map(x => ({ name: x.name, qty: x.qty })), take: dr.take.map(x => ({ name: x.name, qty: x.qty })), pay, ask, note: (dr.note || '').slice(0, 120), st: 'wait', t: Date.now() };
-      trList().push(t); state.tradeDraft = null; try { dcGm('tr:' + t.id, '[거래 제안] ' + trSummary(t)); } catch (e) {} try { dcMe([t.to], 'tro:' + t.id, '[거래 제안 받음] ' + trSummary(t)); } catch (e) {}
-      try { window.__fbcSend && window.__fbcSend({ ev: 'trade', t: '[거래 제안] ' + trSummary(t).replace(/&[a-z#0-9]+;/g, '') }); } catch (e) {}
-      persistState(); showToast(t.toName + '에게 거래 제안을 보냈어요. 상대가 수락하면 처리돼요.'); renderShop();
+      trList().push(t); state.tradeDraft = null; try { dcGm('tr:' + t.id, '[주고받기 제안] ' + trSummary(t)); } catch (e) {} try { dcMe([t.to], 'tro:' + t.id, '[주고받기 제안 받음] ' + trSummary(t)); } catch (e) {}
+      try { window.__fbcSend && window.__fbcSend({ ev: 'trade', t: '[주고받기 제안] ' + trSummary(t).replace(/&[a-z#0-9]+;/g, '') }); } catch (e) {}
+      persistState(); showToast(t.toName + '에게 주고받기 제안을 보냈어요. 상대가 수락하면 처리돼요.'); renderShop();
     }
-    function trClose(id, st, why) { if (window.__shopWatch) { showToast('구경 중에는 거래할 수 없어요.'); return; }
+    function trClose(id, st, why) { if (window.__shopWatch) { showToast('구경 중에는 주고받을 수 없어요.'); return; }
       const t = trList().find(x => x.id === id); if (!t || t.st !== 'wait') return; t.st = st; t.tEnd = Date.now(); if (why) t.why = why;
-      try { dcMe([st === 'cancel' ? t.to : t.from], 'trx:' + t.id, '[거래 ' + ({ no: '거절', cancel: '취소', fail: '실패' }[st] || st) + '] ' + trSummary(t) + (why ? ' (' + why + ')' : '')); } catch (e) {}
-      try { window.__fbcSend && window.__fbcSend({ ev: 'trade', t: '[거래 ' + ({ no: '거절', cancel: '취소', fail: '실패' }[st] || st) + '] ' + trSummary(t).replace(/&[a-z#0-9]+;/g, '') }); } catch (e) {}
+      try { dcMe([st === 'cancel' ? t.to : t.from], 'trx:' + t.id, '[주고받기 ' + ({ no: '거절', cancel: '취소', fail: '실패' }[st] || st) + '] ' + trSummary(t) + (why ? ' (' + why + ')' : '')); } catch (e) {}
+      try { window.__fbcSend && window.__fbcSend({ ev: 'trade', t: '[주고받기 ' + ({ no: '거절', cancel: '취소', fail: '실패' }[st] || st) + '] ' + trSummary(t).replace(/&[a-z#0-9]+;/g, '') }); } catch (e) {}
       persistState(); renderShop();
     }
-    function trAccept(id, _ok) { if (window.__shopWatch) { showToast('구경 중에는 거래할 수 없어요.'); return; }
+    function trAccept(id, _ok) { if (window.__shopWatch) { showToast('구경 중에는 주고받을 수 없어요.'); return; }
       const t = trList().find(x => x.id === id); if (!t || t.st !== 'wait') return;
       const A = trPc(t.from), B = trPc(t.to); if (!A || !B) { trClose(id, 'fail', 'PC를 찾지 못했어요'); return; }
       const dA = shopDetail(A), dB = shopDetail(B);
       const findAll = (d, L) => L.map(x => { const k = d.items.findIndex(y => (y.name || '물건') === x.name && !y.equipped && (Number(y.qty) || 1) >= x.qty); return k; });
       const kA = findAll(dA, t.give), kB = findAll(dB, t.take);
-      if (kA.includes(-1)) { showToast(t.fromName + '에게 그 물건이 이제 없어서 거래할 수 없어요.'); trClose(id, 'fail', t.fromName + '의 물건이 없어요'); return; }
+      if (kA.includes(-1)) { showToast(t.fromName + '에게 그 물건이 이제 없어서 주고받을 수 없어요.'); trClose(id, 'fail', t.fromName + '의 물건이 없어요'); return; }
       if (kB.includes(-1)) { showToast('내 가방에 그 물건이 없어요 (장착 중이면 먼저 풀어 주세요).'); return; }
       const mA = shopMoneyCp(dA.money) - t.pay + t.ask, mB = shopMoneyCp(dB.money) + t.pay - t.ask;
-      if (shopMoneyCp(dA.money) < t.pay) { trClose(id, 'fail', t.fromName + '의 돈이 부족해요'); showToast(t.fromName + '의 돈이 부족해서 거래할 수 없어요.'); return; }
+      if (shopMoneyCp(dA.money) < t.pay) { trClose(id, 'fail', t.fromName + '의 돈이 부족해요'); showToast(t.fromName + '의 돈이 부족해서 주고받을 수 없어요.'); return; }
       if (shopMoneyCp(dB.money) < t.ask) { showToast('돈이 부족해요. (필요: ' + shopPriceTxt(t.ask) + ')'); return; }
-      if (!_ok) { jConfirm(trSummary(t).replace(/&[a-z#0-9]+;/g, '') + '\n\n이 거래를 수락할까요?', '수락').then(y => y && trAccept(id, true)); return; }
+      if (!_ok) { jConfirm(trSummary(t).replace(/&[a-z#0-9]+;/g, '') + '\n\n이 주고받기를 수락할까요?', '수락').then(y => y && trAccept(id, true)); return; }
       const move = (dFrom, dTo, L, ks) => { const take = L.map((x, j) => ({ x, src: dFrom.items[ks[j]] })); take.forEach(({ x, src }) => { const cp = Object.assign({}, src); delete cp.equipped; delete cp.slot; delete cp.sellPend; delete cp.bag; cp.qty = x.qty; const same = dTo.items.find(y => (y.name || '') === (cp.name || '') && !y.equipped && (y.img || '') === (cp.img || '')); if (same) same.qty = (Number(same.qty) || 1) + x.qty; else dTo.items.push(cp); const have = Number(src.qty) || 1; if (have > x.qty) src.qty = have - x.qty; else src._del = 1; }); dFrom.items = dFrom.items.filter(y => !y._del); return dFrom.items; };
       const gA = t.give.map((x, j) => ledItem(dA.items[kA[j]], x.qty)), gB = t.take.map((x, j) => ledItem(dB.items[kB[j]], x.qty));
       dA.items = move(dA, dB, t.give, kA); dB.items = move(dB, dA, t.take, kB);
       dA.money = shopFromCp(mA); dB.money = shopFromCp(mB);
       const gd = (typeof __gameDate === 'function') ? __gameDate() : '', line = (s, txt) => ({ d: gd, s, text: txt });
-      const aTxt = '거래 (' + t.toName + '): 줌 ' + (trItemsTxt(t.give) || '-') + (t.pay ? ' · ' + shopPriceTxt(t.pay) : '') + ' / 받음 ' + (trItemsTxt(t.take) || '-') + (t.ask ? ' · ' + shopPriceTxt(t.ask) : '');
-      const bTxt = '거래 (' + t.fromName + '): 줌 ' + (trItemsTxt(t.take) || '-') + (t.ask ? ' · ' + shopPriceTxt(t.ask) : '') + ' / 받음 ' + (trItemsTxt(t.give) || '-') + (t.pay ? ' · ' + shopPriceTxt(t.pay) : '');
+      const aTxt = '주고받기 (' + t.toName + '): 줌 ' + (trItemsTxt(t.give) || '-') + (t.pay ? ' · ' + shopPriceTxt(t.pay) : '') + ' / 받음 ' + (trItemsTxt(t.take) || '-') + (t.ask ? ' · ' + shopPriceTxt(t.ask) : '');
+      const bTxt = '주고받기 (' + t.fromName + '): 줌 ' + (trItemsTxt(t.take) || '-') + (t.ask ? ' · ' + shopPriceTxt(t.ask) : '') + ' / 받음 ' + (trItemsTxt(t.give) || '-') + (t.pay ? ' · ' + shopPriceTxt(t.pay) : '');
       const net = t.ask - t.pay;
       dA.ledger.unshift(Object.assign(line(net >= 0 ? 1 : -1, (net ? (net > 0 ? '+' : '−') + shopPriceTxt(Math.abs(net)) + ' · ' : '') + aTxt), { id: ledId(), trade: 1, with: t.toName || '', give: gA, get: gB })); dA.ledger = dA.ledger.slice(0, 100);
       dB.ledger.unshift(Object.assign(line(net <= 0 ? 1 : -1, (net ? (net < 0 ? '+' : '−') + shopPriceTxt(Math.abs(net)) + ' · ' : '') + bTxt), { id: ledId(), trade: 1, with: t.fromName || '', give: gB, get: gA })); dB.ledger = dB.ledger.slice(0, 100);
-      t.st = 'done'; t.tEnd = Date.now(); try { dcMe([t.from], 'trx:' + t.id, '[거래 완료] ' + trSummary(t)); } catch (e) {}
-      try { window.__fbcSend && window.__fbcSend({ ev: 'trade', t: '[거래 완료] ' + trSummary(t).replace(/&[a-z#0-9]+;/g, '') }); } catch (e) {}
-      persistState(); try { sheetSend(); } catch (e) {} showToast('거래를 마쳤어요.'); renderShop();
+      t.st = 'done'; t.tEnd = Date.now(); try { dcMe([t.from], 'trx:' + t.id, '[주고받기 완료] ' + trSummary(t)); } catch (e) {}
+      try { window.__fbcSend && window.__fbcSend({ ev: 'trade', t: '[주고받기 완료] ' + trSummary(t).replace(/&[a-z#0-9]+;/g, '') }); } catch (e) {}
+      persistState(); try { sheetSend(); } catch (e) {} showToast('주고받기를 마쳤어요.'); renderShop();
     }
     function renderShop() {
       const area = document.getElementById('main-content-area'); if (!area) return;
@@ -7129,7 +7061,7 @@
       let h = jHeaderHtml() + '<div class="bg-trade"' + (__bg ? ' style="background-image:linear-gradient(rgba(246,236,210,.55),rgba(234,217,174,.55)),url(\'' + String(__bg).replace(/'/g, '%27') + '\');background-size:cover;background-position:center"' : '') + '>';
       if (shopBack) h += `<button class="bg-back" title="캐릭터 시트" aria-label="캐릭터 시트" onclick="shopBackGo()"><img src="${SHOP_BACK_IC}" alt="" draggable="false"></button>`;
       h += `<div class="bg-top"><div class="bg-who">${who}</div>
-        <div class="bg-shops">${L.map(s => `<button class="bg-tab${s.id === state.shopId ? ' on' : ''}${s.off ? ' off' : ''}" ${s.off ? 'title="비활성 (나에게만 보여요)" style="opacity:.5;border-style:dashed"' : ''} onclick="state.shopId='${s.id}';state.shopSel=null;renderShop()">${escapeHtml(s.name || '상점')}${s.off ? ' (비활성)' : ''}</button>`).join('')}<button class="bg-tab${state.shopId === '__trade' ? ' on' : ''}" onclick="state.shopId='__trade';state.shopSel=null;renderShop()" title="다른 PC와 아이템·돈을 주고받아요 (상대가 수락해야 처리돼요)">PC 거래${(() => { const me = by.shared ? null : by.pc, n = me ? trList().filter(t => t.st === 'wait' && t.to === me.id).length : 0; return n ? ' <b style="color:#c0392b">(' + n + ')</b>' : ''; })()}</button>${gm ? '<button class="bg-tab ghost" onclick="shopAdd()">+ 상점</button><button class="bg-tab ghost" onclick="shopTplDlg()" title="D&amp;D Shop Catalog 문서의 상점 종류(대장간·잡화점·물약 상점 등)로 바로 진열">+ 템플릿</button>' : ''}</div>
+        <div class="bg-shops">${L.map(s => `<button class="bg-tab${s.id === state.shopId ? ' on' : ''}${s.off ? ' off' : ''}" ${s.off ? 'title="비활성 (나에게만 보여요)" style="opacity:.5;border-style:dashed"' : ''} onclick="state.shopId='${s.id}';state.shopSel=null;renderShop()">${escapeHtml(s.name || '상점')}${s.off ? ' (비활성)' : ''}</button>`).join('')}<button class="bg-tab${state.shopId === '__trade' ? ' on' : ''}" onclick="state.shopId='__trade';state.shopSel=null;renderShop()" title="다른 PC와 아이템·돈을 주고받아요 (상대가 수락해야 처리돼요)">주고받기${(() => { const me = by.shared ? null : by.pc, n = me ? trList().filter(t => t.st === 'wait' && t.to === me.id).length : 0; return n ? ' <b style="color:#c0392b">(' + n + ')</b>' : ''; })()}</button>${gm ? '<button class="bg-tab ghost" onclick="shopAdd()">+ 상점</button><button class="bg-tab ghost" onclick="shopTplDlg()" title="D&amp;D Shop Catalog 문서의 상점 종류(대장간·잡화점·물약 상점 등)로 바로 진열">+ 템플릿</button>' : ''}</div>
         <div class="bg-coins">${d ? ['gp', 'sp', 'cp'].map(u => `<span class="cn" title="${u}"><img src="${SHOP_CN[u]}" alt="${u}" draggable="false">${d.money[u] || 0}</span>`).join('') : ''}</div></div>`;
       h += shopReqHtml();
       if (SHOP_CERR) h += '<div class="bg-warn">카탈로그 파일(shop_data/items.json)을 읽지 못했어요. 직접 만든 상품만 보여요.</div>';
@@ -7155,7 +7087,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         if (S.w === 's') {
           const it = (sh.items || []).find(i => i.id === S.k);
           if (it) { const o = shopRes(it), inf = it.stock == null || it.stock === '', st = inf ? 1e9 : Number(it.stock) || 0;
-            dt = `<div class="bg-big">${o.img ? `<img src="${escapeHtml(o.img)}" onerror="this.remove()">` : `<span>${escapeHtml([...o.name][0])}</span>`}</div><div class="bg-info"><b>${escapeHtml(o.name)}</b><p>${escapeHtml([o.f, o.w ? '무게 ' + o.w + ' lb' : '', inf ? '재고 무제한' : (st > 0 ? '재고 ' + st : '품절')].filter(Boolean).join(' · '))}</p><p>${escapeHtml(o.desc)}</p></div>
+            dt = `<div class="bg-big">${o.img ? `<img src="${escapeHtml(o.img)}" onerror="this.remove()">` : `<span>${escapeHtml([...o.name][0])}</span>`}</div><div class="bg-info"><b>${escapeHtml(o.name)}${o.nameEn ? `<small class="ko-en">${escapeHtml(o.nameEn)}</small>` : ''}</b><p>${escapeHtml([o.f, o.w ? '무게 ' + o.w + ' lb' : '', inf ? '재고 무제한' : (st > 0 ? '재고 ' + st : '품절')].filter(Boolean).join(' · '))}</p><p>${escapeHtml(o.desc)}</p>${o.descEn ? `<p class="ko-en">${escapeHtml(o.descEn)}</p>` : ''}</div>
               <div class="bg-act">${(() => { const hg = shopHagGet(by, sh.id, it.id); return hg && shopHagCp(hg, o.cp) !== o.cp ? `<div class="bg-price"><s style="opacity:.55;font-size:.85em">${shopPriceTxt(o.cp)}</s> ${shopPriceHtml(shopHagCp(hg, o.cp))}</div>` : `<div class="bg-price">${shopPriceHtml(o.cp)}</div>`; })()}${shopHagHtml(by, sh, it, o)}<div><input type="number" min="1" ${inf ? '' : `max="${st}"`} value="1" id="sq-${it.id}"> <button class="bg-btn"${st <= 0 || !by ? ' disabled' : ''} onclick="shopBuy('${sh.id}','${it.id}')">구매</button>${it.ref ? ` <button class="bg-btn" onclick="itemDescShow('${it.ref}')">상세</button>` : ''}</div>${gm ? `<div><button class="bg-chip" onclick="shopItemEdit('${sh.id}','${it.id}')">가격·재고 수정</button> <button class="bg-chip" onclick="shopItemDel('${sh.id}','${it.id}')">빼기</button></div>` : ''}</div>`; }
         } else if (d && d.items[S.k]) {
           const x = d.items[S.k], r = shopSellRes(x), half = r ? Math.floor(r.cp / 2) : 0;
@@ -7838,8 +7770,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const sec = (t, L) => `<div style="min-width:0"><div style="margin:8px 0 2px;font-weight:800">${t} <span style="font-weight:400;opacity:.6">${L.length}</span></div>` + (L.length ? '<ul style="margin:0 0 0 18px;padding:0">' + L.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '<div style="opacity:.55;font-size:12px">없어요</div>') + '</div>';
       const old = document.getElementById('jask'); if (old && old._done) old._done();
       const ov = document.createElement('div'); ov.id = 'jask';
-      ov.innerHTML = `<div class="jask-b" style="width:min(900px,94vw);max-width:none"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:16px;white-space:nowrap">세션 정리</b><span style="flex:1;font-size:12px;opacity:.65">세션 중 공개한 것, 거래, 저널에 옮길 메모</span><select id="ss-h" style="flex:none;width:auto;font:12px sans-serif;border:1px solid #c9bb98;border-radius:6px;background:#fffaf0;padding:2px 4px">${[3, 6, 12, 24, 72].map(h => `<option value="${h}"${h === H ? ' selected' : ''}>최근 ${h}시간</option>`).join('')}</select></div>
-        <div style="max-height:62vh;overflow:auto;font-size:13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px;align-items:start">${sec('공개한 인물', npcs.map(n => E(n.name || '이름 없음')))}${ssParty.length ? sec('전투 도중에 끝남', ssParty) : ''}${gmv ? sec('질문 · 약속', gbAsk) + sec('GM 보드에서 공개함', gbPub) + sec('저널에 옮길 메모' + (gbBoard ? ' <span style="font-weight:400;font-size:11px;opacity:.6">(' + E(gbBoard) + ')</span>' : ''), gbTodo) : ''}${sec('거래', tr.map(x => '<b>' + E(x.who) + '</b> ' + E(x.text)))}${sec('아직 열린 상점', shops.map(E))}</div>
+      ov.innerHTML = `<div class="jask-b" style="width:min(900px,94vw);max-width:none"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:16px;white-space:nowrap">세션 정리</b><span style="flex:1;font-size:12px;opacity:.65">세션 중 공개한 것, 거래·주고받기, 저널에 옮길 메모</span><select id="ss-h" style="flex:none;width:auto;font:12px sans-serif;border:1px solid #c9bb98;border-radius:6px;background:#fffaf0;padding:2px 4px">${[3, 6, 12, 24, 72].map(h => `<option value="${h}"${h === H ? ' selected' : ''}>최근 ${h}시간</option>`).join('')}</select></div>
+        <div style="max-height:62vh;overflow:auto;font-size:13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px;align-items:start">${sec('공개한 인물', npcs.map(n => E(n.name || '이름 없음')))}${ssParty.length ? sec('전투 도중에 끝남', ssParty) : ''}${gmv ? sec('질문 · 약속', gbAsk) + sec('GM 보드에서 공개함', gbPub) + sec('저널에 옮길 메모' + (gbBoard ? ' <span style="font-weight:400;font-size:11px;opacity:.6">(' + E(gbBoard) + ')</span>' : ''), gbTodo) : ''}${sec('상점 거래 · 주고받기', tr.map(x => '<b>' + E(x.who) + '</b> ' + E(x.text)))}${sec('아직 열린 상점', shops.map(E))}</div>
         <div class="jask-r" style="margin-top:10px"><button type="button" class="jask-x" id="ss-copy">글로 복사</button><button type="button" class="jask-o">닫기</button></div></div>`;
       const close = () => ov.remove(); ov._done = close; ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); }); ov.querySelector('.jask-o').onclick = close;
       ov.querySelector('#ss-h').onchange = e => { try { localStorage.setItem('adv_sess_h', e.target.value); } catch (x) {} sessSumOpen(Number(e.target.value)); };
@@ -7871,7 +7803,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     function shopSettleRows(since) {
       const rows = [], tOf = id => { const t = id ? parseInt(String(id).slice(1, 9), 36) : 0; return t > 1.6e12 && t < 2.2e12 ? t : 0; };
       (state.boardTex.pcs || []).forEach(p => (((p.sheet || {}).detail || {}).ledger || []).forEach(l => { if (!l || !(l.buy || l.sell || l.trade)) return; const t = tOf(l.id); if (t < since) return;
-        rows.push({ t, who: p.name || 'PC', pc: p.id, kind: l.buy ? '구매' : l.sell ? '판매' : l.gift ? '지급' : '거래', text: l.text || '', st: l.r20 || '', why: l.r20why || '', lid: l.id }); }));
+        rows.push({ t, who: p.name || 'PC', pc: p.id, kind: l.buy ? '구매' : l.sell ? '판매' : l.gift ? '지급' : '주고받기', text: l.text || '', st: l.r20 || '', why: l.r20why || '', lid: l.id }); }));
       try { (((state.boardTex || {}).sharedMoney || {}).log || []).forEach(l => { if (l.t >= since && /구매|판매/.test(l.m || '')) rows.push({ t: l.t, who: '공용 가방', kind: /구매/.test(l.m) ? '구매' : '판매', text: (l.d > 0 ? '+' : '−') + Math.abs(l.d) + ' ' + l.k + ' · ' + l.m, st: 'na' }); }); } catch (e) {}
       const seen = new Set(); return rows.sort((a, b) => b.t - a.t).filter(x => { const k = x.who + x.text + Math.round(x.t / 1000); if (seen.has(k)) return false; seen.add(k); return true; });
     }
@@ -7886,9 +7818,9 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const td = 'padding:4px 6px;border-bottom:1px solid #e3d3a6;vertical-align:top';
       const tbl = rows.length ? '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="text-align:left;background:#f1e4c2"><th style="' + td + '">시각</th><th style="' + td + '">누구</th><th style="' + td + '">종류</th><th style="' + td + '">내용</th><th style="' + td + '">Roll20</th><th style="' + td + '"></th></tr>'
         + rows.map(x => '<tr' + (x.st === 'fail' ? ' style="background:#fde8e4"' : '') + '><td style="' + td + ';white-space:nowrap">' + tm(x.t) + '</td><td style="' + td + '">' + E(x.who) + '</td><td style="' + td + '">' + x.kind + '</td><td style="' + td + '">' + E(x.text) + '</td><td style="' + td + ';white-space:nowrap">' + stH(x) + '</td><td style="' + td + ';white-space:nowrap">'
-          + (x.lid && x.st !== 'ok' ? '<button type="button" class="btn-mini" data-ok="' + E(x.lid) + '" data-n="' + E(x.who) + '">반영됨으로</button>' : '') + '</td></tr>').join('') + '</table>' : '<div style="opacity:.6;padding:8px 0">이 시간 동안 구매·판매·거래가 없어요.</div>';
+          + (x.lid && x.st !== 'ok' ? '<button type="button" class="btn-mini" data-ok="' + E(x.lid) + '" data-n="' + E(x.who) + '">반영됨으로</button>' : '') + '</td></tr>').join('') + '</table>' : '<div style="opacity:.6;padding:8px 0">이 시간 동안 구매·판매·주고받기가 없어요.</div>';
       const reqH = reqs.length ? '<div style="margin:12px 0 4px;font-weight:800">처리 안 한 요청 <span style="font-weight:400;opacity:.6">' + reqs.length + '</span></div>' + reqs.map(q => '<div style="display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px dashed #e3d3a6"><span style="flex:1">' + E((q.pcName || 'PC') + ' · ' + (q.kind === 'buy' ? '구매' : '판매') + ': ' + (q.name || '') + ((Number(q.qty) || 1) > 1 ? ' ×' + q.qty : '') + (q.price != null ? ' (' + shopPriceTxt(q.price) + ')' : '')) + '</span><button type="button" class="btn-mini" data-ap="' + E(q.id) + '">승인</button><button type="button" class="btn-mini" data-rj="' + E(q.id) + '">거절</button></div>').join('') : '';
-      const trH = trs.length ? '<div style="margin:12px 0 4px;font-weight:800">끝나지 않은 거래 <span style="font-weight:400;opacity:.6">' + trs.length + '</span></div>' + trs.map(t => '<div style="padding:3px 0;border-bottom:1px dashed #e3d3a6">' + trSummary(t) + ' <small style="opacity:.7">(' + E({ wait: '기다리는 중', no: '거절', cancel: '취소', fail: '실패' }[t.st] || t.st) + ')</small></div>').join('') : '';
+      const trH = trs.length ? '<div style="margin:12px 0 4px;font-weight:800">끝나지 않은 주고받기 <span style="font-weight:400;opacity:.6">' + trs.length + '</span></div>' + trs.map(t => '<div style="padding:3px 0;border-bottom:1px dashed #e3d3a6">' + trSummary(t) + ' <small style="opacity:.7">(' + E({ wait: '기다리는 중', no: '거절', cancel: '취소', fail: '실패' }[t.st] || t.st) + ')</small></div>').join('') : '';
       const old = document.getElementById('jask'); if (old && old._done) old._done();
       const ov = document.createElement('div'); ov.id = 'jask';
       ov.innerHTML = '<div class="jask-b" style="width:min(860px,95vw);max-width:none"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap"><b style="font-size:16px">상점 정산</b><span style="flex:1;font-size:12px;opacity:.7">' + rows.length + '줄' + (nFail ? ' · 못 함 ' + nFail : '') + (nUnk ? ' · 결과 모름 ' + nUnk : '') + '</span>'
@@ -12541,7 +12473,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     $('fbc-txt').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send($('fbc-txt')); } };
     var box = document.createElement('details'); box.className = 'land-box'; box.id = 'fb-box';
     box.innerHTML = '<summary>실시간 채팅 (Firebase)</summary><div class="manual"><p style="font-size:.85rem">Firebase 콘솔의 <code>firebaseConfig</code> 글을 아래에 통째로 붙여넣고 저장하세요. 같은 사이트 주소를 쓰는 사람끼리 한 방에서 대화해요.</p><textarea id="fb-cfg" rows="6" style="width:100%;box-sizing:border-box" placeholder="const firebaseConfig = { apiKey: ..., ... };"></textarea><div style="margin:6px 0"><label style="font-size:.85rem">내 채팅 이름(비우면 자동) <input id="fb-nick" maxlength="30" style="width:140px"></label></div><div style="margin:6px 0"><label style="font-size:.85rem">내 채팅 말풍선 색 <input id="fb-col" type="color" style="width:38px;height:24px;padding:0;vertical-align:middle"></label> <button class="btn" id="fb-colx" type="button">기본색</button></div><button class="btn btn-primary" id="fb-save">저장하고 연결</button> <button class="btn" id="fb-off">연결 끊기</button><p id="fb-status" style="font-size:.8rem;opacity:.75"></p></div>';
-    var ref = $('dev-box') || $('manual-box'); if (ref && ref.parentNode) ref.parentNode.insertBefore(box, ref); else document.body.appendChild(box);
+    var ref = $('dev-box') || $('koen-box'); if (ref && ref.parentNode) ref.parentNode.insertBefore(box, ref); else document.body.appendChild(box);
     $('fb-nick').value = ls(NK); $('fb-col').value = myColor() || '#fff0d2'; $('fb-col').oninput = function () { ls(CK, this.value); }; $('fb-colx').onclick = function () { ls(CK, null); $('fb-col').value = '#fff0d2'; }; if (ls(KEY)) $('fb-cfg').placeholder = '(저장된 설정이 있어요. 바꾸려면 새로 붙여넣으세요)';
     $('fb-save').onclick = function () {
       ls(NK, $('fb-nick').value.trim() || null); var t = $('fb-cfg').value.trim();
@@ -12744,10 +12676,12 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
   function autoOff() { try { return localStorage.getItem(OFF) === '1'; } catch (e) { return false; } }
   function mode() { try { return localStorage.getItem(MODE) === '1'; } catch (e) { return false; } }
   function setMode(v) { try { localStorage.setItem(MODE, v ? '1' : '0'); } catch (e) {} }
-  // '더 이상 띄우지 않기'를 누르기 전까지 화면에 들어갈 때마다 안내를 띄워요. 상단 메뉴 설명만 새로고침 한 번에 한 번.
-  var SEEN_MEM = {};
+  // 점검(11/30): 화면마다 처음 한 번만 띄워요 (이 기기에 기억). GM 화면에선 저절로 안 뜨고, 위 메뉴 ? 버튼·F2로 언제든 다시 봐요. 환경 설정에서 처음부터 다시 보기.
+  var SEEN2 = 'adv_tut_seen_v2', SEEN_MEM = (function () { try { return JSON.parse(localStorage.getItem(SEEN2) || '{}') || {}; } catch (e) { return {}; } })();
   function seen() { return SEEN_MEM; }
-  function markSeen(k) { if (k === 'top') SEEN_MEM.top = 1; }
+  function markSeen(k) { if (!k || SEEN_MEM[k]) return; SEEN_MEM[k] = 1; try { localStorage.setItem(SEEN2, JSON.stringify(SEEN_MEM)); } catch (e) {} }
+  function gmNow() { try { return !!(AUTH_S.gm && !(typeof plView === 'function' && plView())); } catch (e) { return false; } }
+  window.advTutReset = function () { SEEN_MEM = {}; try { localStorage.removeItem(SEEN2); localStorage.removeItem(OFF); } catch (e) {} curSig = ''; };
   function vis(el) { if (!el || !el.getClientRects().length) return false; var r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false; var cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity !== 0; }
   function mine(el) { return !!(el.closest && el.closest('#tut-layer,#tut-panel,#tut-top,#demo-badge')); }
   function topOverlay() {
@@ -12888,7 +12822,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     panel = document.createElement('div'); panel.id = 'tut-panel';
     panel.innerHTML = '<div class="th"><b>화면 안내 · ' + E(sc.title) + '</b><button data-a="list">목록</button><button data-a="bb">' + (view() === 'pick' ? '전체 보기' : '골라 보기') + '</button><button data-a="min">접기</button><button data-a="ok" title="닫기" style="background:#fff;color:#7a1f1f;font-weight:800">✕</button></div>' + (sc.intro ? '<div class="ti">' + E(sc.intro) + '</div>' : '') +
       '<ol>' + items.map(function (it, i) { if (it.top || (NOBB && it.bb)) return ''; return '<li data-i="' + i + '"><span class="n">' + it.no + '</span>' + (it.icon ? '<span class="ic">' + it.icon + '</span>' : '') + '<span><b>' + E(it.name) + '</b>' + (it.desc ? '<br>' + E(it.desc) : '') + '</span></li>'; }).join('') + '</ol>' +
-      '<div class="tf"><span>' + (view() === 'pick' ? '빨간 번호를 누르면 설명이 나와요 · ' : '') + (mode() ? '튜토리얼 모드 켜짐 · ' : '') + 'F2 또는 ? 키로 켜고 꺼요</span><button data-a="never" style="border:1px solid #b8893a;border-radius:6px;background:#fff8e6;color:#7a4a14;font:11px sans-serif;padding:4px 8px;cursor:pointer">더 이상 띄우지 않기</button><button class="ok" data-a="ok">다 봤어요</button></div>';
+      '<div class="tf"><span>' + (view() === 'pick' ? '빨간 번호를 누르면 설명이 나와요 · ' : '') + (mode() ? '튜토리얼 모드 켜짐 · ' : '') + '위 메뉴의 ? 버튼이나 F2로 다시 볼 수 있어요</span><button class="ok" data-a="ok">다 봤어요</button></div>';
     document.body.appendChild(panel);
     if (!NOBB) { panel.classList.add('min'); var mb0 = panel.querySelector('[data-a=min]'); if (mb0) mb0.textContent = '펼치기'; }   // 기본은 접어 둬서 화면을 가리지 않게
     if (NOBB) { panel.classList.add('list'); var bbB = panel.querySelector('[data-a=bb]'); if (bbB) bbB.style.display = 'none'; layer.classList.remove('pick'); }
@@ -12921,7 +12855,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     pend = setTimeout(function () {
       var sc2 = screen(); if (sc2.key !== curSig) return;
       if (cur && cur !== sc2.key) markSeen(cur);
-      if (mode() || (!autoOff() && !seen()[sc2.key])) { show(sc2); if (!panel && !sc2.quiet && !sc2.base && (retryK[sc2.key] = (retryK[sc2.key] || 0) + 1) < 6) curSig = ''; } else close(false);   // 창이 열리는 중이라 아직 안 보이면 잠시 뒤 다시
+      if (mode() || (!autoOff() && !gmNow() && !seen()[sc2.key])) { show(sc2); if (!panel && !sc2.quiet && !sc2.base && (retryK[sc2.key] = (retryK[sc2.key] || 0) + 1) < 6) curSig = ''; } else close(false);   // 창이 열리는 중이라 아직 안 보이면 잠시 뒤 다시
     }, 900);
   }
   function toggle() { if (mode() || panel) { setMode(false); close(true); } else { setMode(true); var sc = screen(); curSig = sc.key; show(sc); } }
@@ -12933,6 +12867,8 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
   document.addEventListener('keydown', onKey);
   setInterval(function () { [].forEach.call(document.querySelectorAll('iframe'), function (f) { try { var d = f.contentDocument; if (d && !d.__tutKey) { d.__tutKey = 1; d.addEventListener('keydown', onKey); } } catch (x) {} }); }, 1500);   // 지도·시트 안에서도
   window.advTutorial = toggle;
+  // 위 메뉴의 작은 ? 버튼 (화면 안내 다시 보기)
+  setInterval(function () { if (document.getElementById('tut-q')) return; var ag = document.querySelector('.top-bar .action-group') || document.querySelector('.top-bar'); if (!ag || !ready()) return; var b = document.createElement('button'); b.id = 'tut-q'; b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = '?'; b.title = '화면 안내 (F2)'; b.setAttribute('aria-label', '화면 안내'); b.style.cssText = 'padding:2px 9px;font-weight:800;border-radius:50%;min-width:0;line-height:1.2'; b.onclick = function (e) { e.stopPropagation(); toggle(); }; ag.appendChild(b); }, 1500);
   setInterval(tick, 500); addEventListener('resize', function () { place(); }); addEventListener('scroll', function () { place(); }, true);
 })();
 </script>
