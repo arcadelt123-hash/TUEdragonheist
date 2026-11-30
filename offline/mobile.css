@@ -1,0 +1,50 @@
+/* ===== 폰 화면 (오프라인 저널 · 온라인 저널 공용) =====
+   폭 760px 이하에서만 적용돼요. mobile.js가 body에 .mob 클래스와 아래쪽 탭바(#mob-bar)를 붙여요. */
+#mob-bar, #mob-more { display: none; }
+
+@media (max-width: 760px) {
+  :root { --mob-bar-h: 62px; --mob-ink: #f3e3bd; --mob-bg: #2a1c0e; --mob-gold: #e0b354; }
+  html { -webkit-text-size-adjust: 100%; }
+  body.mob { padding-bottom: calc(var(--mob-bar-h) + env(safe-area-inset-bottom, 0px) + 8px) !important; font-size: 16px; }
+
+  /* 위쪽 메뉴는 아래쪽 탭바와 '더보기'로 옮겨요 */
+  body.mob .top-bar { display: none !important; }
+  body.mob.mob-top .top-bar { display: flex !important; }
+
+  /* --- 아래쪽 탭바 --- */
+  #mob-bar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9500; height: calc(var(--mob-bar-h) + env(safe-area-inset-bottom, 0px)); padding: 0 4px env(safe-area-inset-bottom, 0px); background: var(--mob-bg); border-top: 2px solid #7a5524; box-shadow: 0 -4px 14px rgba(0,0,0,.35); }
+  #mob-bar button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--mob-ink); font: 600 12px/1.1 'Noto Sans KR', sans-serif; padding: 4px 0 2px; position: relative; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  #mob-bar button img, #mob-bar button .mb-ic { width: 30px; height: 30px; object-fit: contain; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+  #mob-bar button .mb-ic { font-size: 24px; line-height: 30px; text-align: center; }
+  #mob-bar button span.mb-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #mob-bar button.on { color: var(--mob-gold); }
+  #mob-bar button.on::before { content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 3px; border-radius: 0 0 3px 3px; background: var(--mob-gold); }
+  #mob-bar button i.mb-dot { position: absolute; top: 5px; right: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #c0392b; color: #fff; font: 700 11px/18px sans-serif; font-style: normal; }
+
+  /* --- 더보기 (아래에서 올라오는 판) --- */
+  #mob-more.open { display: block; position: fixed; inset: 0; z-index: 9600; background: rgba(0,0,0,.45); }
+  #mob-more .mm-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78vh; overflow-y: auto; background: #fbf3df; color: #3b2a14; border-radius: 16px 16px 0 0; padding: 10px 12px calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0,0,0,.4); }
+  #mob-more .mm-grab { width: 44px; height: 5px; border-radius: 3px; background: #c9b48a; margin: 2px auto 10px; }
+  #mob-more h4 { margin: 12px 4px 6px; font: 700 13px sans-serif; color: #8a6a3a; }
+  #mob-more .mm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #mob-more .mm-grid button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; padding: 8px 2px; border: 1px solid #e2d2ad; border-radius: 12px; background: #fff9ec; color: #3b2a14; font: 600 12.5px/1.25 sans-serif; position: relative; word-break: keep-all; text-align: center; }
+  #mob-more .mm-grid button img, #mob-more .mm-grid button .mb-ic { width: 32px; height: 32px; object-fit: contain; font-size: 24px; line-height: 32px; }
+  #mob-more .mm-grid button i.mb-dot { position: absolute; top: 4px; right: 6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #c0392b; color: #fff; font: 700 11px/18px sans-serif; font-style: normal; }
+  #mob-more .mm-st { margin: 8px 4px 0; font-size: 12px; opacity: .7; }
+
+  /* 아래쪽에 떠 있던 것들은 탭바 위로 */
+  body.mob #fbc-fab { bottom: calc(var(--mob-bar-h) + env(safe-area-inset-bottom, 0px) + 10px) !important; }
+  body.mob #snd-pill { bottom: calc(var(--mob-bar-h) + env(safe-area-inset-bottom, 0px) + 12px) !important; }
+  body.mob #toast, body.mob .toast { bottom: calc(var(--mob-bar-h) + 20px) !important; }
+
+  /* --- 글씨 · 손가락 크기 --- */
+  body.mob .qt-meta, body.mob .tk-in, body.mob .bg-es { font-size: 13px !important; }
+  body.mob .btn, body.mob .btn-mini, body.mob .bg-tab, body.mob .bg-chip, body.mob .folder-pill, body.mob .tag-pill { min-height: 40px; }
+  body.mob .btn-mini { padding: 6px 12px !important; font-size: 14px !important; }
+  body.mob input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), body.mob select, body.mob textarea { font-size: 16px !important; min-height: 40px; }   /* 16px 미만이면 아이폰이 입력할 때 화면을 확대해요 */
+  body.mob .modal, body.mob .modal-content { max-width: 100vw !important; }
+  body.mob .jask-r button, body.mob .jask-x { min-height: 44px; font-size: 15px; }
+
+  /* 길게 누르기 설명 말풍선 */
+  #mob-tip { position: fixed; z-index: 99990; max-width: 80vw; padding: 8px 12px; border-radius: 10px; background: rgba(30,20,10,.92); color: #fff; font: 14px/1.4 sans-serif; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+}
