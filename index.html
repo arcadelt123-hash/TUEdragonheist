@@ -3397,6 +3397,9 @@
         if (cls.includes('hidden-message')) continue;
         if (cls.includes('private') || cls.includes('whisper')) continue;   // 점검 A7: GM 굴림·귓속말은 굴림이어도 저장 안 해요
         p = p.replace(/<div id="menu-[^"]*" class="flyout"><\/div>/g, '');
+        { const an = p.match(/<img src="([^"#]+)#r20anon=([a-z0-9.]+)"/); if (an) {   // 2026-11-30 편의 기능: Mod !익명 카드 (이름 없이 토큰 그림만) — 나중에 이름 공개되면 이름이 붙어요
+          const t = lgClean(p.replace(/^<div class="message[^>]*>/, '').replace(/<div class="avatar"[\s\S]*?<\/div>/g, '').replace(/<span class="by">[\s\S]*?<\/span>/g, '')), ta = document.createElement('textarea'); ta.innerHTML = an[1];
+          if (t) out.push(['m', '', t, 0, { an: an[2], img: ta.value }]); last = ''; continue; } }
         const by = p.match(/<span class="by">([\s\S]*?)<\/span>/); if (by) last = lgClean(by[1]).replace(/:+$/, '').trim();
         const y = cls.includes(' you') ? 1 : 0;
         const am = p.match(/<div class="avatar"[^>]*><img src="([^"]+)"/); if (am && last) { const t = document.createElement('textarea'); t.innerHTML = am[1]; AV[last] = t.value.replace('&size=30', ''); }
@@ -3647,7 +3650,7 @@
     function lgDownload() {
       const id = LG.cur, x = (LG.idx || []).find(a => a.id === id); if (!x) { showToast('먼저 회차를 열어 주세요.'); return; }
       lgLoad(id).then(ms => {
-        const L = ms.map(m => m[0] === 'd' ? (m[2] || '') : m[0] === 'r' ? [m[1], m[2], m[3], m[4]].filter(Boolean).join(' ') : m[0] === 'c' ? (m[1] || '') + ': ' + (m[2] || '') : m.slice(1).filter(Boolean).join(' '));
+        const L = ms.map(m => m[0] === 'd' ? (m[2] || '') : m[0] === 'r' ? [m[1], m[2], m[3], m[4]].filter(Boolean).join(' ') : m[0] === 'c' ? (m[1] || '') + ': ' + (m[2] || '') : (m[4] && m[4].an ? [lgAnonName(m[4].an), m[2]] : m.slice(1)).filter(x => x && typeof x !== 'object').join(' '));
         const txt = (x.label || '') + ' - ' + (x.title || '') + '\n' + (x.date || '') + '\n\n' + L.join('\n') + '\n';
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = String((x.label || 'log') + '_' + (x.title || '')).replace(/[\\\/:*?"<>|]+/g, ' ').trim() + '.txt';
         document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); showToast('내려받았어요');
@@ -4056,6 +4059,14 @@
       persistState(); lgPasteClose(); lgCmtApply(id);
     }
     function lgCmtDel(id, cid) { delHint(); const M = state.boardTex.lgCmts || {}; M[id] = (M[id] || []).filter(c => c.id !== cid); persistState(); lgCmtApply(id); }
+    // 2026-11-30 편의 기능: 이름 가림(!익명) 대사 — 카드 그림 주소 끝 #r20anon=코드(토큰·캐릭터 이름 해시). 공개되면 state.boardTex.lgAnon[코드] = 이름
+    function lgAnonCode(s) { const k = String(s || '').toLowerCase().replace(/\s*\d+$/, '').replace(/\s+/g, ''); if (!k) return ''; let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+    function lgAnonName(an) { const M = (state.boardTex || {}).lgAnon || {}; for (const c of String(an || '').split('.')) if (c && M[c]) return M[c]; return ''; }
+    function lgSpk(m) { return (m && m[0] === 'm' && m[4] && m[4].an) ? lgAnonName(m[4].an) : (m ? m[1] : ''); }
+    function lgAnonReveal(name) { const n = String(name || '').trim(), c = lgAnonCode(n); if (!c) return; const M = (state.boardTex.lgAnon = state.boardTex.lgAnon || {}); if (M[c] === n) return; M[c] = n; persistState(); try { if (LG.cur && document.getElementById('lg-main')) lgKeepShow(); } catch (e) {} }
+    async function lgAnonTag(id, i) { const m = (LG.data[id] || [])[i]; if (!m || !m[4] || !m[4].an) return;
+      const v = await jPrompt('이 이름 가림 대사의 주인 이름 (같은 토큰 이름의 다른 대사에도 붙어요. 비우면 다시 가려요)', lgAnonName(m[4].an)); if (v === null) return;
+      const M = (state.boardTex.lgAnon = state.boardTex.lgAnon || {}); m[4].an.split('.').filter(Boolean).forEach(c => { if (v.trim()) M[c] = v.trim(); else delete M[c]; }); persistState(); lgKeepShow(); }
     function lgShow(id, hit) {
       if (LG.cur && LG.cur !== id) { lgCastLock(LG.cur); LG.mo = {}; } LG.cur = id; lgList(); const main = document.getElementById('lg-main'), x = LG.idx.find(a => a.id === id); if (!LG.data[id]) main.innerHTML = '<div class="lg-empty">불러오는 중…</div>';
       lgLoad(id).then(ms => {
@@ -4064,7 +4075,7 @@
         const AVm = LG.av[id] || {}, AVn = {}, stat = !((LG.idx.find(a => a.id === id)) || {}).srv, hid = lgNmHide(); Object.keys(AVm).forEach(k => { AVn[nameKey(k)] = AVm[k]; });
         const avu = n => (stat ? LG_TOK[String(n).replace(/\s*\(GM\)\s*$/, '')] : '') || AVm[n] || AVn[nameKey(n)] || lgAvG(n) || '', avh = n => avu(n) ? `<img class="lg-av" loading="lazy" src="${escapeHtml(avu(n))}" alt="" title="${escapeHtml(n)}" ${AVm['@alt:' + n] ? 'style="cursor:pointer" onclick="lgAlt(this)"' : ''} onerror="this.remove()">` : '', nmh = n => (hid && avu(n)) ? '' : escapeHtml(n);
         { // 등장인물 (이 회차에서 말한 PC · NPC — GM · PL은 뺌)
-          const cnt = {}, order = []; ms.forEach(m => { const n = String(m[1] || '').trim(); if (!n || m[0] === 'd') return; if (!(n in cnt)) { cnt[n] = 0; order.push(n); } cnt[n]++; });
+          const cnt = {}, order = []; ms.forEach(m => { const n = String(lgSpk(m) || '').trim(); if (!n || m[0] === 'd') return; if (!(n in cnt)) { cnt[n] = 0; order.push(n); } cnt[n]++; });
           ((state.boardTex.lgCastAdd || {})[id] || []).forEach(n => { if (!(n in cnt)) { cnt[n] = 0; order.push(n); } });
           const pcN = new Set((state.boardTex.pcs || []).map(p => nameKey(p.name || ''))), exN = lgCastExclude();
           const dl = (state.boardTex.lgCastDel || {})[id] || {}, list = order.filter(n => !exN.has(nameKey(n)) && !/\(GM\)\s*$/.test(n) && !dl[nameKey(n)]);
@@ -4083,6 +4094,8 @@
           if (hpl && m[0] !== 'd' && isPl(m[1])) return;
           if (m[0] === 'c') { const first = m[1] !== prev; prev = m[1]; h += `<div class="lg-m${first ? ' first' : ''}" data-i="${i}"><div class="lg-by" style="color:${lgColor(m[1])}">${first ? avh(m[1]) + nmh(m[1]) : ''}</div><div class="lg-t"><div class="lg-card"><div class="lg-card-h"><span>${m[5] ? '<b>' + escapeHtml(m[5]) + '</b> · ' : ''}${escapeHtml(m[2] || '굴림')}</span>${m[3] !== '' ? `<em>${escapeHtml(m[3])}</em>` : ''}</div>${m[4] ? `<details><summary>자세히</summary><pre>${lgLink(m[4], '')}</pre></details>` : ''}</div></div></div>`; return; }
           if (m[0] === 'd') { h += `<div class="lg-m desc" data-i="${i}">${m[3] ? `<img loading="lazy" src="${escapeHtml(m[3])}" alt="">` : ''}${m[2] ? `<span>${escapeHtml(m[2])}</span>` : ''}</div>`; prev = null; return; }
+          if (m[0] === 'm' && m[4] && m[4].an) { const an = lgAnonName(m[4].an), k = '@anon:' + (an || m[4].an), first = k !== prev; prev = k; const av = (an && avu(an)) || m[4].img || '', gmE = AUTH_S.gm && !plView();   // 이름 가림 대사
+            h += `<div class="lg-m${first ? ' first' : ''}" data-i="${i}"><div class="lg-by" style="color:${an ? lgColor(an) : '#8a7d6a'}">${first ? (av ? `<img class="lg-av" loading="lazy" src="${escapeHtml(av)}" alt="" title="${escapeHtml(an || '이름 가림')}" onerror="this.remove()">` : '') + (an ? ((hid && av) ? '' : escapeHtml(an)) : '') + (gmE ? `<button class="lg-cgt" style="font-size:10px;padding:0 5px;margin-left:3px" title="이름 가림 대사에 이름 붙이기 (같은 이름의 다른 대사에도 붙어요)" onclick="event.stopPropagation();lgAnonTag(${id},${i})">${an ? '✎' : '이름?'}</button>` : '') : ''}</div><div class="lg-t">${lgLink(m[2], '')}</div></div>`; return; }
           const first = m[1] !== prev; prev = m[1];
           if (m[0] === 'r') h += `<div class="lg-m roll${first ? ' first' : ''}" data-i="${i}"><div class="lg-by" style="color:${lgColor(m[1])}">${first ? avh(m[1]) + nmh(m[1]) : ''}</div><div class="lg-t">🎲 ${escapeHtml(m[2])} → <b>${escapeHtml(m[3])}</b></div></div>`;
           else h += `<div class="lg-m${m[3] ? ' gm' : ''}${first ? ' first' : ''}" data-i="${i}"><div class="lg-by" style="color:${lgColor(m[1])}">${first ? avh(m[1]) + nmh(m[1]) : ''}</div><div class="lg-t">${lgLink(m[2], '')}</div></div>`;
@@ -7601,7 +7614,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const n = (GMD.npcs || {})[id]; if (!n) return null;
       let g = (state.globalNpcs || []).find(x => x.gmid === id);
       if (!g) { g = { id: 'gnpc_' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: n.name || '이름 없음', image: n.image || '', memo: n.memo || '', gmid: id }; state.globalNpcs.unshift(g); persistState(); }
-      await gmNpcPut(id, null); try { r20NameCmd(g.name); } catch (e) {} try { renderNpcCodex(); } catch (e) {} if (!quiet) showToast((g.name || '인물') + '을(를) 인물 도감에 공개했어요.'); return g;
+      await gmNpcPut(id, null); try { r20NameCmd(g.name); } catch (e) {} try { lgAnonReveal(g.name); } catch (e) {} try { renderNpcCodex(); } catch (e) {} if (!quiet) showToast((g.name || '인물') + '을(를) 인물 도감에 공개했어요.'); return g;
     }
     function gmNpcOpen() {
       if (!(AUTH_S.gm && !plView())) return; gmDataWatch(); const old = document.getElementById('gmnpc-ov'); if (old) old.remove();
