@@ -10874,7 +10874,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     const PAPER_DIMS = {};
     function paperCat() {
       const out = [];
-      Object.keys(NOTE_TEX).forEach(k => { const t = NOTE_TEX[k]; if (k === 'slate' || !t || !t.url) return; out.push({ key: k, name: t.name || k, url: t.url, ar: t.ar || PAPER_DIMS[k] || 0, pad: t.pad, full: !!t.full }); });
+      Object.keys(NOTE_TEX).forEach(k => { const t = NOTE_TEX[k]; if (k === 'slate' || !t || !t.url) return; out.push({ key: k, name: t.name || k, url: t.url, ar: t.ar || PAPER_DIMS[k] || 0, pad: t.pad, full: !!t.full, qvPad: t.qvPad, notch: t.notch }); });
       ((state.boardTex || {}).custom || []).forEach(c => { if (c && c.url && c.id) out.push({ key: c.id, name: c.name || '내 종이', url: c.url, ar: c.ar || PAPER_DIMS[c.id] || 0, pad: c.pad, full: !!c.full }); });
       return out;
     }
@@ -10885,7 +10885,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (!n) { paperDimsState = 2; return; }
       need.forEach(p => { const im = new Image(); im.onload = im.onerror = () => { if (im.naturalWidth) PAPER_DIMS[p.key] = im.naturalWidth / im.naturalHeight; if (--n === 0) { paperDimsState = 2; try { if (state.viewMode === 'quests') renderQuests(); } catch (e) {} } }; im.src = p.url; });
     }
-    function paperNorm(p) { const ar = p.ar || 0.8; return { key: p.key, name: p.name, url: p.url, ar, pad: p.pad || (ar > 2 ? [.2, .05, .2, .05] : [.1, .09, .1, .09]), full: p.full }; }
+    function paperNorm(p) { const ar = p.ar || 0.8; return { key: p.key, name: p.name, url: p.url, ar, pad: p.pad || (ar > 2 ? [.2, .05, .2, .05] : [.1, .09, .1, .09]), full: p.full, qvPad: p.qvPad, notch: p.notch }; }
     function paperByKey(k) { const p = paperCat().find(x => x.key === k); return p ? paperNorm(p) : null; }
 
     // ---- 퀘스트 카드 우클릭: 크기 + 종이(테마) 고르기
