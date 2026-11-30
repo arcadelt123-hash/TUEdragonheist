@@ -7478,10 +7478,10 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       ['부활', 'Resurrection', 7, 1000, '죽은 지 100년 안인 사람을 되살려요. 다이아몬드 1,000 gp가 쓰여요.']];
     function svcCp(l, mat) { return (l > 0 ? l * l * 1000 : 200) + (Number(mat) || 0) * 100; }
     function shopSvcDlg(sid) {
-      if (!AUTH_S.gm || plView()) return; const s = shopsList().find(x => x.id === sid); if (!s) return;
-      const have = new Set((s.items || []).filter(i => i.svc).map(i => i.svc.en));
+      if (!AUTH_S.gm || plView()) return; const s0 = shopsList().find(x => x.id === sid); if (!s0) return;
+      const have = new Set((s0.items || []).filter(i => i.svc).map(i => i.svc.en));
       const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)';
-      ov.innerHTML = `<div style="background:#fbf3df;color:#3b2a14;border:2px solid #b8893a;border-radius:12px;padding:14px;font:13px sans-serif;width:min(560px,96vw);max-height:90vh;display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">주문 서비스 — ${escapeHtml(s.name || '상점')}</b>
+      ov.innerHTML = `<div style="background:#fbf3df;color:#3b2a14;border:2px solid #b8893a;border-radius:12px;padding:14px;font:13px sans-serif;width:min(560px,96vw);max-height:90vh;display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">주문 서비스 — ${escapeHtml(s0.name || '상점')}</b>
         <div style="font-size:12px;opacity:.75">값 = 주문 레벨² × 10 gp (소마법 2 gp) + 쓰이는 재료값. 산 사람의 가방에는 아무것도 안 들어가고 돈만 빠져요. 진열한 뒤 값을 고치려면 상품을 우클릭하세요.</div>
         <div style="overflow:auto;flex:1;border:1px solid #c9bb98;border-radius:8px;background:#fffaf0;padding:4px 8px">${SVC_LIST.map((x, i) => `<label style="display:flex;gap:6px;align-items:center;padding:2px 0${have.has(x[1]) ? ';opacity:.5' : ''}"><input type="checkbox" data-i="${i}"${have.has(x[1]) ? ' disabled' : ''}><span style="flex:1"><b>${escapeHtml(x[0])}</b> <span style="opacity:.65">${escapeHtml(x[1])} · ${x[2]}레벨</span>${x[3] ? ` <span style="font-size:11px;color:#8a5a00">재료 ${x[3]} gp</span>` : ''}</span><b>${shopPriceTxt(svcCp(x[2], x[3]))}</b>${have.has(x[1]) ? ' <span style="font-size:11px">진열됨</span>' : ''}</label>`).join('')}</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px">직접: <input id="sv-n" placeholder="주문 이름" style="width:130px"><input id="sv-l" type="number" min="0" max="9" value="1" style="width:46px" title="주문 레벨 (0 = 소마법)">레벨 <input id="sv-m" type="number" min="0" value="0" style="width:64px" title="쓰이는 재료값 gp">gp 재료 <b id="sv-p"></b></div>
@@ -7491,7 +7491,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); }); q('#sv-x').onclick = () => ov.remove();
       q('#sv-ok').onclick = () => { const add = [...ov.querySelectorAll('input[data-i]:checked')].map(c => SVC_LIST[+c.dataset.i]);
         const cn = q('#sv-n').value.trim(); if (cn) add.push([cn, cn, Math.max(0, Math.min(9, Number(q('#sv-l').value) || 0)), Number(q('#sv-m').value) || 0, '']);
-        if (!add.length) { showToast('고른 주문이 없어요.'); return; } s.items = s.items || [];
+        if (!add.length) { showToast('고른 주문이 없어요.'); return; } const s = shopsList().find(x => x.id === sid) || s0; s.items = s.items || [];   // 창을 연 사이 서버 동기화로 상태가 바뀌었을 수 있어 다시 찾아요
         add.forEach(x => { const c = svcCp(x[2], x[3]), id = 'si_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
           s.items.push({ id, name: '주문: ' + x[0] + (x[1] !== x[0] ? ' (' + x[1] + ')' : ''), desc: (x[4] ? x[4] + ' ' : '') + '— ' + (x[2] ? x[2] + '레벨' : '소마법') + ' 주문 서비스. 사면 그 자리에서 걸어 줘요.', img: '', cat: '', cat2: 'svc', gp: Math.floor(c / 100), sp: Math.floor(c % 100 / 10), cp: c % 10, stock: null, svc: { l: x[2], mat: x[3], en: x[1] } }); });
         ov.remove(); persistState(); state.shopCat = 'svc'; renderShop(); showToast(add.length + '가지 주문 서비스를 진열했어요.'); };
@@ -7564,7 +7564,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         if (d.tpl != null) { const s = L.find(x => x.id === d.tpl); if (s) { s.tpl = e.target.value || ''; if (!s.tpl) s.tpl = '-'; P[s.id] = swkPropose(s); draw(); } } });
       ov.addEventListener('click', e => { const d = e.target.dataset || {}; if (d.re) { const s = L.find(x => x.id === d.re); if (s) { P[s.id] = swkPropose(s); draw(); } } });
       ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); });
-      const done = apply => { let n = 0; L.forEach(s => { const off = ov.querySelector(`[data-off="${s.id}"]`); s.wk = s.wk || {}; if (off && off.checked) s.wk.off = true; if (apply) n += swkApply(s, P[s.id] || []); if (now != null) s.wk.last = now; });
+      const done = apply => { let n = 0; L.forEach(s0 => { const s = shopsList().find(x => x.id === s0.id) || s0;   // 창을 연 사이 서버 동기화로 바뀌었을 수 있어요
+        const off = ov.querySelector(`[data-off="${s.id}"]`); s.wk = s.wk || {}; if (off && off.checked) s.wk.off = true; if (apply) n += swkApply(s, P[s.id] || []); if (now != null) s.wk.last = now; });
         ov.remove(); persistState(); renderShop(); showToast(apply ? (n ? n + '가지를 바꿨어요.' : '바꾼 것이 없어요.') : '이번 주는 그대로 둘게요.'); };
       ov.querySelector('#swk-ok').onclick = () => done(true); ov.querySelector('#swk-skip').onclick = () => done(false); ov.querySelector('#swk-x').onclick = () => ov.remove();
     }
