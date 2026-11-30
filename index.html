@@ -6537,7 +6537,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: '423c5d4d', map: '6104d64f' };
+    const SUBDOC_VER = { sheet: 'c46b8eca', map: '6104d64f' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -7338,7 +7338,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const f = unidFind(k); if (!sec || !sec.real) { showToast('진짜 정보를 찾지 못했어요.'); return false; }
       if (!f) { showToast('그 미확인 아이템이 이제 어느 가방에도 없어요.'); return false; }
       if (!silent && !(await jConfirm((f.p.name || 'PC') + '의 「' + (f.d.items[f.i].name || '') + '」을(를) 식별할까요?\n\n진짜: ' + sec.real.name + (sec.real.note ? '\n' + String(sec.real.note).slice(0, 200) : '')))) return false;
-      const it = f.d.items[f.i]; delete it.unid; Object.assign(it, sec.real); it.idf = Date.now(); it.r20g = 1; giftLog(f.d, [it], '식별');
+      const it = f.d.items[f.i]; delete it.unid; Object.assign(it, sec.real); it.idf = Date.now();
       __fbx.set('gm/unid/' + k, null); unidAfter();
       try { dcMe && dcMe([f.p.id], 'idf:' + k, '[식별] ' + (sec.vague && sec.vague.name || '미확인 물건') + ' → ' + sec.real.name); } catch (e) {}
       showToast('식별했어요: ' + sec.real.name); return true;
