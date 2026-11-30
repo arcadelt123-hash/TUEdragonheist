@@ -3958,9 +3958,22 @@ function dpLedEdit(i, el) {
     const coin=k=>`<label class="dp-coin" title="${k}"><img src="${IMG[k]}" alt="${k}" draggable="false"><input type="number" min="0" value="${Number(m[k])||0}" readonly tabindex="-1" aria-label="${k}"></label>`;
     dpBody('money').innerHTML=`<div class="dp-coins">${coin('gp')}${coin('sp')}${coin('cp')}</div>
       <div class="dp-txbox"><div class="pk-h">내역</div><div id="ns-tx-rows">${nsTxRow(1)}</div><div class="dp-txbtns"><button type="button" class="dp-plus" onclick="nsTxAddRow(1)" title="줄 추가" aria-label="줄 추가">＋</button><button type="button" class="dp-apply" onclick="nsTx()" title="적용" aria-label="적용"><img src="${NS_POUCH}" alt="적용" draggable="false"></button></div></div>
-      <div id="dp-ledger" class="flex flex-col gap-1 max-h-28 overflow-y-auto text-[11px]"></div>`;
-    dpRenderLedger();
+      <div id="dp-ledger" class="flex flex-col gap-1 max-h-28 overflow-y-auto text-[11px]"></div><div id="dp-dt"></div>`;
+    dpRenderLedger(); try{window.dpRenderDt();}catch(_){}
   };
+  // ---------- 다운타임 (2026-12-01): Roll20 !다운타임 이 보낸 기록 — 제작·훈련 진행도, 일·흥청망청 합계
+  window.dpRenderDt=function(){
+    const el=document.getElementById('dp-dt'); if(!el) return; const d=dpData(); const L=(d&&Array.isArray(d.downtime))?d.downtime:[];
+    if(!L.length){el.innerHTML='';return;}
+    const cn=cp=>{cp=Math.round(cp||0);const g=Math.floor(cp/100),s=Math.floor(cp%100/10),c=cp%10;return [g?g+' gp':'',s?s+' sp':'',c?c+' cp':''].filter(Boolean).join(' ')||'0 gp';};
+    const NM={craft:'제작',train:'훈련',work:'일해서 벌기',carouse:'흥청망청'};
+    const bar=(a,b)=>{const p=b>0?Math.min(100,Math.round(a/b*100)):0;return `<div style="height:5px;border-radius:3px;background:rgba(120,90,40,.18);margin-top:2px;overflow:hidden"><div style="height:100%;width:${p}%;background:${p>=100?'#047857':'#b8893a'}"></div></div>`;};
+    el.innerHTML=`<div class="pk-h" style="margin-top:6px">다운타임</div>`+L.map((r,i)=>{
+      const t=r.k==='craft'?`${r.prog}/${r.need} gp${r.done?' · 완성':''}`:r.k==='train'?`${r.prog}/250일${r.done?' · 익힘':''}`:r.k==='work'?`${r.days}일 · +${cn(r.earn)}`:`${r.n}번 · ${r.days}일`;
+      const sub=(r.k==='craft'||r.k==='train')?`${r.days}일 · 쓴 돈 ${cn(r.cost)}`:r.k==='carouse'?`쓴 돈 ${cn(r.cost)}${r.earn?' · 딴 돈 '+cn(r.earn):''}`:'';
+      return `<div class="dp-led" style="display:block;font-size:11px;padding:2px 0"><div style="display:flex;gap:6px;align-items:baseline"><b>${escapeHtml(NM[r.k]||r.k)}</b><span>${escapeHtml(r.k==='craft'||r.k==='train'?r.name:'')}</span><span style="margin-left:auto;font-weight:700">${escapeHtml(t)}</span><button type="button" class="dp-led-x" onclick="dpDtDel(${i})" title="이 기록 지우기" aria-label="이 기록 지우기">×</button></div>${sub?`<div style="opacity:.6">${escapeHtml(sub)}${r.d?' · '+escapeHtml(r.d):''}</div>`:''}${r.k==='craft'||r.k==='train'?bar(r.prog,r.k==='train'?250:r.need):''}</div>`;}).join('');
+  };
+  window.dpDtDel=function(i){const d=dpData();if(!d||!Array.isArray(d.downtime))return;d.downtime.splice(i,1);window.dpRenderDt();try{dpTouch();}catch(_){}};
 
   // ---------- 소지품: 창고처럼 보기 카드 → 깃펜 → 수정창
   const norm=s=>String(s||'').trim().toLowerCase();

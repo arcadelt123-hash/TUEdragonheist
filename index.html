@@ -10416,6 +10416,14 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     //  ② 세션 로그: 확장이 !세션시작 ~ !세션정리 사이 Roll20 채팅을 모아 오면 세션 로그로 저장해요.
     function r20Ready() { return !!(AUTH_S.gm && !plView() && state.boardTex && Array.isArray(state.boardTex.pcs) && !document.getElementById('auth-ov')); }
     function r20Wait(fn) { let n = 0; const t = setInterval(() => { if (++n > 360) { clearInterval(t); showToast('Roll20 연동: GM으로 로그인한 화면에서만 반영돼요.'); return; } if (!r20Ready()) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 500); }
+    function r20DtApply(L) {
+      const K = s => String(s || '').replace(/\s+/g, '').toLowerCase(), bt = state.boardTex, rep = [];
+      const findPc = nm => { const k = K(nm), P = (bt.pcs || []).filter(p => p && !p.off); return P.find(p => K(p.name) === k) || P.find(p => { const a = K(p.name); return a.length >= 2 && k.length >= 2 && (a.indexOf(k) === 0 || k.indexOf(a) === 0); }); };
+      L.slice(0, 40).forEach(x => { const pc = findPc(x && x.pc); if (!pc || !x.key) return; const d = shopDetail(pc); d.downtime = Array.isArray(d.downtime) ? d.downtime : [];
+        const r = { key: String(x.key).slice(0, 60), k: String(x.k || ''), name: String(x.name || '').slice(0, 40), days: +x.days || 0, cost: +x.cost || 0, earn: +x.earn || 0, prog: +x.prog || 0, need: +x.need || 0, done: !!x.done, n: +x.n || 0, d: String(x.d || '').slice(0, 30) };
+        const i = d.downtime.findIndex(y => y && y.key === r.key); if (i >= 0) d.downtime.splice(i, 1); d.downtime.unshift(r); d.downtime = d.downtime.slice(0, 30); rep.push((pc.name || 'PC') + ' ' + r.name); });
+      if (!rep.length) return; persistState(); try { if (sheetOpenId) sheetSend(); } catch (e) {} showToast('다운타임 기록: ' + rep.join(', '));
+    }
     function r20BagApply(raw) {
       let o; try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { showToast('가방 반영 내용을 읽지 못했어요.'); return; }
       if (o && o.trip && o.trip.rid) {   // 2026-11-30 편의 기능: Roll20 !여행 경로 끝 → 저널 지도 경로 끝점에 도착 날짜 + 파티 토큰
@@ -10425,6 +10433,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
           try { const L = JSON.parse(localStorage.getItem('r20TripPend') || '[]').filter(x => x && x.rid !== t.rid && Date.now() - (x.t || 0) < 3 * 86400000); L.push(t); localStorage.setItem('r20TripPend', JSON.stringify(L)); } catch (e) {}
           try { const f = document.getElementById('map-frame'); if (f && f.contentWindow && f.contentWindow.routeTripPend) f.contentWindow.routeTripPend(); } catch (e) {} }
         if (!Array.isArray(o.ev) || !o.ev.length) return; }
+      if (o && Array.isArray(o.dt) && o.dt.length) { try { r20DtApply(o.dt); } catch (e) { console.error(e); } }   // 2026-12-01: Roll20 !다운타임 → PC 시트 '다운타임' 기록 (값 그대로 덮어써요)
       if (!o || !Array.isArray(o.ev) || !o.ev.length) return;
       const bt = state.boardTex; bt.r20bagDone = Array.isArray(bt.r20bagDone) ? bt.r20bagDone : [];
       if (o.id && bt.r20bagDone.indexOf(o.id) >= 0) { showToast('이미 가방에 반영한 내용이에요.'); return; }
