@@ -5161,7 +5161,8 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
   }).observe(document.body, { childList: true, subtree: true });
   // 다른 PC로 바꾸면 탭을 처음으로
   const _ocs = window.openCharacterSheet;
-  if (_ocs) window.openCharacterSheet = function () { tab = 'main'; fvTab = 'main'; return _ocs.apply(this, arguments); };
+  // 2026-11-30 점검: 같은 PC를 다시 그릴 때(저장·동기화로 저널이 데이터를 다시 보낼 때)는 보던 탭(소지품 등)을 그대로 둬요
+  if (_ocs) window.openCharacterSheet = function (id) { let same = false; try { const sv = document.getElementById('sheet-view'); same = !!id && activeCharacterId === id && sv && !sv.classList.contains('hidden'); } catch (e) {} if (!same) { tab = 'main'; fvTab = 'main'; } return _ocs.apply(this, arguments); };
 })();
 /* 일러스트 우클릭 창(#art-pop)에도 '상세' 버튼 */
 (function () {
