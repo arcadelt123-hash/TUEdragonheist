@@ -5265,7 +5265,7 @@
     // ---- 확장 연동: 거래가 바뀌면 !상점반영 명령을 확장에게 넘겨요 (확장의 '자동 반영'이 켜져 있을 때만 Roll20에 입력돼요) ----
     let __r20Last = null;
     function r20Pub() {
-      try { if (!(AUTH_S.gm && !plView()) || !(state.boardTex || {}).pcs) return; const hc = r20ShopCmd(15, true); let h = 5381; for (let i = 0; i < hc.length; i++) h = ((h << 5) + h + hc.charCodeAt(i)) | 0;
+      try { if (!(AUTH_S.gm && !plView()) || !(state.boardTex || {}).pcs) return; const hc = r20ShopCmd(15, true) + '|' + (state.boardTex.pcs || []).map(p => ((((p.sheet || {}).detail || {}).ledger) || []).filter(l => l && l.gift).slice(0, 15).map(l => l.id).join(',')).join(';'); let h = 5381; for (let i = 0; i < hc.length; i++) h = ((h << 5) + h + hc.charCodeAt(i)) | 0;
         if (__r20Last === null) { __r20Last = h; return; } if (h === __r20Last) return; __r20Last = h; window.postMessage({ src: 'r20jh-journal', cmd: r20ShopCmd(15) }, '*'); } catch (e) {}
     }
     setInterval(r20Pub, 10000);
