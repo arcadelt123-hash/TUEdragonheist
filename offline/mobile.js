@@ -34,8 +34,8 @@
 
   function mainItems() {
     var gm = isGM();
-    var L = MAIN.map(function (m) { var el = $(m.src); return el ? { key: m.src, label: m.label, icon: iconOf(el), on: el.classList.contains('active'), click: function () { el.click(); }, order: m.order } : null; }).filter(Boolean);
-    EXTRA.filter(function (x) { return x.main && (!x.gm || gm) && (!x.show || x.show()); }).forEach(function (x) { L.push({ key: x.id, label: x.label, icon: x.icon, on: !!(x.active && x.active()), click: x.onClick, order: x.order || 10, badge: x.badge ? x.badge() : '' }); });
+    var L = MAIN.map(function (m) { var el = $(m.src); return el && el.style.display !== 'none' ? { key: m.src, label: m.label, icon: iconOf(el), on: el.classList.contains('active'), click: function () { el.click(); }, order: m.order } : null; }).filter(Boolean);
+    EXTRA.filter(function (x) { return x.main && (!x.gm || gm) && (!x.show || x.show()); }).forEach(function (x) { L.push({ key: x.id, label: x.label, icon: x.icon || "", on: !!(x.active && x.active()), click: x.onClick, order: x.order || 10, badge: x.badge ? x.badge() : '' }); });
     L.sort(function (a, b) { return a.order - b.order; });
     if (L.some(function (x) { return x.on && EXTRA.some(function (e) { return e.id === x.key; }); })) L.forEach(function (x) { if (!EXTRA.some(function (e) { return e.id === x.key; })) x.on = false; });
     return L.slice(0, 5);
@@ -53,7 +53,7 @@
       else out.tool.push(it);
     });
     var gm = isGM();
-    EXTRA.filter(function (x) { return !x.main && (!x.gm || gm) && (!x.show || x.show()); }).forEach(function (x) { (x.gm ? out.gm : out.tool).unshift({ key: x.id, label: x.label, icon: x.icon, click: x.onClick, badge: x.badge ? x.badge() : '' }); });
+    EXTRA.filter(function (x) { return !x.main && (!x.gm || gm) && (!x.show || x.show()); }).forEach(function (x) { (x.gm ? out.gm : out.tool).unshift({ key: x.id, label: x.label, icon: x.icon || "", click: x.onClick, badge: x.badge ? x.badge() : '' }); });
     return out;
   }
 
