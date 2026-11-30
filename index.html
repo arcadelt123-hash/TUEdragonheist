@@ -7068,9 +7068,10 @@
       let h = jHeaderHtml() + '<div class="bg-trade"' + (__bg ? ' style="background-image:linear-gradient(rgba(246,236,210,.55),rgba(234,217,174,.55)),url(\'' + String(__bg).replace(/'/g, '%27') + '\');background-size:cover;background-position:center"' : '') + '>';
       if (shopBack) h += `<button class="bg-back" title="캐릭터 시트" aria-label="캐릭터 시트" onclick="shopBackGo()"><img src="${SHOP_BACK_IC}" alt="" draggable="false"></button>`;
       h += `<div class="bg-top"><div class="bg-who">${who}</div>
-        <div class="bg-shops">${L.map(s => `<button class="bg-tab${s.id === state.shopId ? ' on' : ''}${s.off ? ' off' : ''}" ${s.off ? 'title="비활성 (나에게만 보여요)" style="opacity:.5;border-style:dashed"' : ''} onclick="state.shopId='${s.id}';state.shopSel=null;renderShop()">${escapeHtml(s.name || '상점')}${s.off ? ' (비활성)' : ''}</button>`).join('')}<button class="bg-tab${state.shopId === '__trade' ? ' on' : ''}" onclick="state.shopId='__trade';state.shopSel=null;renderShop()" title="다른 PC와 아이템·돈을 주고받아요 (상대가 수락해야 처리돼요)">주고받기${(() => { const me = by.shared ? null : by.pc, n = me ? trList().filter(t => t.st === 'wait' && t.to === me.id).length : 0; return n ? ' <b style="color:#c0392b">(' + n + ')</b>' : ''; })()}</button>${gm ? '<button class="bg-tab ghost" onclick="shopAdd()">+ 상점</button><button class="bg-tab ghost" onclick="shopTplDlg()" title="D&amp;D Shop Catalog 문서의 상점 종류(대장간·잡화점·물약 상점 등)로 바로 진열">+ 템플릿</button>' : ''}</div>
+        <div class="bg-shops">${L.map(s => `<button class="bg-tab${s.id === state.shopId ? ' on' : ''}${s.off ? ' off' : ''}" ${s.off ? 'title="비활성 (나에게만 보여요)" style="opacity:.5;border-style:dashed"' : ''} onclick="state.shopId='${s.id}';state.shopSel=null;renderShop()">${escapeHtml(s.name || '상점')}${s.off ? ' (비활성)' : ''}</button>`).join('')}<button class="bg-tab${state.shopId === '__trade' ? ' on' : ''}" onclick="state.shopId='__trade';state.shopSel=null;renderShop()" title="다른 PC와 아이템·돈을 주고받아요 (상대가 수락해야 처리돼요)">주고받기${(() => { const me = by.shared ? null : by.pc, n = me ? trList().filter(t => t.st === 'wait' && t.to === me.id).length : 0; return n ? ' <b style="color:#c0392b">(' + n + ')</b>' : ''; })()}</button>${gm ? '<button class="bg-tab ghost" onclick="shopAdd()">+ 상점</button><button class="bg-tab ghost" onclick="shopTplDlg()" title="D&amp;D Shop Catalog 문서의 상점 종류(대장간·잡화점·물약 상점 등)로 바로 진열">+ 템플릿</button><button class="bg-tab ghost" onclick="shopWkDlg(true)" title="게임 날짜로 일주일마다 재고를 바꾸는 제안을 지금 받아 봐요 (적용 전에 확인)">주간 재고</button><button class="bg-tab ghost" onclick="shopWanderDlg()" title="여행 중 만나는 떠돌이 상인을 미리 준비해요">떠돌이 상인</button>' : ''}</div>
         <div class="bg-coins">${d ? ['gp', 'sp', 'cp'].map(u => `<span class="cn" title="${u}"><img src="${SHOP_CN[u]}" alt="${u}" draggable="false">${d.money[u] || 0}</span>`).join('') : ''}</div></div>`;
       h += shopReqHtml();
+      h += shopWkBanner();
       if (SHOP_CERR) h += '<div class="bg-warn">카탈로그 파일(shop_data/items.json)을 읽지 못했어요. 직접 만든 상품만 보여요.</div>';
       if (state.shopId === '__trade') { h += trTradeHtml(by) + '</div>'; area.innerHTML = h; return; }
       if (!sh) { h += `<div class="bg-empty">${gm ? '상점이 아직 없어요. "+ 상점"으로 만들어 보세요.' : '열려 있는 상점이 없어요.'}</div></div>`; area.innerHTML = h; return; }
@@ -7445,7 +7446,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         const mode = (ov.querySelector('[name=tp-m]:checked') || {}).value; let s;
         if (!L.length) { showToast('진열할 물건이 없어요. 뺀 걸 다시 넣어 주세요.'); return; }
         if (mode === 'cur' && cur) s = cur;
-        else { const cap = t.cap ? [t.cap, Math.round(t.cap * .75), t.cap * 1.5][p] : 0; s = { id: 'sh_' + Date.now().toString(36), name: t.n, desc: [['', '(싸게)', '(비싸게)'][p], cap ? '하루 매입 한도 ' + cap + ' gp' : ''].filter(Boolean).join(' '), items: [] }; shopsList().push(s); }
+        else { const cap = t.cap ? [t.cap, Math.round(t.cap * .75), t.cap * 1.5][p] : 0; s = { id: 'sh_' + Date.now().toString(36), tpl: t.k, loc: q('#tp-l').value, pm: p, name: t.n, desc: [['', '(싸게)', '(비싸게)'][p], cap ? '하루 매입 한도 ' + cap + ' gp' : ''].filter(Boolean).join(' '), items: [] }; shopsList().push(s); }
         s.items = s.items || []; const have = new Set(s.items.map(i => i.ref ? 'r:' + i.ref : 'n:' + (i.name || i.n || ''))); let n = 0;
         L.forEach(it => { const key = it.r ? 'r:' + it.r : 'n:' + it.n; if (have.has(key)) return; have.add(key);
           const id = 'si_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), c = it.p[p];
@@ -7459,6 +7460,130 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       };
       draw();
     }
+    // ===== 상점 주간 재고 · 떠돌이 상인 (2026-12-01) =====
+    //  주간 재고: 게임 날짜(지도 realmTime)로 7일이 지나면 GM 상점 화면에 띠가 떠요. [확인하기]를 누르면 상점마다 바뀔 것(보충·품절·새 물건·희귀품)을
+    //    제안하고, GM이 체크한 것만 [적용]해요. 적용 전에는 아무것도 안 바뀌어요. Roll20 Mod 알림 링크(#shopwk=날짜)로도 열려요.
+    //  떠돌이 상인: 세션 전에 GM이 [떠돌이 상인]에서 후보를 뽑아 고치고 [확정]하면 비활성(PL에게 안 보임) 상점으로 저장돼요.
+    //    여행 중 Mod가 "상인을 만나요"라고 알리면(#shopwander=1) 여기서 [열기]로 PL에게 보여 주고, 떠나면 [떠나보내기].
+    const SWK_DAYS = 7;
+    function swkOn() { const b = state.boardTex || {}; return b.shopWkOn != null ? !!b.shopWkOn : /dragon/i.test(location.pathname); }
+    function swkNow() { try { return hDayNow(); } catch (e) { return null; } }
+    function swkRnd(n) { return Math.floor(Math.random() * n); }
+    function swkPick(a, n) { const c = a.slice(), o = []; while (c.length && o.length < n) o.push(c.splice(swkRnd(c.length), 1)[0]); return o; }
+    function swkTplOf(s) { if (!s) return null; if (s.tpl) return SHOP_TPL.find(t => t.k === s.tpl) || null; const n = String(s.name || '').replace(/\s+/g, ''); return SHOP_TPL.find(t => !/^t_/.test(t.k) && n && (n === t.n.replace(/\s+/g, '') || n.includes(t.n.split('·')[0].replace(/\s+/g, '')))) || null; }
+    function swkKey(it) { return it.ref ? 'r:' + it.ref : 'n:' + String(it.name || it.n || '').replace(/ ✝$/, ''); }
+    function swkCpOf(o) { const pm = o.pm || 0; return o.p ? o.p[pm] : o.cp; }
+    // 희귀품 후보: 카탈로그에서 값이 있는 uncommon/rare, 총기·현대 물건 빼고, 2014 DMG·타샤·자나사 위주
+    function swkRareList(rar) { const okB = /^(DMG'14|DMG|TCoE|XGE|PHB)$/; return (SHOP_CAT || []).filter(o => o.r === rar && o.cp > 0 && okB.test(o.b || '') && !/rifle|pistol|antimatter|laser|grenade|bomb|revolver|shotgun|musket|bullet|energy cell|firearm|\+[23]/i.test(o.n)); }
+    function swkRare(chUnc, chRare) { const r = Math.random(); let L = null; if (r < chRare) L = swkRareList('rare'); else if (r < chRare + chUnc) L = swkRareList('uncommon'); if (!L || !L.length) return null;
+      const cons = L.filter(o => o.t === 'consumable'), pool = (cons.length && Math.random() < .6) ? cons : L; return pool[swkRnd(pool.length)]; }
+    function swkRareRow(o) { const cp = Math.round(o.cp * (0.9 + Math.random() * 0.3) / 1000) * 1000 || o.cp; return { k: 'add', ref: o.id, n: koN(o), cpo: cp, stock: 1, rare: o.r }; }
+    // 한 상점의 이번 주 제안
+    function swkPropose(s) {
+      const rows = [], items = (s.items || []).filter(it => !it.hide), t = swkTplOf(s), pm = s.pm != null ? s.pm : 0;
+      items.forEach(it => { const st = it.stock == null || it.stock === '' ? null : Number(it.stock) || 0; if (st == null) return;
+        if (st <= 0) rows.push({ k: 'refill', id: it.id, from: 0, to: 2 + swkRnd(4) }); else if (st < 2) rows.push({ k: 'refill', id: it.id, from: st, to: st + 1 + swkRnd(3) }); });
+      const live = items.filter(it => !rows.some(r => r.id === it.id) && it.stock != null && it.stock !== '' && Number(it.stock) > 0);   // 무제한 물건은 품절시키지 않아요
+      swkPick(live, Math.random() < .5 ? 1 : 2).forEach(it => rows.push({ k: 'out', id: it.id, from: it.stock == null || it.stock === '' ? '∞' : Number(it.stock) }));
+      if (t) { const have = new Set((s.items || []).map(swkKey)), l = s.loc != null && s.loc !== '' ? Number(s.loc) : null;
+        const cand = t.i.filter(it => !have.has(it.r ? 'r:' + it.r : 'n:' + it.n) && (l == null || it.l[l] !== '-'));
+        swkPick(cand, 1 + swkRnd(3)).forEach(it => rows.push({ k: 'add', ref: it.r || '', name: it.r ? '' : it.n, c: it.c || 'gear', cpo: it.p[pm], stock: 2 + swkRnd(4), n: it.r ? '' : it.n })); }
+      const ra = swkRare(.15, .03); if (ra) rows.push(swkRareRow(ra));
+      return rows.map(r => Object.assign(r, { on: true }));
+    }
+    function swkLabel(s, r, wd) { const it = r.id && (s.items || []).find(x => x.id === r.id), nm = it ? shopRes(it).name : (r.n || (r.ref && SHOP_CMAP[r.ref] ? koN(SHOP_CMAP[r.ref]) : r.name) || '?');
+      if (r.k === 'refill') return `<b>보충</b> ${escapeHtml(nm)} <span style="opacity:.7">${r.from} → ${r.to}</span>`;
+      if (r.k === 'out') return `<b>품절</b> ${escapeHtml(nm)} <span style="opacity:.7">${r.from} → 0 (이번 주엔 다 팔림)</span>`;
+      return `<b style="color:${r.rare ? '#7a3fa0' : '#2e6b2e'}">${r.rare ? (r.rare === 'rare' ? '희귀품!' : '드문 물건') : wd ? '' : '새로 들어옴'}</b> ${escapeHtml(nm)} <span style="opacity:.7">${shopPriceTxt(r.cpo)} · ${r.stock}개</span>`; }
+    function swkApply(s, rows) { s.items = s.items || []; let n = 0;
+      rows.filter(r => r.on).forEach(r => {
+        if (r.k === 'refill' || r.k === 'out') { const it = s.items.find(x => x.id === r.id); if (!it) return; it.stock = r.k === 'out' ? 0 : r.to; shopStockPush(s.id, it.id, it.stock); n++; return; }
+        const id = 'si_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); let o;
+        if (r.ref) { o = { id, ref: r.ref, stock: r.stock, cpo: r.cpo }; if (r.n && r.rare == null && !SHOP_CMAP[r.ref]) o.n = r.n; }
+        else { const c = r.cpo || 0; o = { id, name: r.name || r.n, desc: '', img: '', cat: '', cat2: r.c || 'gear', gp: Math.floor(c / 100), sp: Math.floor(c % 100 / 10), cp: c % 10, stock: r.stock }; }
+        s.items.push(o); shopStockPush(s.id, id, o.stock); n++; });
+      return n; }
+    function swkDue() { const now = swkNow(); if (now == null || !swkOn()) return []; let init = false;
+      const L = shopsList().filter(s => !s.wander && (s.items || []).length && !(s.wk && s.wk.off)).filter(s => { s.wk = s.wk || {}; if (s.wk.last == null || s.wk.last > now) { s.wk.last = now; init = true; return false; } return now - s.wk.last >= SWK_DAYS; });
+      if (init) setTimeout(() => { try { persistState(); } catch (e) {} }, 50); return L; }
+    function shopWkBanner() { try { if (!AUTH_S.gm || plView()) return ''; const L = swkDue(); if (!L.length) return '';
+      return `<div class="bg-warn" style="background:#fff4d6;border-color:#d8b25a;color:#5a4210;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">게임 날짜로 일주일이 지났어요. 상점 ${L.length}곳의 재고 바꾸기 제안이 있어요. 확인하기 전에는 아무것도 바뀌지 않아요.</span><button class="btn btn-primary" onclick="shopWkDlg()">확인하기</button></div>`; } catch (e) { return ''; } }
+    function shopWkDlg(force) {
+      if (!AUTH_S.gm || plView()) return; if (!SHOP_CAT) { shopCatLoad(() => shopWkDlg(force)); return; }
+      const now = swkNow(); let L = swkDue(); if (force || !L.length) L = shopsList().filter(s => !s.wander && (s.items || []).length);
+      if (!L.length) { showToast('재고를 바꿀 상점이 없어요.'); return; }
+      const P = {}; L.forEach(s => { P[s.id] = swkPropose(s); });
+      const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)';
+      const draw = () => { ov.innerHTML = `<div style="background:#fbf3df;color:#3b2a14;border:2px solid #b8893a;border-radius:12px;padding:14px;font:13px sans-serif;width:min(680px,96vw);max-height:90vh;display:flex;flex-direction:column;gap:8px"><b>이번 주 상점 재고 제안</b>
+        <div style="font-size:12px;opacity:.75">체크한 것만 바뀌어요. 상점마다 [다시 뽑기]로 새 제안을 받을 수 있어요.${now != null ? ' · 오늘(게임) ' + escapeHtml((r20Rt() || {}).month || '') + ' ' + ((r20Rt() || {}).day || '') : ''}</div>
+        <div style="overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px">${L.map(s => { const t = swkTplOf(s);
+          return `<div style="border:1px solid #d8c9a3;border-radius:8px;padding:6px 8px;background:#fffaf0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="flex:1">${escapeHtml(s.name || '상점')}</b>
+            <select data-tpl="${s.id}" title="새 물건을 고를 상점 종류" style="padding:2px 4px;border-radius:6px"><option value="">새 물건: 없음 (보충·품절만)</option>${SHOP_TPL.filter(x => !/^t_/.test(x.k)).map(x => `<option value="${x.k}"${t && t.k === x.k ? ' selected' : ''}>새 물건: ${escapeHtml(x.n)}</option>`).join('')}</select>
+            <button class="btn btn-secondary" data-re="${s.id}" style="padding:2px 8px">다시 뽑기</button><label style="font-size:11px;display:flex;gap:3px;align-items:center"><input type="checkbox" data-off="${s.id}"> 이 상점은 주간 재고 끄기</label></div>
+            ${(P[s.id] || []).length ? P[s.id].map((r, i) => `<label style="display:flex;gap:6px;align-items:center;padding:1px 0;font-size:13px"><input type="checkbox" data-r="${s.id}|${i}"${r.on ? ' checked' : ''}><span>${swkLabel(s, r)}</span></label>`).join('') : '<div style="font-size:12px;opacity:.6">바꿀 것이 없어요.</div>'}</div>`; }).join('')}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn btn-secondary" id="swk-skip" title="이번 주는 바꾸지 않고 다음 주까지 기다려요">이번 주 건너뛰기</button><button class="btn btn-secondary" id="swk-x">나중에</button><button class="btn btn-primary" id="swk-ok">체크한 것 적용</button></div></div>`; };
+      draw(); document.body.appendChild(ov);
+      ov.addEventListener('change', e => { const d = e.target.dataset || {};
+        if (d.r) { const [sid, i] = d.r.split('|'); P[sid][+i].on = e.target.checked; }
+        if (d.tpl != null) { const s = L.find(x => x.id === d.tpl); if (s) { s.tpl = e.target.value || ''; if (!s.tpl) s.tpl = '-'; P[s.id] = swkPropose(s); draw(); } } });
+      ov.addEventListener('click', e => { const d = e.target.dataset || {}; if (d.re) { const s = L.find(x => x.id === d.re); if (s) { P[s.id] = swkPropose(s); draw(); } } });
+      ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); });
+      const done = apply => { let n = 0; L.forEach(s => { const off = ov.querySelector(`[data-off="${s.id}"]`); s.wk = s.wk || {}; if (off && off.checked) s.wk.off = true; if (apply) n += swkApply(s, P[s.id] || []); if (now != null) s.wk.last = now; });
+        ov.remove(); persistState(); renderShop(); showToast(apply ? (n ? n + '가지를 바꿨어요.' : '바꾼 것이 없어요.') : '이번 주는 그대로 둘게요.'); };
+      ov.querySelector('#swk-ok').onclick = () => done(true); ov.querySelector('#swk-skip').onclick = () => done(false); ov.querySelector('#swk-x').onclick = () => ov.remove();
+    }
+    // --- 떠돌이 상인
+    const WD_NAMES = ['모르텐', '이졸데', '바스크', '루미나', '고드릭', '네샤', '파이퍼', '오르소', '셀레네', '디미트리', '하겔', '토비아스', '미라벨', '퀸트', '야라', '브란', '엘로디', '카스퍼', '노라', '자힐'];
+    const WD_KINDS = [
+      { n: '행상인', t: ['general', 'adventure'], d: '노새 한 마리가 끄는 작은 수레를 몰아요. 이것저것 다 조금씩 있어요.' },
+      { n: '대장장이 수레', t: ['smith', 'fletcher'], d: '수레 뒤에 작은 화덕을 싣고 다니며 길에서 무기를 고쳐 줘요.' },
+      { n: '떠돌이 약초꾼', t: ['potion', 'temple'], d: '말린 풀 냄새가 진동하는 망토를 입었어요. 물약 몇 병을 소중히 꺼내 보여요.' },
+      { n: '수상한 암거래상', t: ['t_shady', 'general'], d: '말끝을 흐리며 주변을 살펴요. 값은 비싸지만 구하기 힘든 물건이 있어요.', pm: 2 },
+      { n: '순례 수도승', t: ['temple'], d: '성지로 가는 길에 성물과 치료 도구를 나눠 팔아요.', pm: 1 },
+      { n: '드워프 광석 상인', t: ['jeweler', 'smith'], d: '광석과 보석을 잔뜩 실은 튼튼한 짐수레를 끌어요.' },
+      { n: '떠돌이 마법사', t: ['arcane', 't_magic'], d: '하늘을 나는 작은 등불을 데리고 다녀요. 가끔 정말 진귀한 걸 갖고 있어요.', rare: 1 },
+      { n: '사냥꾼 일행', t: ['leather', 'fletcher'], d: '가죽과 화살을 잔뜩 메고 다녀요. 사냥 이야기를 늘어놓기 좋아해요.' }];
+    function wdMake() {
+      const k = WD_KINDS[swkRnd(WD_KINDS.length)], nm = WD_NAMES[swkRnd(WD_NAMES.length)], pm = k.pm != null ? k.pm : (Math.random() < .3 ? 2 : 0);
+      const pool = []; k.t.forEach(tk => { const t = SHOP_TPL.find(x => x.k === tk); if (t) t.i.filter(it => it.l[1] !== '-' || it.l[0] !== '-').forEach(it => pool.push(it)); });
+      const seen = new Set(), uniq = pool.filter(it => { const key = it.r || it.n; if (seen.has(key)) return false; seen.add(key); return true; });
+      const rows = swkPick(uniq, 6 + swkRnd(4)).map(it => ({ k: 'add', ref: it.r || '', name: it.r ? '' : it.n, n: it.r ? '' : it.n, c: it.c || 'gear', cpo: it.p[pm], stock: 1 + swkRnd(3), on: true }));
+      const ra = swkRare(k.rare ? .5 : .25, k.rare ? .15 : .05); if (ra) rows.push(Object.assign(swkRareRow(ra), { on: true }));
+      return { nm, kind: k.n, d: k.d, pm, rows };
+    }
+    function shopWanderDlg() {
+      if (!AUTH_S.gm || plView()) return; if (!SHOP_CAT) { shopCatLoad(() => shopWanderDlg()); return; }
+      let C = [wdMake(), wdMake(), wdMake()];
+      const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)';
+      const ready = () => shopsList().filter(s => s.wander);
+      const draw = () => { const R = ready(); ov.innerHTML = `<div style="background:#fbf3df;color:#3b2a14;border:2px solid #b8893a;border-radius:12px;padding:14px;font:13px sans-serif;width:min(720px,96vw);max-height:90vh;display:flex;flex-direction:column;gap:8px"><b>떠돌이 상인</b>
+        ${R.length ? `<div style="font-size:12px;border:1px solid #d8c9a3;border-radius:8px;padding:6px 8px;background:#f4ecd8"><b>준비된 상인</b>${R.map(s => `<div style="display:flex;gap:6px;align-items:center;margin-top:3px"><span style="flex:1">${escapeHtml(s.name)} <span style="opacity:.65">${s.off ? '(아직 PL에게 안 보여요)' : '<b style="color:#2e6b2e">지금 열려 있어요</b>'} · 물건 ${(s.items || []).length}개</span></span>${s.off ? `<button class="btn btn-primary" data-open="${s.id}" style="padding:2px 8px">만남: 열기</button>` : `<button class="btn btn-secondary" data-hide="${s.id}" style="padding:2px 8px">잠깐 숨기기</button>`}<button class="btn btn-secondary" data-see="${s.id}" style="padding:2px 8px">보기</button><button class="btn btn-secondary" data-bye="${s.id}" style="padding:2px 8px">떠나보내기</button></div>`).join('')}</div>` : ''}
+        <div style="font-size:12px;opacity:.75">세션 전에 후보를 골라 [확정]하면 PL에게 안 보이는 상인으로 저장돼요. 여행 중 Roll20이 "상인을 만나요"라고 알리면 [만남: 열기]를 누르세요.</div>
+        <div style="overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px">${C.map((c, ci) => c ? `<div style="border:1px solid #d8c9a3;border-radius:8px;padding:6px 8px;background:#fffaf0">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="flex:1">${escapeHtml(c.kind)} ${escapeHtml(c.nm)}${c.pm === 2 ? ' <span style="font-size:11px;color:#a0522d">(비싸게)</span>' : c.pm === 1 ? ' <span style="font-size:11px;color:#2e6b2e">(싸게)</span>' : ''}</b><button class="btn btn-secondary" data-name="${ci}" style="padding:2px 8px">이름</button><button class="btn btn-secondary" data-re="${ci}" style="padding:2px 8px">다시 뽑기</button><button class="btn btn-primary" data-ok="${ci}" style="padding:2px 8px">확정</button></div>
+          <div style="font-size:12px;opacity:.75;margin:2px 0">${escapeHtml(c.d)}</div>
+          ${c.rows.map((r, i) => `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-r="${ci}|${i}"${r.on ? ' checked' : ''}><span>${swkLabel({ items: [] }, r, 1)}</span></label>`).join('')}</div>` : '').join('')}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-secondary" id="wd-more">후보 더 뽑기</button><button class="btn btn-secondary" id="wd-x">닫기</button></div></div>`; };
+      draw(); document.body.appendChild(ov);
+      ov.addEventListener('change', e => { const d = e.target.dataset || {}; if (d.r) { const [ci, i] = d.r.split('|'); C[+ci].rows[+i].on = e.target.checked; } });
+      ov.addEventListener('click', async e => { const d = e.target.dataset || {};
+        if (d.re != null) { C[+d.re] = wdMake(); draw(); return; }
+        if (d.name != null) { const c = C[+d.name], v = await jPrompt('상인 이름', c.nm); if (v != null && v.trim()) { c.nm = v.trim(); draw(); } return; }
+        if (d.ok != null) { const c = C[+d.ok]; const s = { id: 'sh_' + Date.now().toString(36), name: '떠돌이 · ' + c.nm, merchant: c.nm, desc: c.kind + ' — ' + c.d, items: [], off: true, wander: { at: Date.now(), kind: c.kind } };
+          shopsList().push(s); swkApply(s, c.rows); C[+d.ok] = null; persistState(); showToast(c.nm + '을(를) 준비했어요. PL에게는 아직 안 보여요.'); draw(); return; }
+        const s = shopsList().find(x => x.id === (d.open || d.hide || d.bye || d.see)); if (!s) return;
+        if (d.open) { s.off = false; s.wander.met = Date.now(); persistState(); showToast(s.name + ' — 이제 PL에게 보여요.'); draw(); renderShop(); return; }
+        if (d.hide) { s.off = true; persistState(); draw(); renderShop(); return; }
+        if (d.see) { state.shopId = s.id; ov.remove(); renderShop(); return; }
+        if (d.bye) { if (!(await jConfirm(s.name + '을(를) 떠나보낼까요? 상점이 목록에서 지워져요. (산 물건과 장부는 그대로)', '떠나보내기'))) return; state.boardTex.shops = shopsList().filter(x => x.id !== s.id); persistState(); draw(); renderShop(); } });
+      ov.querySelector('#wd-more').onclick = () => { C = C.filter(Boolean).concat([wdMake(), wdMake()]).slice(-4); draw(); };
+      ov.querySelector('#wd-x').onclick = () => ov.remove();
+      ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); });
+    }
+    // Roll20 Mod 링크: #shopwk=1492|Mirtul|15|...  → 주간 재고 창, #shopwander=1 → 떠돌이 상인 창 (GM 로그인 뒤)
+    (function () { try { const m = String(location.hash || '').match(/^#(shopwk|shopwander)=(.*)$/); if (!m) return; let n = 0;
+      const t = setInterval(() => { if (++n > 360) { clearInterval(t); return; } if (!(AUTH_S.gm && !plView())) return; clearInterval(t); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        try { setViewMode('journal', ''); jSet('jView', 'shop'); } catch (e) {} setTimeout(() => m[1] === 'shopwk' ? shopWkDlg(true) : shopWanderDlg(), 600); }, 500); } catch (e) {} })();
     // ===== 상점 상품: 우클릭 메뉴 + 여러 개 선택 (GM) — Shift(또는 Ctrl)+클릭, Shift+드래그로 영역 선택 =====
     const SHOP_MS = { sid: '', set: new Set() };
     function shopMsGm() { try { return !!AUTH_S.gm && !plView(); } catch (e) { return false; } }
