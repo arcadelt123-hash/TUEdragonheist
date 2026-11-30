@@ -3695,7 +3695,7 @@
     window.lgDiaryEdit = lgDiaryEdit;
     // 회차 날씨·음악: 로그 서버 목록에는 칸이 없어서 저널 데이터(boardTex.lgExtra)에 둬요
     function lgWeatherNow() { try { const rt = ((typeof mapData !== 'undefined' && mapData && mapData.realmTime) ? mapData : (mapLocal() || {})).realmTime; return rt && rt.weather ? String(rt.weather).slice(0, 40) : ''; } catch (e) { return ''; } }
-    function lgMusicList(v) { return (Array.isArray(v) ? v : []).map(x => typeof x === 'string' ? x : (x && (x.title || x.name || x.t)) || '').map(x => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 60); }
+    function lgMusicList(v) { return (Array.isArray(v) ? v : []).map(x => typeof x === 'string' ? x : (x && (x.title || x.name || x.t)) || '').map(x => String(x).trim().slice(0, 80)).filter(Boolean).slice(0, 80); }
     function lgExtraSave(id, ex) { ex = ex || {}; const w = String(ex.w || '').slice(0, 40), mu = lgMusicList(ex.music); if (!w && !mu.length) return; const bt = state.boardTex; bt.lgExtra = bt.lgExtra || {}; bt.lgExtra[id] = { w, mu }; persistState(); }
     function lgExtraHtml(id) {
       const x = ((state.boardTex || {}).lgExtra || {})[id]; if (!x || (!x.w && !(x.mu || []).length)) return '';
@@ -10300,7 +10300,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       });
     }
     async function r20LogImport(d) {
-      const html = String(d && d.html || ''); if (!html) { showToast('가져온 채팅이 없어요.'); return; }
+      let html = String(d && d.html || ''); if (!html) { showToast('가져온 채팅이 없어요.'); return; }
+      if (lgMusicList(d.music).length) html = html.replace(/<div[^>]*data-messageid="r20h-music"[^>]*>[\s\S]*?<\/div>/g, '');   // 음악은 로그 위 칸에 따로 보여 줘요
       try { if (!LG.idx) await lgProbe(); } catch (e) {} LG.idx = LG.idx || [];
       const av = {}, r = lgParse(html, new Set(), av);
       if (!r.msgs.length) { jAlert('Roll20 채팅에서 대사를 찾지 못했어요.'); return; }
