@@ -2876,7 +2876,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
         popupTitle.textContent = pin.title;
         popupCategory.textContent = catName;
         popupDesc.textContent = pin.desc || '메모가 없습니다.';
-        document.getElementById('popupSess').textContent = (pin.sessions || []).length ? '방문 ' + pin.sessions.join('·') + '회차' : '';
+        document.getElementById('popupSess').textContent = window.pinVisitTxt ? window.pinVisitTxt(pin) : ((pin.sessions || []).length ? '방문 ' + pin.sessions.join('·') + '회차' : '');
         renderPopupQuest(pin);
         { const sb = document.getElementById('popupSceneBtn'), sc = pinGM() ? pinSceneOf(pin) : ''; if (sb) { sb.style.display = sc ? 'inline-block' : 'none'; sb.textContent = '장면 열기'; sb.title = sc ? "'" + sc + "' 장면으로 — 핀으로 확대한 뒤 Roll20에서 플레이어를 옮겨요" : ''; sb.onclick = () => { closePopup(); pinFlyTo(pin, () => { try { parent.r20SceneGo(sc); } catch (e) {} }); }; } }
 
@@ -3547,12 +3547,36 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
     let msg = ''; try { const o = parent.gbR20Cmd && parent.gbR20Cmd(cmd.trim()); msg = o && o.msg; } catch (e) {}
     showToast(msg || ('Roll20 채팅에 붙여넣으세요: ' + cmd));
   }
+  // 2026-11-30 새 기능: 파티 토큰이 핀 위에 놓이거나 여행이 핀에서 끝나면 그 핀의 방문 회차에 이번 회차 + 게임 날짜를 적어요 (GM 화면에서만)
+  window.pinVisitAt = function (mapId, x, y, date, quiet) {
+    try { if (!(parent.__isGM && parent.__isGM())) return null; } catch (e) { return null; }
+    const L = (appData.pins || []).filter(p => p && p.mapId === mapId && p.x != null && p.y != null); if (!L.length) return null;
+    let W = 0, H = 0; try { if (mapId === appData.currentMapId) { const r = mapImage.getBoundingClientRect(); W = r.width; H = r.height; } } catch (e) {}
+    const dist = p => W > 50 ? Math.hypot((p.x - x) / 100 * W, (p.y - y) / 100 * H) : Math.hypot(p.x - x, p.y - y) * 12;   // 화면 px (다른 지도면 % × 12)
+    const pin = L.map(p => ({ p, d: dist(p) })).filter(o => o.d <= 30).sort((a, b) => a.d - b.d).map(o => o.p)[0]; if (!pin) return null;
+    let sn = 0; try { sn = Number(parent.lgNextNo && parent.lgNextNo()) || 0; } catch (e) {}
+    if (!(sn > 0)) { (appData.pins || []).forEach(p => (p.sessions || []).forEach(n => { if (+n > sn) sn = +n; })); (appData.routes || []).forEach(r => (r.sessions || []).forEach(n => { if (+n > sn) sn = +n; })); sn = sn || 1; }
+    if (!date) { const rt = appData.realmTime; if (rt && rt.month) date = (Number(rt.year) || '') + ' DR, ' + rt.month + ' ' + (Number(rt.day) || 1); }
+    pin.sessions = Array.isArray(pin.sessions) ? pin.sessions : []; pin.visits = Array.isArray(pin.visits) ? pin.visits : [];
+    const newS = !pin.sessions.map(Number).includes(sn); if (newS) { pin.sessions.push(sn); pin.sessions.sort((a, b) => a - b); }
+    const has = pin.visits.some(v => +v.s === sn && String(v.d || '') === String(date || ''));
+    if (!newS && has) return pin;
+    if (!has) pin.visits = pin.visits.concat([{ s: sn, d: String(date || ''), t: Date.now() }]).slice(-60);
+    if (!quiet) { try { showToast('「' + (pin.title || '핀') + '」 방문 기록 · ' + sn + '회차' + (date ? ' · ' + date : '')); } catch (e) {} }
+    try { saveDataToServer(); } catch (e) {} try { if (typeof updateUI === 'function') updateUI(); } catch (e) {}
+    return pin;
+  };
+  window.pinVisitTxt = function (pin) {
+    const S = (pin && pin.sessions) || []; if (!S.length) return '';
+    const V = (pin.visits || []).filter(v => S.map(Number).includes(+v.s));
+    return '방문 ' + S.map(n => { const d = V.filter(v => +v.s === +n && v.d).map(v => String(v.d).replace(/^\d+\s*DR,?\s*/, '')); return n + '회차' + (d.length ? ' (' + [...new Set(d)].join(', ') + ')' : ''); }).join(' · ');
+  };
   // 2026-11-30 편의 기능: Roll20 여행이 끝나면(확장이 '저널에 반영' 링크를 넘겨 줌) 경로 끝점에 도착 날짜를 적고 파티 토큰을 옮겨요 (GM 화면에서만)
   window.routeTripPend = function () {
     if (!rtGM()) return; let L = []; try { L = JSON.parse(parent.localStorage.getItem('r20TripPend') || '[]'); } catch (e) { return; } if (!L.length) return;
     const left = []; let did = 0;
     L.forEach(t => { const r = routes().find(x => x.id === t.rid); if (!r || !(r.pts || []).length) { if (Date.now() - (t.t || 0) < 3 * 86400000 && !(appData.routes || []).length) left.push(t); return; }
-      const e = r.pts[r.pts.length - 1]; if (t.date) e.date = t.date; appData.partyAt = { mapId: r.mapId, x: e.x, y: e.y }; did++;
+      const e = r.pts[r.pts.length - 1]; if (t.date) e.date = t.date; appData.partyAt = { mapId: r.mapId, x: e.x, y: e.y }; did++; try { window.pinVisitAt(r.mapId, e.x, e.y, t.date || '', false); } catch (x) {}
       try { showToast('「' + (r.name || '경로') + '」 도착' + (t.date ? ' (' + t.date + ')' : '') + ' · 파티 토큰을 끝점으로 옮겼어요.'); } catch (x) {} });
     try { parent.localStorage.setItem('r20TripPend', JSON.stringify(left)); } catch (e) {}
     if (did) { saveDataToServer(); render(); try { window.partyRender && window.partyRender(); } catch (e) {} }
@@ -3749,7 +3773,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
     if (!drag) return;
     const d = drag; drag = null;
     const t = document.getElementById('partyTok'); if (t) t.classList.remove('drag');
-    if (d.moved) { saveDataToServer(); e.stopPropagation(); }
+    if (d.moved) { saveDataToServer(); e.stopPropagation(); try { const p = at(); if (p) window.pinVisitAt(p.mapId, p.x, p.y, '', false); } catch (x) {} }
     else openMenu(e.clientX, e.clientY);
   }, true);
 
@@ -3784,7 +3808,7 @@ body{font-family:'Pretendard','Segoe UI',-apple-system,sans-serif;background:rad
   window.partyFollowR20 = function (R) {
     if (!gmOk() || !R || !R.id) return; const P = (appData.r20Pairs || {})[R.id]; if (!P) return;
     const c = at(); if (c && c.mapId === P.mapId && c.x === P.x && c.y === P.y) return;
-    appData.partyAt = { mapId: P.mapId, x: P.x, y: P.y }; saveDataToServer(); render();
+    appData.partyAt = { mapId: P.mapId, x: P.x, y: P.y }; saveDataToServer(); render(); try { window.pinVisitAt(P.mapId, P.x, P.y, '', true); } catch (x) {}
     try { showToast('Roll20 페이지 「' + (R.name || '') + '」 → 파티 토큰을 ' + mapName(P.mapId) + '에 놓았어요.'); } catch (e) {}
   };
   setTimeout(() => { try { const R = r20Now(); if (R && Date.now() - (R.t || 0) < 6 * 3600000) window.partyFollowR20(R); } catch (e) {} }, 3000);

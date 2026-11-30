@@ -6559,7 +6559,7 @@
     function mapLib() { try { mbSyncStore(); } catch (e) {} const st = ((state.boardTex || {}).store || {}).items || []; return { pcs: ((state.boardTex || {}).pcs || []).filter(p => p && p.id).map(p => ({ id: p.id, name: p.name || '', url: p.img || (IC_NPC + '#ref=' + p.id), ph: p.img ? 0 : 1, desc: p.memo || '' })), npcs: (state.globalNpcs || []).filter(n => n && n.id).map(n => { let st = null; try { st = npcInfoNorm(n); } catch (e) {} const ex = st ? (st.boxes || []).filter(x => x.title || x.text).map(x => (x.title ? x.title + ': ' : '') + (x.text || '')).join('\n') : ''; return { id: n.id, name: n.name || '', url: n.image || (IC_NPC + '#ref=' + n.id), ph: n.image ? 0 : 1, desc: [n.memo || '', ex].filter(Boolean).join('\n\n') }; }), items: st.filter(i => i && i.id).map(i => { let tag = []; try { if (i.cat && catOf(i.cat)) tag.push(catOf(i.cat)[1]); if (i.rar && rarOf(i.rar)) tag.push(rarOf(i.rar)[1]); } catch (e) {} return { id: i.id, name: i.label || '', url: i.img || (IC_BAG + '#ref=' + i.id), ph: i.img ? 0 : 1, desc: [tag.filter(Boolean).join(' · '), i.detail || ''].filter(Boolean).join('\n') }; }) }; }
     function mapHas(id) { const d = mapData || mapLocal(); return !!(d && (d.pins || []).some(p => (p.quests || []).some(x => String(x.id) === String(id)))); }
     // 상세 시트 · 지도 화면은 따로 파일(sheet.html · map.html)로 빼서 열 때만 불러와요 (첫 접속을 가볍게). 옛 방식(#sheet-src)이 있으면 그걸 써요
-    const SUBDOC_VER = { sheet: '5869eb36', map: '06cc3e57' };
+    const SUBDOC_VER = { sheet: '5869eb36', map: '8af481da' };
     function subDocLoad(fr, key) {
       const el = document.getElementById(key + '-src'), b = el && el.textContent.trim();
       if (b) { fr.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); return; }
@@ -7156,7 +7156,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
           const it = (sh.items || []).find(i => i.id === S.k);
           if (it) { const o = shopRes(it), inf = it.stock == null || it.stock === '', st = inf ? 1e9 : Number(it.stock) || 0;
             dt = `<div class="bg-big">${o.img ? `<img src="${escapeHtml(o.img)}" onerror="this.remove()">` : `<span>${escapeHtml([...o.name][0])}</span>`}</div><div class="bg-info"><b>${escapeHtml(o.name)}</b><p>${escapeHtml([o.f, o.w ? '무게 ' + o.w + ' lb' : '', inf ? '재고 무제한' : (st > 0 ? '재고 ' + st : '품절')].filter(Boolean).join(' · '))}</p><p>${escapeHtml(o.desc)}</p></div>
-              <div class="bg-act"><div class="bg-price">${shopPriceHtml(o.cp)}</div><div><input type="number" min="1" ${inf ? '' : `max="${st}"`} value="1" id="sq-${it.id}"> <button class="bg-btn"${st <= 0 || !by ? ' disabled' : ''} onclick="shopBuy('${sh.id}','${it.id}')">구매</button>${it.ref ? ` <button class="bg-btn" onclick="itemDescShow('${it.ref}')">상세</button>` : ''}</div>${gm ? `<div><button class="bg-chip" onclick="shopItemEdit('${sh.id}','${it.id}')">가격·재고 수정</button> <button class="bg-chip" onclick="shopItemDel('${sh.id}','${it.id}')">빼기</button></div>` : ''}</div>`; }
+              <div class="bg-act">${(() => { const hg = shopHagGet(by, sh.id, it.id); return hg && shopHagCp(hg, o.cp) !== o.cp ? `<div class="bg-price"><s style="opacity:.55;font-size:.85em">${shopPriceTxt(o.cp)}</s> ${shopPriceHtml(shopHagCp(hg, o.cp))}</div>` : `<div class="bg-price">${shopPriceHtml(o.cp)}</div>`; })()}${shopHagHtml(by, sh, it, o)}<div><input type="number" min="1" ${inf ? '' : `max="${st}"`} value="1" id="sq-${it.id}"> <button class="bg-btn"${st <= 0 || !by ? ' disabled' : ''} onclick="shopBuy('${sh.id}','${it.id}')">구매</button>${it.ref ? ` <button class="bg-btn" onclick="itemDescShow('${it.ref}')">상세</button>` : ''}</div>${gm ? `<div><button class="bg-chip" onclick="shopItemEdit('${sh.id}','${it.id}')">가격·재고 수정</button> <button class="bg-chip" onclick="shopItemDel('${sh.id}','${it.id}')">빼기</button></div>` : ''}</div>`; }
         } else if (d && d.items[S.k]) {
           const x = d.items[S.k], r = shopSellRes(x), half = r ? Math.floor(r.cp / 2) : 0;
           dt = `<div class="bg-big">${x.img ? `<img src="${escapeHtml(x.img)}" onerror="this.remove()">` : `<span>${escapeHtml([...(x.name || '?')][0])}</span>`}</div><div class="bg-info"><b>${escapeHtml(x.name || '')}</b><p>보유 ${Number(x.qty) || 1}${x.equipped ? ' · 장착 중' : ''}</p><p>${escapeHtml(x.note || '')}</p></div>
@@ -7198,6 +7198,41 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
           a.forEach((g, i) => { g.innerHTML = b[i].innerHTML; });
         }
         function shopFilterKeep() { const v = (document.getElementById('shop-q') || {}).value, p = (document.getElementById('shop-q') || {}).selectionStart; renderShop(); const e = document.getElementById('shop-q'); if (e) { e.focus(); try { e.setSelectionRange(p, p); } catch (x) {} } }
+    // ---- 2026-11-30 새 기능: 상점 흥정 — 설득 판정으로 그 물건 한 번 거래만 깎거나 웃돈 (PC·물건·게임 날짜마다 한 번) ----
+    function shopHagKey(by, sid, iid) { return by && !by.shared && by.pc ? sid + '|' + iid : ''; }   // 기록은 그 PC 안(pc.haggle)에 — PL은 자기 PC만 저장돼요
+    function shopHagRec(by, sid, iid) { const k = shopHagKey(by, sid, iid), H = k && by.pc.haggle; if (!k || !H || typeof H !== 'object') return null; const r = H[k]; return r && r.day === __gameDate() ? r : null; }
+    function shopHagGet(by, sid, iid) { const r = shopHagRec(by, sid, iid); return r && !r.used ? r : null; }
+    function shopHagCp(r, cp) { return r ? Math.max(0, Math.round(cp * (100 + (Number(r.pct) || 0)) / 100)) : cp; }
+    function shopHagTxt(r) { const p = Number(r.pct) || 0; return p < 0 ? (-p) + '% 할인' : p > 0 ? p + '% 웃돈' : '값 그대로'; }
+    async function shopHaggle(sid, iid) {
+      if (window.__shopWatch) { showToast('구경 중에는 흥정할 수 없어요.'); return; }
+      const sh = shopsList().find(s => s.id === sid), it = sh && (sh.items || []).find(x => x.id === iid), by = shopBuyer(); if (!it || !by) return;
+      if (by.shared || !by.pc) { showToast('공용 가방으로는 흥정할 수 없어요. 흥정할 PC를 골라 주세요.'); return; }
+      if (sh.off && !(AUTH_S.gm && !plView())) { showToast('지금은 이 상인이 장사를 하지 않아요.'); return; }
+      if (shopHagRec(by, sid, iid)) { showToast('오늘은 이 물건을 이미 흥정했어요.'); return; }
+      const o = shopRes(it), pc = by.pc; let mod = null;
+      try { if (window.vsApi) { await window.vsApi.load(); mod = window.vsApi.skill(pc.r20 || pc.name, 'Persuasion'); if (mod == null && pc.r20) mod = window.vsApi.skill(pc.name, 'Persuasion'); } } catch (e) {}
+      if (mod == null) { const v = await jPrompt((pc.name || 'PC') + '의 설득 보너스를 적어 주세요. (시트에서 못 읽었어요)', '0', true); if (v === null) return; mod = Math.round(Number(v) || 0); }
+      if (shopHagRec(by, sid, iid)) return;
+      let d = 10; try { const u = new Uint32Array(1); crypto.getRandomValues(u); d = 1 + (u[0] % 20); } catch (e) { d = 1 + Math.floor(Math.random() * 20); }
+      const dc = Number(sh.hagDc) || 15, tot = d + mod;
+      const pct = d === 20 ? -20 : d === 1 ? 20 : tot >= dc + 5 ? -20 : tot >= dc ? -10 : tot >= dc - 5 ? 0 : 10;
+      const HG = pc.haggle = (pc.haggle && typeof pc.haggle === 'object') ? pc.haggle : {};
+      Object.keys(HG).forEach(k => { if (!(Date.now() - ((HG[k] || {}).t || 0) < 30 * 86400000)) delete HG[k]; });
+      const r = { pct, d, mod, tot, dc, day: __gameDate(), t: Date.now(), pc: pc.name || '', item: o.name || '', shop: shopLbl(sh) };
+      HG[shopHagKey(by, sid, iid)] = r; persistState();
+      const line = '[흥정] ' + (pc.name || 'PC') + ' ← ' + shopLbl(sh) + ': ' + o.name + ' · 설득 ' + d + (mod >= 0 ? '+' : '') + mod + ' = ' + tot + ' (DC ' + dc + ') → ' + shopHagTxt(r) + ' (' + shopPriceTxt(o.cp) + ' → ' + shopPriceTxt(shopHagCp(r, o.cp)) + ')';
+      try { dcGm('hag:' + pc.id + '|' + shopHagKey(by, sid, iid) + ':' + r.t, line); } catch (e) {}
+      try { if (!(AUTH_S.gm && !plView())) window.__fbcSend && window.__fbcSend({ ev: 'trade', t: line }); } catch (e) {}
+      showToast('설득 ' + tot + (d === 20 ? ' (20!)' : d === 1 ? ' (1…)' : '') + ' → ' + shopHagTxt(r)); renderShop();
+    }
+    async function shopHagDc(sid) { if (!AUTH_S.gm || plView()) return; const sh = shopsList().find(s => s.id === sid); if (!sh) return; const v = await jPrompt('이 상인의 흥정 DC (설득 판정 목표, 기본 15)', String(sh.hagDc || 15), true); if (v === null) return; const n = Math.round(Number(v)); if (n > 0 && n !== 15) sh.hagDc = n; else delete sh.hagDc; persistState(); renderShop(); }
+    function shopHagHtml(by, sh, it, o) {
+      const r = shopHagRec(by, sh.id, it.id), gm = AUTH_S.gm && !plView();
+      if (!r) return (by && !by.shared && by.pc && !window.__shopWatch && !sh.off ? `<div><button class="bg-btn" onclick="shopHaggle('${sh.id}','${it.id}')" title="설득 판정 (DC ${Number(sh.hagDc) || 15}) — 잘하면 깎아 주고, 못하면 웃돈이 붙어요. 이 물건은 게임 날짜마다 한 번">흥정</button>${gm ? ` <button class="bg-chip" onclick="shopHagDc('${sh.id}')">흥정 DC ${Number(sh.hagDc) || 15}</button>` : ''}</div>` : '');
+      const p = Number(r.pct) || 0, col = p < 0 ? '#2f7a3a' : p > 0 ? '#a33a1e' : '#7a6a4a';
+      return `<div class="bg-hag" style="font-size:12px;line-height:1.35;text-align:right;color:${col}"><b>흥정: ${escapeHtml(shopHagTxt(r))}</b><br><span style="opacity:.8">설득 ${r.d}${r.mod >= 0 ? '+' : ''}${r.mod} = ${r.tot} · DC ${r.dc}${r.used ? ' · 이미 샀어요' : ' · 이번 거래만'}</span></div>`;
+    }
     function shopBuy(sid, iid, nOver, done) {
       let finD = false; const fin = ok => { if (finD) return; finD = true; try { done && done(ok); } catch (e) {} };
       if (window.__shopWatch) { showToast('구경 중에는 살 수 없어요.'); fin(false); return; }
@@ -7207,7 +7242,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const o = shopRes(it), n = nOver || Math.max(1, Math.floor(Number((document.getElementById('sq-' + iid) || {}).value) || 1)), inf = it.stock == null || it.stock === '';
       if (!inf && n > (Number(it.stock) || 0)) { showToast('재고가 부족해요.'); fin(false); return; }
       if (by.shared && n > 20) { showToast('공용 가방에는 한 번에 20개까지 살 수 있어요.'); fin(false); return; }
-      const total = o.cp * n, d = shopData(by), nm0 = shopPay(d.money, total);
+      const hg = shopHagGet(by, sid, iid), total = shopHagCp(hg, o.cp) * n, d = shopData(by), nm0 = shopPay(d.money, total);   // 2026-11-30: 흥정 값
       if (!nm0) { showToast('돈이 부족해요. (필요: ' + shopPriceTxt(total) + ')'); fin(false); return; }
       if (sh.appr && !(AUTH_S.gm && !plView())) { shopBuyReq(sh, it, by, o, n, total); fin(false); return; }
       if (window.__shopBusy) { fin(false); return; }
@@ -7220,12 +7255,13 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         for (let k = 0; k < cnt; k++) { const i = st.length; st.push({ id: 's_' + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36) + k, src: '', img: o.img || '', label: o.name, detail: (o.desc || '').slice(0, 200), pc: '-', qid: '', cat: '', rar: o.r || '', x: 30 + (i % 8) * 190, y: 30 + Math.floor(i / 8) * 240, w: 150, h: 190, z: (typeof mbTopZ === 'number' ? ++mbTopZ : 1), rot: 0, shopItem: it.id }); }
       } else {
         d.money = nm;
-        d.ledger.unshift({ d: __gameDate(), s: -1, text: '−' + shopPriceTxt(total) + ' · 구매: ' + o.name + (n > 1 ? ' ×' + n : '') + ' (' + shopLbl(sh) + ')', id: ledId(), buy: 1, name: o.name, qty: n, cn: o.cn || '', cb: o.cb || '', shop: sh.name || '', merchant: sh.merchant || '', shopItem: it.id, ref: it.ref || '' });
+        d.ledger.unshift({ d: __gameDate(), s: -1, text: '−' + shopPriceTxt(total) + ' · 구매: ' + o.name + (n > 1 ? ' ×' + n : '') + ' (' + shopLbl(sh) + ')' + (hg ? ' · 흥정 ' + shopHagTxt(hg) : ''), id: ledId(), buy: 1, name: o.name, qty: n, cn: o.cn || '', cb: o.cb || '', shop: sh.name || '', merchant: sh.merchant || '', shopItem: it.id, ref: it.ref || '' });
         d.ledger = d.ledger.slice(0, 100);
         const have = d.items.find(x => x.shopItem === it.id && !x.equipped);
         if (have) have.qty = (Number(have.qty) || 0) + n; else d.items.push({ name: o.name, qty: n, note: (o.desc || '').slice(0, 200), equipped: false, r20g: 1, img: o.img || '', bag: '', cat: '', rar: o.r || '', w: o.w || 0, shopItem: it.id, ref: it.ref || '' });
       }
       if (!inf) it.stock = newStock != null ? newStock : (Number(it.stock) || 0) - n;
+      if (hg) hg.used = 1;   // 흥정은 이 거래 한 번만
       persistState(); try { sheetSend(); } catch (e) {}
       try { if (!(AUTH_S.gm && !plView())) window.__fbcSend && window.__fbcSend({ ev: 'trade', t: '' }); } catch (e) {}
       showToast(o.name + (n > 1 ? ' ×' + n : '') + ' 구매 완료 (−' + shopPriceTxt(total) + ')'); renderShop(); fin(true);
@@ -7585,7 +7621,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const prev = { id: state.shopId, pc: state.shopPc }, back = () => { state.shopId = prev.id; state.shopPc = prev.pc; };
       state.shopId = sh.id; state.shopPc = q.pc; const by = shopBuyer();
       if (q.pc !== '-' && !(by.pc && by.pc.id === q.pc)) { back(); showToast('요청한 PC를 찾지 못했어요.'); return; }
-      const total = shopRes(it).cp * q.qty, inf = it.stock == null || it.stock === '';
+      const total = shopHagCp(shopHagGet(by, sh.id, it.id), shopRes(it).cp) * q.qty, inf = it.stock == null || it.stock === '';
       if (!inf && q.qty > (Number(it.stock) || 0)) { back(); showToast('재고가 부족해요. 거절하거나 재고를 늘려 주세요.'); return; }
       if (!shopPay(shopData(by).money, total)) { back(); showToast(q.pcName + '의 돈이 부족해요. (필요: ' + shopPriceTxt(total) + ')'); return; }
       if (!_ok) { back(); jConfirm(q.pcName + ' 의 ' + q.name + (q.qty > 1 ? ' ×' + q.qty : '') + ' 구매를 ' + shopPriceTxt(total) + ' 에 처리할까요?', '승인').then(y => y && shopBuyDecide(id, ok, true)); return; }
