@@ -5076,7 +5076,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
       (d.items || []).forEach(it => { have.add(norm(it.name)); const sx = it.ref && S.id[it.ref]; if (sx) have.add(norm(sx.n)); });
       const miss = r20Items(p).filter(x => !have.has(norm(x.n)));
       window.__r20Miss = miss;
-      box.innerHTML = miss.length ? `<div class="r20-only"><b>Roll20 시트에만 있는 것</b>${miss.map((x, i) => `<button type="button" onclick="r20BagAdd(${i})" title="가방에 넣기">${E(x.n)}${x.q > 1 ? ' ×' + x.q : ''} <span>+ 가방에</span></button>`).join('')}${miss.length > 1 ? `<button type="button" class="all" onclick="r20BagAdd(-1)">전부 넣기</button>` : ''}</div>` : '';
+      box.innerHTML = miss.length ? `<div class="r20-only"><b>Roll20 시트에만 있는 것</b>${miss.map((x, i) => `<button type="button" onclick="r20BagAdd(${i})" title="가방에 넣기">${E((window.__koTn && window.__koTn(x.n)) || x.n)}${x.q > 1 ? ' ×' + x.q : ''} <span>+ 가방에</span></button>`).join('')}${miss.length > 1 ? `<button type="button" class="all" onclick="r20BagAdd(-1)">전부 넣기</button>` : ''}</div>` : '';
     }).catch(() => {});
   }
   window.r20BagAdd = i => {
@@ -5425,7 +5425,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
 /* 점검(11/30): Roll20 시트 보기(상세)의 영어 이름·자원·공격·특성·주문을 한국어로. 원문은 환경 설정 「원문 같이 보기」를 켜면 작게 같이 보여요. 사전: ko_sheet.js */
 (function () {
   let P = null;
-  function load() { if (window.KO_SHEET) return Promise.resolve(); if (!P) P = new Promise(r => { const s = document.createElement('script'); s.src = 'ko_sheet.js?v=1130a'; s.onload = r; s.onerror = r; document.head.appendChild(s); }); return P; }
+  function load() { if (window.KO_SHEET) return Promise.resolve(); if (!P) P = new Promise(r => { const s = document.createElement('script'); s.src = 'ko_sheet.js?v=1130b'; s.onload = r; s.onerror = r; document.head.appendChild(s); }); return P; }
   const SUF = { r: '반응', ba: '추가 행동', finesse: '기교', 'off-hand': '보조 손', 'one-handed': '한 손', 'one handed': '한 손', 'two-handed': '양손', 'two handed': '양손', 'versatile': '다용도' };
   const DT = { acid: '산성', bludgeoning: '타격', cold: '냉기', fire: '화염', force: '역장', lightning: '번개', necrotic: '사령', piercing: '관통', poison: '독', psychic: '정신', radiant: '광휘', slashing: '참격', thunder: '천둥', healing: '치유', heal: '치유' };
   const TERM = [[/\bSpell Attack\b/gi, '주문 공격'], [/\bSpell Save\b/gi, '주문 내성'], [/\bAttack Save\b/gi, '공격 내성'], [/\bMelee\b/gi, '근접'], [/\bRanged\b/gi, '원거리'], [/\bTouch\b/gi, '접촉'], [/\bSelf\b/gi, '자신'], [/\bfeet\b/gi, '피트'], [/\bft\.?(?=\s|$)/gi, '피트'],
@@ -5455,13 +5455,16 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
   function nameEl(el) { const t = lastText(el); if (!t) return; const en = t.nodeValue.trim(), ko = tn(en); if (!ko) return; const sp = document.createElement('span'); sp.innerHTML = esc(ko) + EN(en); t.replaceWith(sp); return en; }
   function terms(el) { if (el.children.length) return; const en = el.textContent; let ko = en; TERM.forEach(([re, to]) => { ko = ko.replace(re, to); }); if (ko !== en) el.innerHTML = esc(ko) + EN(en); }
   function list(el) { [...el.childNodes].forEach(c => { if (c.nodeType !== 3 || !/[A-Za-z]/.test(c.nodeValue)) return; const en = c.nodeValue; const ko = en.split(/(,\s*|\s·\s)/).map(t => /^(,\s*|\s·\s)$/.test(t) ? t : (tn(t) || (() => { let x = t; TERM.forEach(([re, to]) => { x = x.replace(re, to); }); return x.replace(/(\d+)\s*ft\b/gi, '$1피트'); })())).join(''); if (ko !== en) { const sp = document.createElement('span'); sp.innerHTML = esc(ko) + EN(en.trim()); c.replaceWith(sp); } }); }
-  function css() { if (document.getElementById('ko-sheet-css')) return; const st = document.createElement('style'); st.id = 'ko-sheet-css'; st.textContent = '.r20v .ko-en{display:none;margin-left:5px;font-size:.78em;font-weight:400;opacity:.62}body.ko-en-on .r20v .ko-en{display:inline}.r20v .ko-en-b{display:none;margin-top:8px;padding-top:6px;border-top:1px dashed #0002;font-size:.85em;opacity:.7}body.ko-en-on .r20v .ko-en-b{display:block}'; document.head.appendChild(st); }
+  function css() { if (document.getElementById('ko-sheet-css')) return; const st = document.createElement('style'); st.id = 'ko-sheet-css'; st.textContent = '.r20v .ko-en{display:none!important;margin-left:5px;font-size:.78em;font-weight:400;opacity:.62}body.ko-en-on .r20v .ko-en{display:inline!important}.r20v .ko-en-b{display:none;margin-top:8px;padding-top:6px;border-top:1px dashed #0002;font-size:.85em;opacity:.7}body.ko-en-on .r20v .ko-en-b{display:block}'; document.head.appendChild(st); }
+  window.__koTn = s => (window.KO_SHEET && tn(s)) || null;
   window.__koEnApply = function () { let on = false; try { on = !!(parent.__koEn && parent.__koEn()); } catch (e) {} document.body.classList.toggle('ko-en-on', on); };
   window.__koSheet = function (root) {
     if (!root) return; css(); window.__koEnApply();
     if (!window.KO_SHEET) { load().then(() => { try { window.__koSheet(root); } catch (e) { console.warn(e); } }); return; }
     const v = root.querySelector('.r20v') || root; if (v.dataset.ko) return; v.dataset.ko = '1';
     const D = window.KO_SHEET.d || {};
+    v.querySelectorAll('summary > b > small.vs-mut').forEach(m => { if (/[A-Za-z]/.test(m.textContent) && !/[가-힣]/.test(m.textContent)) m.classList.add('ko-en'); });
+    const sub = v.querySelector('.vs-head .vs-sub'); if (sub && !sub.children.length) { const en = sub.textContent; const ko = en.split(' · ').map(t => tn(t) || t).join(' · '); if (ko !== en) sub.innerHTML = esc(ko) + EN(en); }
     v.querySelectorAll('summary > b').forEach(b => { const en = nameEl(b); const dt = b.closest('details'), d = dt && dt.querySelector('.vs-desc'); if (en && d && D[en.toLowerCase()]) { const o = d.innerHTML; d.innerHTML = esc(D[en.toLowerCase()]).replace(/\n/g, '<br>') + `<div class="ko-en-b">${o}</div>`; } });
     v.querySelectorAll('.vs-list li > span:first-child').forEach(nameEl);
     v.querySelectorAll('summary > span, summary > em').forEach(terms);
