@@ -3398,7 +3398,7 @@
         if (cls.includes('private') || cls.includes('whisper')) continue;   // 점검 A7: GM 굴림·귓속말은 굴림이어도 저장 안 해요
         p = p.replace(/<div id="menu-[^"]*" class="flyout"><\/div>/g, '');
         { const an = p.match(/<img src="([^"#]+)#r20anon=([a-z0-9.]+)"/); if (an) {   // 2026-11-30 편의 기능: Mod !익명 카드 (이름 없이 토큰 그림만) — 나중에 이름 공개되면 이름이 붙어요
-          const t = lgClean(p.replace(/^<div class="message[^>]*>/, '').replace(/<div class="avatar"[\s\S]*?<\/div>/g, '').replace(/<span class="by">[\s\S]*?<\/span>/g, '')), ta = document.createElement('textarea'); ta.innerHTML = an[1];
+          const t = lgClean(p.replace(/^<div class="message[^>]*>/, '').replace(/<span class="tstamp"[\s\S]*?<\/span>/g, '').replace(/<div class="avatar"[\s\S]*?<\/div>/g, '').replace(/<span class="by">[\s\S]*?<\/span>/g, '')), ta = document.createElement('textarea'); ta.innerHTML = an[1];
           if (t) out.push(['m', '', t, 0, { an: an[2], img: ta.value }]); last = ''; continue; } }
         const by = p.match(/<span class="by">([\s\S]*?)<\/span>/); if (by) last = lgClean(by[1]).replace(/:+$/, '').trim();
         const y = cls.includes(' you') ? 1 : 0;
