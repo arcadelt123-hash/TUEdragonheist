@@ -1786,8 +1786,8 @@
     .mb-memo.done { opacity: .7; }
     .mb-memo.done .mb-ta { text-decoration: line-through; }
     .mb-mbg { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; }
-    .mb-ta { position: absolute; border: 0; background: transparent; resize: none; outline: 0; padding: 0; font-family: 'Gowun Batang', 'Noto Serif KR', serif; font-size: 16px; line-height: 1.4; color: #2d2410; pointer-events: none; cursor: grab; overflow: hidden; }
-    .mb-ta.editing { pointer-events: auto; cursor: text; }
+    .mb-ta { position: absolute; border: 0; background: transparent; resize: none; outline: 0; padding: 4% 6%; font-family: 'Gowun Batang', 'Noto Serif KR', serif; font-size: 16px; line-height: 1.4; color: #2d2410; pointer-events: none; cursor: grab; overflow: hidden; }
+    .mb-ta.editing { pointer-events: auto; cursor: text;overflow-y: auto; scrollbar-width: thin; }
     .mb-chips { position: absolute; display: flex; gap: 4px; flex-wrap: wrap; overflow: hidden; max-height: 22%; }
     .mb-chip { font-size: .66rem; padding: 1px 7px; border-radius: 999px; background: rgba(250,204,21,.7); color: #2d2410; cursor: pointer; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .mb-rs { position: absolute; right: 1px; bottom: 1px; width: 16px; height: 16px; cursor: nwse-resize; opacity: 0; transition: opacity .15s; background: linear-gradient(135deg, transparent 52%, rgba(60,40,10,.6) 52%, rgba(60,40,10,.6) 58%, transparent 58%, transparent 70%, rgba(60,40,10,.6) 70%, rgba(60,40,10,.6) 76%, transparent 76%); }
@@ -5888,6 +5888,8 @@
     abFactory(window);
     setInterval(() => { ['map-frame', 'sheet-frame'].forEach(id => { const fr = document.getElementById(id); if (!fr) return; try { const w = fr.contentWindow, d = w && w.document; if (d && d.body && !d.querySelector('.ab-bar')) { w.__ab = 0; abFactory(w); } } catch (e) {} }); }, 2000);
     (function initBoardZoomPan() {
+      // 단서 종이: 글이 종이보다 길면 휠로 글만 내려 봐요 (11/30)
+      document.addEventListener('wheel', e => { const m = e.target.closest && e.target.closest('.mb-memo'); if (!m) return; const ta = m.querySelector('.mb-ta'); if (!ta || ta.scrollHeight <= ta.clientHeight + 1) return; const t0 = ta.scrollTop; ta.scrollTop += e.deltaY; if (ta.scrollTop !== t0) { e.preventDefault(); e.stopPropagation(); } }, { passive: false, capture: true });
       document.addEventListener('wheel', e => {
         const b = e.target.closest && e.target.closest('#qboard');
         if (!b) return;
