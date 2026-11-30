@@ -309,6 +309,10 @@
     load, ready: () => !!DATA, icons, growCheck, growSnap,
     find: name => { if (!DATA || !name) return null; return DATA.pcs.find(p => p.name === name || p.jname === name) || (sxPick(DATA.pcs, [name])[0] || {}).c || null; },
     html: (p, t, opt) => bodyHtml(p, t, opt),
+    // 2026-11-30 새 기능: 기술 보너스 (상점 흥정의 설득 판정용) — 못 읽으면 null
+    skill: (name, sk) => { try { const p = window.vsApi.find(name); if (!p || !SKILL_AB[sk]) return null;
+      if (p.store) { const c = calc(p); if (!c) return null; return md(c.ab[SKILL_AB[sk]]) + c.profOf('Skill', sk) * c.pb; }
+      const a = p.attrs || {}, k = sk.toLowerCase().replace(/ /g, '_') + '_bonus', v = a[k] ? +String(a[k][0]).replace(/[^\d-]/g, '') : NaN; return isNaN(v) ? null : v; } catch (e) { return null; } },
     // 이름이 달라서 못 찾은 Roll20 캐릭터들 + 저널 PC에 연결하기
     unmatched: () => { if (!DATA) return []; const used = new Set(DATA.pcs.map(p => p.id)); return (DATA.all || []).filter(p => !used.has(p.id)).map(p => p.name); },
     link: (jname, r20) => { try { const c = ((state.boardTex && state.boardTex.pcs) || []).find(p => p && p.name === jname); if (!c) return Promise.reject(); if (r20) c.r20 = r20; else delete c.r20; if (typeof persistState === 'function') persistState(); } catch (e) { return Promise.reject(e); } DATA = null; loading = null; return load(); },
