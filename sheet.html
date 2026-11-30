@@ -4381,6 +4381,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
   window.bgvAddCat = function (items, bag) {
     const d = dpData(); const cur = (bag && bagById(d, bag)) ? bag : ''; let n = 0;
     (items || []).forEach(o => { const ex = d.items.find(x => x.ref && x.ref === o.ref && (x.bag || '') === cur); if (ex) { ex.qty = (Number(ex.qty) || 0) + (o.qty || 1); } else d.items.push({ name: o.name || '', qty: o.qty || 1, note: '', equipped: false, r20g: 1, img: o.img || '', bag: cur, cat: '', ref: o.ref, w: o.w || 0, rar: o.rar || '' }); n++; });
+    if (window.__isGM) try { giftLed(items, '카탈로그'); dpTouch(); } catch (e) {}   // GM이 넣은 것만 Roll20 시트로 바로
     rerender(); try { showToast(n + '개를 넣었어요.'); } catch (e) {}
   };
   function packModal() {
@@ -4391,6 +4392,7 @@ try { setTimeout(function () { try { syncCustomizerValues(); } catch (e) {} try 
       const p = PACKS[Number(b.dataset.i)], d = dpData(), id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
       bagsOf(d).push({ id, name: p[0], open: true, icon: 'p' + p[3] });
       p[4].forEach(x => d.items.push({ name: x[0], qty: x[1], note: '', equipped: false, r20g: 1, img: '', bag: id, cat: '' }));
+      if (window.__isGM) try { giftLed(p[4].map(x => ({ name: x[0], qty: x[1] })), p[0]); dpTouch(); } catch (e) {}
       ov.remove(); rerender(); try { showToast(p[0] + '를 만들었어요.'); } catch (e) {}
     }; });
   }
