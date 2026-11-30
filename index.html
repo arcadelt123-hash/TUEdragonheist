@@ -7662,11 +7662,14 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
           <div style="display:flex;gap:6px"><input id="gn-i" placeholder="그림 주소 (https://…)" style="flex:1;border:1px solid #c9bb98;border-radius:6px;padding:4px 8px"><button type="button" class="btn btn-secondary" id="gn-up">파일</button></div>
           <textarea id="gn-m" rows="2" placeholder="메모 (공개하면 도감 메모로 들어가요)" style="border:1px solid #c9bb98;border-radius:6px;padding:4px 8px"></textarea>
           <div style="display:flex;gap:6px;justify-content:flex-end"><button type="button" class="btn btn-secondary" id="gn-clr">새로 쓰기</button><button type="button" class="btn btn-primary" id="gn-s">저장</button></div></div>
+        <input id="gn-q" type="search" placeholder="공개 전 인물 · 몬스터 이름으로 찾기" style="border:1px solid #c9bb98;border-radius:6px;padding:4px 8px">
         <div id="gn-l" style="flex:1;min-height:120px;max-height:44vh;overflow:auto;border:1px solid #c9bb98;border-radius:8px;background:#fffaf0"></div>
-        <div style="text-align:right"><button class="btn btn-secondary" id="gn-x">닫기</button></div></div>`;
+        <div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn btn-secondary" id="gn-back" title="이 창을 닫고 인물 도감 검색칸으로 돌아가요">← 도감 검색으로</button><button class="btn btn-secondary" id="gn-x">닫기</button></div></div>`;
       document.body.appendChild(ov); let cur = null; const q = id => ov.querySelector('#' + id);
       const fill = n => { cur = n ? n.id : null; q('gn-n').value = n ? n.name || '' : ''; q('gn-i').value = n ? n.image || '' : ''; q('gn-m').value = n ? n.memo || '' : ''; q('gn-s').textContent = n ? '고친 내용 저장' : '저장'; };
-      q('gn-x').onclick = () => ov.remove(); ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); });
+      q('gn-x').onclick = () => ov.remove(); q('gn-q').oninput = () => gmNpcDraw();   // 2026-11-30 점검: 목록이 길어져서 이름으로 찾기
+      q('gn-back').onclick = () => { ov.remove(); try { if (state.viewMode !== 'npcs') setViewMode('npcs'); } catch (e) {} setTimeout(() => { try { const S = SRCH.npcs = SRCH.npcs || { open: false, q: '', res: [] }; S.open = true; srchSlots(); const i = document.querySelector('#npc-srch-slot input'); if (i) i.focus(); } catch (e) {} }, 80); };
+      ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); });
       q('gn-clr').onclick = () => fill(null);
       q('gn-up').onclick = () => shopImgPick(320, u => { q('gn-i').value = u; });
       q('gn-s').onclick = async () => { const name = q('gn-n').value.trim(); if (!name) { showToast('이름을 넣어 주세요.'); return; }
@@ -7679,8 +7682,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       gmNpcDraw();
     }
     function gmNpcDraw() {
-      const el = document.getElementById('gn-l'); if (!el) return; const E = escapeHtml, L = gmNpcList();
-      el.innerHTML = !GMD.ok ? '<div style="padding:16px;text-align:center;opacity:.6">GM 칸에 연결하는 중…</div>' : L.length ? L.map(n => `<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px dashed #e0d4b4">${n.image ? `<img src="${E(n.image)}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:6px">` : '<span style="width:34px;height:34px;border-radius:6px;background:#e5d7b0;display:inline-block;flex:none"></span>'}<b style="flex:1">${E(n.name || '이름 없음')}</b><button class="btn-mini" data-a="ed" data-id="${E(n.id)}">고치기</button><button class="btn-mini" data-a="pub" data-id="${E(n.id)}">공개</button><button class="btn-mini" data-a="del" data-id="${E(n.id)}">지우기</button></div>`).join('') : '<div style="padding:16px;text-align:center;opacity:.6">아직 없어요. 위에서 이름을 넣고 저장해 주세요.</div>';
+      const el = document.getElementById('gn-l'); if (!el) return; const E = escapeHtml, qv = String((document.getElementById('gn-q') || {}).value || '').trim().toLowerCase().replace(/\s+/g, ''), L = gmNpcList().filter(n => !qv || String(n.name || '').toLowerCase().replace(/\s+/g, '').includes(qv));
+      el.innerHTML = !GMD.ok ? '<div style="padding:16px;text-align:center;opacity:.6">GM 칸에 연결하는 중…</div>' : L.length ? L.map(n => `<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px dashed #e0d4b4">${n.image ? `<img src="${E(n.image)}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:6px">` : '<span style="width:34px;height:34px;border-radius:6px;background:#e5d7b0;display:inline-block;flex:none"></span>'}<b style="flex:1">${E(n.name || '이름 없음')}</b><button class="btn-mini" data-a="ed" data-id="${E(n.id)}">고치기</button><button class="btn-mini" data-a="pub" data-id="${E(n.id)}">공개</button><button class="btn-mini" data-a="del" data-id="${E(n.id)}">지우기</button></div>`).join('') : qv ? '<div style="padding:16px;text-align:center;opacity:.6">찾는 이름이 없어요.</div>' : '<div style="padding:16px;text-align:center;opacity:.6">아직 없어요. 위에서 이름을 넣고 저장해 주세요.</div>';
     }
     function gmbOpen() {
       if (!(AUTH_S.gm && !plView())) return;
