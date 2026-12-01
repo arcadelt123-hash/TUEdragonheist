@@ -9353,7 +9353,7 @@ on('ready', () => {
   // 탁본·노트: 핸드아웃을 PL에게 보이면 모두에게 [탁본 뜨기] [노트에 적기] 카드. 누군가 성공하면 저널 '자료'에 원문, 아무도 안 하면 조금 변형된 기억.
   //  저널로 보내는 일은 저널 연동 블록(472)이 해요: 그쪽이 globalThis.__leiClue(hid, text)를 부르고, 성공하면 여기서 globalThis.__leiClueDone(hid)를 불러요.
   LE.clue = LE.clue || {};
-  const LE_NOTAK = /^(미니 |미니|전투 순서|몬스터 도감|여가|세션 기록|턴|불침번|전진 시계|하우스룰)/;
+  const LE_NOTAK = /^(미니 |미니|전투 순서|몬스터 도감|여가|세션 기록|턴|불침번|전진 시계|하우스룰|현재 상태|파티 현황판|DUMP )/;
   const leSeed = str => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return () => { h = (h * 1103515245 + 12345) | 0; return ((h >>> 8) & 0xffff) / 0x10000; }; };
   const leAlter = (text, hid) => { const rnd = leSeed('clue|' + hid); let t = String(text || ''); let nNum = 0;
     t = t.replace(/\d+/g, m => { if (nNum >= 2 || rnd() < 0.4) return m; nNum++; const v = +m, d = 1 + Math.floor(rnd() * 3); return String(Math.max(0, rnd() < 0.5 ? v - d : v + d)); });
@@ -9368,11 +9368,11 @@ on('ready', () => {
   const leNeedDraw = async ho => /\[그림\]/.test((ho.get('name') || '') + (await leHoTxt(ho, 'gmnotes'))); 
   const leRubCard = async ho => { const draw = await leNeedDraw(ho), pj = String(ho.get('inplayerjournals') || ''), L = lePcs().filter(c => pj === 'all' || /\ball\b/.test(pj) || (c.get('controlledby') || '').split(',').some(x => x && pj.split(',').includes(x)));
     if (!L.length) return; return toAll(line('', `<b>${esc(ho.get('name'))}</b> — 기록해 둘까요? 아무도 기록하지 않으면 저널에는 기억나는 대로 (조금 다르게) 남아요.<br>` +
-      L.map(c => `<div>${esc(c.get('name'))} ${btn('탁본 뜨기', `!여가 탁본 ${c.id} ${ho.id}`, LE_C)}${btn('노트에 적기', `!여가 노트 ${c.id} ${ho.id}`, LE_C)}</div>`).join('') +
-      `<span style="font-size:11px;">탁본: 종이·양피지 1장, 지능 10 이상 · 노트: ${draw ? '그림이 있어서 지능(역사) 10 이상이면' : '굴림 없이'} 그대로 기억해요.</span>`, LE_C)); };
+      L.map(c => `<div>${esc(c.get('name'))} ${btn('탁본', `!여가 탁본 ${c.id} ${ho.id}`, LE_C)}${btn('필기', `!여가 노트 ${c.id} ${ho.id}`, LE_C)}</div>`).join('') +
+      `<span style="font-size:11px;">탁본: 종이·양피지 1장, 지능 10 이상 · 필기: ${draw ? '그림이 있어서 지능(역사) 10 이상이면' : '굴림 없이'} 그대로 기억해요.</span>`, LE_C)); };
   on('change:handout', (obj, prev) => { try { if (LE.on.rub === false) return; const now = String(obj.get('inplayerjournals') || ''), was = String((prev && prev.inplayerjournals) || '');
     if (!now || now === was || LE_NOTAK.test(obj.get('name') || '') || LE.clue[obj.id]) return; const nw = now.split(','), ow = was.split(','); if (!nw.some(x => x && !ow.includes(x))) return;
-    Promise.resolve(leRubCard(obj)).catch(() => {}); } catch (e) {} });
+    toGM(line('', `<b>${esc(obj.get('name'))}</b>을(를) PL에게 보여 줬어요. 탁본·필기를 물어볼까요? ${btn('물어보기', `!여가 탁본제안 ${obj.id}`, LE_C)}`, LE_C)); } catch (e) {} });   // Foundry판: 바로 PL에게 보내지 않고 GM에게 먼저
   const leRub = async (msg, ch, hid, how) => { const ho = getObj('handout', hid || ''), nm = ch.get('name'); if (!ho) return; LE.rub = LE.rub || {}; const k = hid + '|' + ch.id;
     if (LE.clue[hid]) return leTell(ch, leCard(ch, `${esc(ho.get('name'))}은(는) 이미 ${esc(LE.clue[hid].who)}이(가) ${LE.clue[hid].how === '탁본' ? '탁본으로' : '노트로'} 남겼어요.`));
     if (LE.rub[k]) return leTell(ch, leCard(ch, '이 자료는 이미 한 번 시도했어요.'));
@@ -9380,16 +9380,16 @@ on('ready', () => {
     LE.rub[k] = 1; const draw = how === '노트' ? await leNeedDraw(ho) : true;
     const r = how === '탁본' ? await leRoll(ch, 'investigation', '지능', { abOnly: '지능', lbl: '지능' }) : draw ? await leRoll(ch, 'history', '지능') : { tot: 99, txt: '굴림 없이 받아 적었어요.' }; if (pp) jbagPush(nm, pp[0], -1, '탁본', true);
     const ok = r.tot >= 10; if (ok) { LE.clue[hid] = { how, who: nm, d: leToday() }; try { if (typeof globalThis.__leiClueDone === 'function') globalThis.__leiClueDone(hid); } catch (e) {} }
-    toAll(leCard(ch, `${how === '탁본' ? '탁본 뜨기' : '노트에 적기'} · ${esc(ho.get('name'))}<br>${r.txt}<br>${ok ? '그대로 기록했어요. 저널 자료에 원문이 남아요.' : how === '탁본' ? '숯이 번져서 알아보기 힘들어요. 저널에는 기억나는 대로 남아요.' : '그림을 급하게 옮겨 그리다 보니 군데군데 틀렸어요. 저널에는 기억나는 대로 남아요.'}`)); leLog(`${nm} ${how} ${ho.get('name')} ${draw ? r.tot : '자동'}`); };
+    toAll(leCard(ch, `${how === '탁본' ? '탁본' : '필기'} · ${esc(ho.get('name'))}<br>${r.txt}<br>${ok ? '그대로 기록했어요. 저널 자료에 원문이 남아요.' : how === '탁본' ? '숯이 번져서 알아보기 힘들어요. 저널에는 기억나는 대로 남아요.' : '그림을 급하게 옮겨 그리다 보니 군데군데 틀렸어요. 저널에는 기억나는 대로 남아요.'}`)); leLog(`${nm} ${how} ${ho.get('name')} ${draw ? r.tot : '자동'}`); };
 
   // ---- 카드 ----
   const leRow = ch => { const D = leD(ch.id), id = ch.id, b = LE.buf[id];
-    const fishB = LE.on.fish ? btn(`낚시${D.fish ? ` (${D.fish}/2)` : ''}`, `!여가 낚시 ${id}`, LE_C) : '';
+    const P = []; const pc = (on, lb, cmd) => { if (on) P.push([lb, btn(lb, cmd, LE_C)]); };   // Foundry판: 가나다 순으로 한 줄에 하나
+    pc(LE.on.fish, `낚시${D.fish ? ` (${D.fish}/2)` : ''}`, `!여가 낚시 ${id}`);
     const bq = ' ?{악기 숙련이 있는 악기로 연주하나요?|아니요,0|예,1} ?{함께 공연하는 사람이 있나요?|없어요,0|있어요,1}';
-    const buskB = LE.on.busk ? btn('거리 공연 (1시간)', `!여가 공연 ${id} 짧게${bq}`, LE_C) + btn('긴 공연 (반나절)', `!여가 공연 ${id} 길게${bq}`, LE_C) : '';
+    pc(LE.on.busk, '거리 공연 (1시간)', `!여가 공연 ${id} 짧게${bq}`); pc(LE.on.busk, '긴 공연 (반나절)', `!여가 공연 ${id} 길게${bq}`);
     const campB = LE.on.camp ? `<div style="margin-top:2px;font-size:11px;">모닥불 앞 (밤에 하나):</div>` + btn('별 보기', `!여가 모닥불 ${id} star ?{어느 판정으로?|지혜(생존),0|지능(자연),1}`, '#3a3a5c') +
       ['sharp', 'bow', 'armor', 'pray', 'map'].map(k => btn(LE_CF[k][0], `!여가 모닥불 ${id} ${k}`, '#3a3a5c')).join('') + (LE.on.cook ? btn('모닥불 요리', `!여가 요리 ${id}`, '#3a3a5c') : '') : '';
-    const P = []; const pc = (on, lb, cmd) => { if (on) P.push(btn(lb, cmd, LE_C)); };
     pc(LE.on.book, '책 읽기 (하루)', `!여가 책 ${id} ?{어떤 몬스터가 궁금한가요? (예: 고블린)} ?{어느 종류?|${Object.keys(LE_BKS).map(k => `${LE_BKS[k][0]} (${LE_BKS[k][1]}),${k}`).join('|')}} ?{어디서 읽나요?|서점 1 sp,shop|신전 서고 헌금 5 cp,temple|가진 책·주운 책 (무료),own}`);
     pc(LE.on.bath, '목욕', `!여가 목욕 ${id} ?{어디서?|공중목욕탕 1 sp,bath|여관 뒤 목욕통 5 cp,tub|온천 (무료),spring}`);
     pc(LE.on.fest && leFzOpen(), '축제 놀이', `!여가 축제 보기`);
@@ -9404,13 +9404,14 @@ on('ready', () => {
     pc(LE.on.look, '높은 곳에서 둘러보기', `!여가 둘러보기 ${id}`);
     pc(LE.on.help && leTown(), '판달린 일손 돕기', `!여가 일손 ${id}`);
     pc(LE.on.tat, '문신·장신구 가게', `!여가 문신 ${id} ?{무엇을 하나요?|문신|피어싱|장신구} ?{값 (gp, 문신 1~5 · 피어싱·장신구 0.5~2)|1} ?{디자인}`);
-    const more = P.length ? `<div>${P.join('')}</div>` : '';
-    return `<div style="margin:4px 0 2px;"><b>${esc(ch.get('name'))}</b>${D.long ? ' <span style="font-size:11px;">오늘 긴 공연을 했어요</span>' : ''}${b ? ` <span style="font-size:11px;color:${T.muted};">${b.d > leToday() ? '내일' : '오늘'}: ${LE_CF[b.k][0]}</span>` : ''}</div><div>${fishB}${buskB}</div>${more}<div>${campB}</div>`; };
+    const more = P.sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(x => `<div>${x[1]}</div>`).join('');
+    return `<div style="margin:4px 0 2px;"><b>${esc(ch.get('name'))}</b>${D.long ? ' <span style="font-size:11px;">오늘 긴 공연을 했어요</span>' : ''}${b ? ` <span style="font-size:11px;color:${T.muted};">${b.d > leToday() ? '내일' : '오늘'}: ${LE_CF[b.k][0]}</span>` : ''}</div>${more}<div>${campB}</div>`; };
   const leHelp = () => `<div style="font-size:11px;color:${T.muted};margin-top:4px;">낚시: 강·호수·해안·부두에서 1시간, 지혜(생존), 낚시 도구 없으면 불리 · 공연: 마을에서 한 장소 하루 1번, 매력(공연), 같은 마을 4일째부터 −2` +
     (LE.on.camp ? ' · 모닥불: 야영하는 밤에 하나, 효과는 다음 날 해 질 때까지' : '') + '</div>';
-  const leCardFor = L => box(head('여가 활동', LE_C) + body(L.map(leRow).join('') + leHelp(), 'padding:5px 10px;'));
-  const leSet = () => box(head('여가 활동 설정 (GM)', LE_C) + body(Object.keys(LE.on).map(k => `${{ fish: '낚시', busk: '거리 공연', book: '책 읽기', bath: '목욕탕·온천', fest: '축제 놀이', garden: '판달린 텃밭', camp: '모닥불 앞 시간', junk: '잡동사니 손보기', look: '높은 곳에서 둘러보기', help: '판달린 일손 돕기', tat: '문신·장신구 가게', hunt: '사냥', trap: '덫 놓기', forage: '약초·버섯 채집', clam: '조개 캐기', bee: '벌집 따기', cook: '모닥불 요리', dive: '호수 잠수', scare: '허수아비', rub: '탁본·노트 (핸드아웃, 끄면 저널에 원문)' }[k] || k} ${LE.on[k] ? '켬' : '끔'} ${smallBtn(LE.on[k] ? '끄기' : '켜기', `!여가 설정 ${k} ${LE.on[k] ? '끔' : '켬'}`)}`).join('<br>') +
+  const leCardFor = L => box(head('여가 활동', LE_C) + body(L.map(leRow).join(''), 'padding:5px 10px;'));   // 설명(leHelp)은 GM 설정 카드에만
+  const leSet = () => box(head('여가 활동 설정 (GM)', LE_C) + body(Object.keys(LE.on).filter(k => !(HR_DH && /^(garden|help|scare)$/.test(k))).map(k => `${{ fish: '낚시', busk: '거리 공연', book: '책 읽기', bath: '목욕탕·온천', fest: '축제 놀이', garden: '판달린 텃밭', camp: '모닥불 앞 시간', junk: '잡동사니 손보기', look: '높은 곳에서 둘러보기', help: '판달린 일손 돕기', tat: '문신·장신구 가게', hunt: '사냥', trap: '덫 놓기', forage: '약초·버섯 채집', clam: '조개 캐기', bee: '벌집 따기', cook: '모닥불 요리', dive: '호수 잠수', scare: '허수아비', rub: '탁본·노트 (핸드아웃, 끄면 저널에 원문)' }[k] || k} ${LE.on[k] ? '켬' : '끔'} ${smallBtn(LE.on[k] ? '끄기' : '켜기', `!여가 설정 ${k} ${LE.on[k] ? '끔' : '켬'}`)}`).join('<br>') +
     `<div style="margin-top:4px;">${btn('모두에게 여가 카드', '!여가 모두', LE_C)}${LE.on.garden ? btn('텃밭', '!여가 텃밭', LE_C) : ''}${LE.on.fest ? btn(leFzOpen() ? '축제 놀이 (열림)' : leFzToday() ? `축제 놀이 열기 (${esc(leFzToday())})` : '축제 놀이 열기 (명절 아님)', leFzOpen() ? '!여가 축제 보기' : '!여가 축제 열기', LE_C) : ''}</div>` +
+    leHelp() +
     `<div style="font-size:11px;color:${T.muted};margin-top:3px;">${Object.keys(LE.buf).map(id => leBufTxt(id, LE.buf[id])).filter(Boolean).join(' · ') || '대기 중인 모닥불 효과 없음'}${Object.keys(LE.wxQ).length ? ` · 정해 둔 날씨 ${Object.keys(LE.wxQ).map(a => `${leAbsTxt(+a)} ${LE.wxQ[a]}`).join(', ')}` : ''}</div>` +
     `<div style="margin-top:3px;">PC 카드: ${lePcs().map(c => smallBtn(esc(c.get('name')), `!여가 ${c.id}`)).join(' ')}</div>`, 'padding:5px 10px;'));
 
@@ -9832,17 +9833,16 @@ on('ready', () => {
   const hlTell = (who, html) => { try { sendChat(SCRIPT, safe(`/w "${String(who || '').replace(/ \(GM\)$/, '').replace(/"/g, '')}" ${html}`), null, { noarchive: true }); } catch (e) { log(SCRIPT + ' 도움: ' + e); } };
   const hlRow = (title, inner) => `<div style="margin-top:4px;"><b style="font-size:11px;color:${T.muted};">${title}</b><br>${inner}</div>`;
   const hlCard = gm => box(head('도움 · 쓸 수 있는 명령', HL_C) + body(
-    hlRow('내 캐릭터', btn('미니 시트', '!ms', HL_C) + btn('영감', '!영감', '#6b3d8a') + btn('현재 상태', '!현재상태', HL_C)) +
-    hlRow('굴림', btn('근력 판정', '!근력', '#555') + btn('민첩 내성', '!민첩내성', '#555') + `<span style="font-size:11px;"> 다른 능력도 같은 모양: <b>!지혜</b>, <b>!건강내성</b> …</span>`) +
-    hlRow('전투', btn('턴 종료', '!다음턴', '#7a3a2a') + btn('이동 거리', '!이동', '#555') + btn('상태 이상', '!상태', '#555')) +
-    hlRow('규칙', btn('규칙 찾기', '!규칙', '#3d4f6b') + `<span style="font-size:11px;"> 예: <b>!규칙 넘어짐</b>, <b>!규칙 엄폐</b></span>`) +
+    hlRow('내 캐릭터', btn('현재 상태', '!현재상태', HL_C)) +
+    hlRow('굴림', `<span style="font-size:12px;">굴림은 <b>!능력</b>, <b>!능력내성</b>으로 굴릴 수 있습니다. (예: <b>!근력</b>, <b>!민첩내성</b>)</span>`) +
+    hlRow('전투', btn('턴 종료', '!다음턴', '#7a3a2a') + btn('상태 이상', '!상태', '#555')) +
     hlRow('마을·여행', btn('여가 활동', '!여가', '#5a4a2a') + (S.journalUrl ? `<a href="${esc(String(S.journalUrl).replace(/#.*$/, ''))}" style="display:inline-block;margin:2px;padding:2px 8px;border:1px solid ${T.gold};border-radius:3px;background-color:#3d6b3d;color:${TH.btnInk};font-size:12px;text-decoration:none;">어드벤처 저널 (상점·가방)</a>` : '')) +
     `<div style="font-size:11px;color:${T.muted};margin-top:4px;">이 카드는 나에게만 보여요 · 다시 보려면 <b>!도움</b>${gm ? ' · GM: !도움 자동 켬|끔 · !매크로바' : ''}</div>`));
   // 하루 처음 접속한 PL에게 한 번 (12시간 안에 다시 들어오면 안 보내요)
   on('change:player:_online', p => { try { if (!S.help.auto || !p.get('_online') || playerIsGM(p.id)) return; const t = S.help.seen[p.id] || 0; if (Date.now() - t < 12 * 3600000) return;
     S.help.seen[p.id] = Date.now(); const nm = p.get('_displayname'); setTimeout(() => hlTell(nm, hlCard(false)), 6000); } catch (e) { log(SCRIPT + ' 도움: ' + e); } });
   // 매크로 바에 넣을 버튼: GM이 주인인 공유 매크로 (모두 보임). 바에 꽂는 건 플레이어 설정이라 GM 화면에서 한 번 해 줘요.
-  const MB_L = [['도움', '!도움'], ['미니시트', '!ms'], ['규칙', '!규칙'], ['영감', '!영감']];
+  const MB_L = [['도움', '!도움']];   // Foundry판: 미니 시트·규칙·영감 빼기
   const mbMake = gmId => MB_L.map(([nm, act]) => { let m = findObjs({ type: 'macro', name: nm })[0];
     if (m && m.get('_playerid') !== gmId) m = null;
     if (!m) m = createObj('macro', { _playerid: gmId, name: nm, action: act, visibleto: 'all', istokenaction: false });

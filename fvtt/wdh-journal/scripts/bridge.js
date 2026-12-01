@@ -252,6 +252,7 @@ function hookChat() {
     if (game.user.isGM && t === '!장착확인') { eqSend(); return false; }
     if (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리'].includes(t)) return modCmdGm(t);
     if (S('mod') && isModCmd(t)) { modSend(t); return false; }
+    if (S('ooc') && t.length > 1 && !/^!\s*$/.test(t)) { oocSend(t.slice(1).trim()); return false; }
     return true;
   });
   // 다른 모듈(잡담 채팅 등)보다 먼저 보게 맨 앞으로 옮겨요
@@ -264,6 +265,12 @@ function hookChat() {
     if (/^!(약속|질문)\s/.test(t) || (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리', '!장착확인'].includes(t))) return true;
     modSend(t); return false;
   });
+}
+// 잡담: !로 시작하는 글 중 Mod 명령이 아닌 것 → PL 이름으로 잡담(OOC) 메시지
+function oocSend(text) {
+  if (!text) return;
+  const ST = CONST.CHAT_MESSAGE_STYLES || {};
+  ChatMessage.create({ content: esc(text).replace(/\n/g, '<br>'), speaker: { alias: game.user.name, scene: game.user.viewedScene }, style: ST.OOC ?? 1, flags: { [MID]: { ooc: 1 } } });
 }
 function modCmdGm(t) {
   {
@@ -346,6 +353,7 @@ Hooks.once('init', () => {
   reg('state', '영감 → 저널 시트', 'PC 영감이 바뀌면 저널 캐릭터 시트에 표시해요.', true);
   reg('pcNames', 'PC 이름 짝', 'Foundry 이름=저널 이름, 쉼표로 나눠요. 이름이 같으면 안 적어도 돼요.', 'Jack=잭, Ren=렌, Briar Alderstar=브라이어 알더스타', String);
   game.settings.register(MID, 'sessStart', { scope: 'world', config: false, type: Number, default: 0 });
+  reg('ooc', '잡담 (!글)', '!로 시작하는 글(Mod 명령이 아닌 것)을 PL 이름으로 잡담(OOC)으로 띄워요.', true);
   reg('mod', 'Roll20 Mod 기능 (시험)', 'Roll20 Mod(여가·도박·제작·다운타임 등)를 GM 화면에서 돌려요. 바꾸면 다시 불러오기가 필요해요.', false);
   game.settings.register(MID, 'r20state', { scope: 'world', config: false, type: Object, default: {} });
 });
