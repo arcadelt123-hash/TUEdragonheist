@@ -3958,10 +3958,24 @@ function dpLedEdit(i, el) {
     const coin=k=>`<label class="dp-coin" title="${k}"><img src="${IMG[k]}" alt="${k}" draggable="false"><input type="number" min="0" value="${Number(m[k])||0}" readonly tabindex="-1" aria-label="${k}"></label>`;
     dpBody('money').innerHTML=`<div class="dp-coins">${coin('gp')}${coin('sp')}${coin('cp')}</div>
       <div class="dp-txbox"><div class="pk-h">내역</div><div id="ns-tx-rows">${nsTxRow(1)}</div><div class="dp-txbtns"><button type="button" class="dp-plus" onclick="nsTxAddRow(1)" title="줄 추가" aria-label="줄 추가">＋</button><button type="button" class="dp-apply" onclick="nsTx()" title="적용" aria-label="적용"><img src="${NS_POUCH}" alt="적용" draggable="false"></button></div></div>
-      <div id="dp-ledger" class="flex flex-col gap-1 max-h-28 overflow-y-auto text-[11px]"></div><div id="dp-dt"></div>`;
-    dpRenderLedger(); try{window.dpRenderDt();}catch(_){}
+      <div id="dp-ledger" class="flex flex-col gap-1 max-h-28 overflow-y-auto text-[11px]"></div><div id="dp-r20"></div><div id="dp-dt"></div>`;
+    dpRenderLedger(); try{window.dpRenderR20();}catch(_){} try{window.dpRenderDt();}catch(_){}
   };
   // ---------- 다운타임 (2026-12-01): Roll20 !다운타임 이 보낸 기록 — 제작·훈련 진행도, 일·흥청망청 합계
+  // ---------- Roll20 상태 (2026-12-01): Mod가 확장으로 보내 줘요 — 큰 부상 · 영웅적 영감 · 탈것 · 고용인 (읽기만)
+  window.dpRenderR20=function(){
+    const el=document.getElementById('dp-r20'); if(!el) return; const d=dpData(), r=d&&d.r20st; if(!r){el.innerHTML='';return;}
+    const e=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+    const P=r.party||{}, mnt=(P.mnt||[]), hire=(P.hire||[]), inj=r.inj||[];
+    const wage=cp=>cp>=100?(cp/100)+' gp':cp>=10?(cp/10)+' sp':cp+' cp';
+    const rows=[];
+    if(inj.length) rows.push(`<div><b style="color:#8a2a2a">큰 부상</b>${inj.map(x=>`<div style="margin:2px 0 0 6px"><b>${e(x[0])}</b>${x[2]?` <span style="opacity:.6">(${e(x[2])})</span>`:''}<div style="opacity:.8">${e(x[1])}</div></div>`).join('')}</div>`);
+    rows.push(`<div><b>영웅적 영감</b> ${r.insp?'<span style="color:#b8893a">● 있음</span>':'<span style="opacity:.55">없음</span>'}</div>`);
+    if((r.ride||[]).length) rows.push(`<div><b>타는 것</b> ${r.ride.map(e).join(', ')}</div>`);
+    if(mnt.length) rows.push(`<div><b>파티 탈것·짐 동물</b> ${mnt.map(x=>e(x[1]?x[1]+' ('+x[0]+')':x[0])+(x[2]?' · '+e(x[2]):'')).join(' / ')}</div>`);
+    if(hire.length) rows.push(`<div><b>고용인</b> ${hire.map(x=>e((x[1]?x[1]+' ':'')+'('+x[0]+')')+(x[2]?' · 하루 '+wage(+x[2]):'')).join(' / ')}</div>`);
+    el.innerHTML=`<div class="pk-h" style="margin-top:6px">Roll20 상태</div><div style="font-size:11px;line-height:1.45">${rows.join('')}</div>`;
+  };
   window.dpRenderDt=function(){
     const el=document.getElementById('dp-dt'); if(!el) return; const d=dpData(); const L=(d&&Array.isArray(d.downtime))?d.downtime:[];
     if(!L.length){el.innerHTML='';return;}

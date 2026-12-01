@@ -5248,9 +5248,9 @@
       if (!r) srvMapLoad(md => { try { if (typeof md === 'string') md = JSON.parse(md); if (md && md.data && !md.maps) md = md.data; const rt = md && md.realmTime, el = document.getElementById('r20-dt'); if (rt && rt.month) { window.__r20RtSrv = rt; const x = r20Rt(); if (el && x) el.textContent = rtTxt(x); } else if (el) { el.textContent = '(지도에 날짜가 없어요)'; el.insertAdjacentHTML('afterend', ' <button class="btn btn-secondary" style="padding:1px 8px;font-size:12px" onclick="document.getElementById(\'r20-ov\').remove();setViewMode(\'map\')">지도에서 날짜 정하기</button>'); } } catch (e) {} }, () => { const el = document.getElementById('r20-dt'); if (el) el.textContent = '(지도 날짜를 불러오지 못했어요)'; }); ov.addEventListener('pointerdown', e => { if (e.target === ov) ov.remove(); });
     }
     // Roll20 Mod의 "저널에 반영" 링크: ...#r20date=1492|Mirtul|15|Morning|축제
-    async function r20ApplyDate(key) {
+    async function r20ApplyDate(key, auto) {
       const p = String(key || '').split('|').map(x => x.trim()), y = parseInt(p[0], 10), mo = p[1], d = parseInt(p[2], 10) || 1; if (!(y > 0) || !mo) return;
-      if (!(await jConfirm('Roll20 날짜로 저널의 인게임 날짜를 바꿀까요?\n\n' + y + ' DR, ' + mo + ' ' + d + (p[3] ? ' · ' + p[3] : '') + (p[4] ? ' [' + p[4] + ']' : '') + (p[5] ? '\n날씨: ' + p[5] : '')))) return;
+      if (!auto && !(await jConfirm('Roll20 날짜로 저널의 인게임 날짜를 바꿀까요?\n\n' + y + ' DR, ' + mo + ' ' + d + (p[3] ? ' · ' + p[3] : '') + (p[4] ? ' [' + p[4] + ']' : '') + (p[5] ? '\n날씨: ' + p[5] : '')))) return;
       const apply = base => { base = base || { maps: [], pins: [] }; base.realmTime = Object.assign({}, base.realmTime || {}, { year: y, month: mo, day: Math.max(1, Math.min(30, d)), timeSlot: p[3] || (base.realmTime || {}).timeSlot || 'Morning', festival: p[4] || '', weather: p.length > 5 ? String(p[5] || '').slice(0, 40) : ((base.realmTime || {}).weather || '') }); mapSave(base, true); try { if (mapReady) mapInit(base); } catch (e) {} showToast('인게임 날짜를 Roll20과 맞췄어요.'); };
       srvMapLoad(dd => { const ok = dd && ((dd.maps && dd.maps.length) || (dd.pins && dd.pins.length) || dd.imageData); const loc = mapLocal(); if (ok) apply(dd); else if (loc) apply(loc); else showToast('지도 데이터를 불러오지 못해서 날짜를 바꾸지 못했어요.'); }, () => { const loc = mapLocal(); if (loc) apply(loc); else showToast('지도 데이터를 불러오지 못해서 날짜를 바꾸지 못했어요.'); });
     }
@@ -6660,7 +6660,7 @@
       (bt.pcs || []).forEach(p => out.push({ g: 'PC', t: p.name || 'PC', sub: '', img: p.img, hay: p.name || '', go: () => { setViewMode('journal', ''); jSet('jView', 'pc'); jSet('jPc', p.id); } }));
       shopSrchItems().forEach(x => out.push({ g: '상점', t: x.name, sub: x.sub, img: x.img, hay: x.hay, go: x.go }));
       ((bt.store || {}).items || []).forEach(i => out.push({ g: '아이템', t: i.label || '(이름 없음)', sub: (i.detail || '').slice(0, 40), img: i.img, hay: [i.label, i.detail, i.cat].join(' '), go: () => { setViewMode('journal', ''); jSet('jView', 'items'); jSet('jStorePc', ''); } }));
-      (((bt.clueBoard || {}).cards) || []).forEach(c => out.push({ g: '단서', t: String(c.text || '').slice(0, 40) || '(빈 단서)', sub: '', hay: c.text || '', go: () => { setViewMode('journal', ''); jSet('jView', 'clues'); } }));
+      (((bt.clueBoard || {}).cards) || []).forEach(c => out.push({ g: '자료', t: String(c.text || '').slice(0, 40) || '(빈 자료)', sub: '', hay: c.text || '', go: () => { setViewMode('journal', ''); jSet('jView', 'clues'); } }));
       (bt.memos || []).forEach(m => out.push({ g: '메모', t: String(m.text || '').slice(0, 40) || '(빈 메모)', sub: '', hay: m.text || '', go: () => setViewMode('board', '') }));
       const md = mapData || mapLocal(); ((md && md.pins) || []).forEach(p => out.push({ g: '핀', t: p.title || '(이름 없음)', sub: (p.sessions && p.sessions.length ? p.sessions.join('·') + '회차 · ' : '') + (p.desc || '').slice(0, 30), hay: [p.title, p.desc, (p.tags || []).join(' ')].join(' '), go: () => mapGotoPin(p.id) }));
       return out;
@@ -7319,8 +7319,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (!v) return; const real = {}; ['name', 'note', 'img', 'cat', 'rar', 'ref', 'w', 'cn', 'cb'].forEach(k => { if (it[k] != null && it[k] !== '') real[k] = it[k]; });
       unidMake(p, real, { name: (String(v[0] || '').trim() || '미확인 물건').slice(0, 60), note: (String(v[1] || '').trim() || UNID_DESC).slice(0, 400) }, it.bag || '', idx);
     }
-    function unidMake(p, real, vague, bag, idx) {
-      const k = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    function unidMake(p, real, vague, bag, idx, key0) {
+      const k = (key0 && /^[\w-]{4,40}$/.test(key0)) ? key0 : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       __fbx.set('gm/unid/' + k, { pc: p.id, real, vague, t: Date.now() }).then(ok => {
         if (!ok) { showToast('GM 전용 저장소에 저장하지 못해서 만들지 않았어요.'); return; }
         const d = shopDetail(p), base = { name: vague.name, note: vague.note, qty: 1, equipped: false, img: '', bag, cat: '', rar: '', unid: k };
@@ -7940,8 +7940,8 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       const old = document.getElementById('jask'); if (old && old._done) old._done();
       const ov = document.createElement('div'); ov.id = 'jask';
       ov.innerHTML = `<div class="jask-b" style="width:min(900px,94vw);max-width:none"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:16px;white-space:nowrap">세션 정리</b><span style="flex:1;font-size:12px;opacity:.65">세션 중 공개한 것, 거래·주고받기, 저널에 옮길 메모</span><select id="ss-h" style="flex:none;width:auto;font:12px sans-serif;border:1px solid #c9bb98;border-radius:6px;background:#fffaf0;padding:2px 4px">${[3, 6, 12, 24, 72].map(h => `<option value="${h}"${h === H ? ' selected' : ''}>최근 ${h}시간</option>`).join('')}</select></div>
-        <div style="max-height:62vh;overflow:auto;font-size:13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px;align-items:start">${sec('공개한 인물', npcs.map(n => E(n.name || '이름 없음')))}${ssParty.length ? sec('전투 도중에 끝남', ssParty) : ''}${gmv ? sec('질문 · 약속', gbAsk) + sec('GM 보드에서 공개함', gbPub) + sec('저널에 옮길 메모' + (gbBoard ? ' <span style="font-weight:400;font-size:11px;opacity:.6">(' + E(gbBoard) + ')</span>' : ''), gbTodo) : ''}${sec('상점 거래 · 주고받기', tr.map(x => '<b>' + E(x.who) + '</b> ' + E(x.text)))}${sec('아직 열린 상점', shops.map(E))}</div>
-        <div class="jask-r" style="margin-top:10px"><button type="button" class="jask-x" id="ss-copy">글로 복사</button><button type="button" class="jask-o">닫기</button></div></div>`;
+        <div style="max-height:62vh;overflow:auto;font-size:13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px;align-items:start">${(() => { const R = window.r20SessOf ? window.r20SessOf(since) : null; if (!R || !R.g) return ''; return Object.keys(R.g).map(k => sec('Roll20 · ' + E(k), (R.g[k] || []).map(x => E(x)))).join('') + (R.next ? sec('다음 세션', [E(R.next)]) : ''); })()}${sec('공개한 인물', npcs.map(n => E(n.name || '이름 없음')))}${ssParty.length ? sec('전투 도중에 끝남', ssParty) : ''}${gmv ? sec('질문 · 약속', gbAsk) + sec('GM 보드에서 공개함', gbPub) + sec('저널에 옮길 메모' + (gbBoard ? ' <span style="font-weight:400;font-size:11px;opacity:.6">(' + E(gbBoard) + ')</span>' : ''), gbTodo) : ''}${sec('상점 거래 · 주고받기', tr.map(x => '<b>' + E(x.who) + '</b> ' + E(x.text)))}${sec('아직 열린 상점', shops.map(E))}</div>
+        <div class="jask-r" style="margin-top:10px">${gmv ? '<button type="button" class="jask-x" onclick="modBakOpen()" title="Roll20 Mod 상태 백업 · 복원">Mod 백업</button>' : ''}<button type="button" class="jask-x" id="ss-copy">글로 복사</button><button type="button" class="jask-o">닫기</button></div></div>`;
       const close = () => ov.remove(); ov._done = close; ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); }); ov.querySelector('.jask-o').onclick = close;
       ov.querySelector('#ss-h').onchange = e => { try { localStorage.setItem('adv_sess_h', e.target.value); } catch (x) {} sessSumOpen(Number(e.target.value)); };
       ov.querySelector('#ss-copy').onclick = () => { const txt = ov.querySelector('.jask-b > div:nth-child(2)').innerText; try { navigator.clipboard.writeText('세션 정리 (최근 ' + H + '시간)\n' + txt).then(() => showToast('복사했어요'), () => showToast('복사하지 못했어요')); } catch (e) {} };
@@ -8243,7 +8243,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       let memoIc = IC_FEATHER; try { memoIc = NOTE_MEMO[Object.keys(NOTE_MEMO)[0]].url; } catch (e) {}
       const TIC = { pc: IC_BK_OPEN, items: IC_K_ITEM, clues: memoIc, shop: SHOP_COIN }, jop = (() => { try { const v = localStorage.getItem('adv_jop'); return v === null ? 100 : Number(v); } catch (e) { return 100; } })();
       const tab = (k, t) => `<button type="button" class="btn j-tabic${V === k ? ' on' : ''}" title="${t}" aria-label="${t}" onclick="jSet('jView','${k}')"><img src="${TIC[k]}" alt=""></button>`;
-      let h = `<div class="j-tabs" style="align-items:center">${tab('pc', '일지')}${tab('items', '창고')}${tab('clues', '단서')}</div>`;
+      let h = `<div class="j-tabs" style="align-items:center">${tab('pc', '일지')}${tab('items', '창고')}${tab('clues', '자료')}</div>`;
       if (V === 'shop') return '';   // 상점은 기록실과 따로 (위쪽 상점 탭) — 기록실 하위 탭을 보여 주지 않아요
       if (V === 'pc') {
         const pcs = (state.boardTex.pcs || []).filter(p => !p.off); if ((state.jPc == null || !pcs.some(p => p.id === state.jPc)) && pcs.length) state.jPc = pcs[0].id;
@@ -10424,17 +10424,140 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         const i = d.downtime.findIndex(y => y && y.key === r.key); if (i >= 0) d.downtime.splice(i, 1); d.downtime.unshift(r); d.downtime = d.downtime.slice(0, 30); rep.push((pc.name || 'PC') + ' ' + r.name); });
       if (!rep.length) return; persistState(); try { if (sheetOpenId) sheetSend(); } catch (e) {} showToast('다운타임 기록: ' + rep.join(', '));
     }
+    // ---- 2026-12-01 Roll20 연동: 공용 가방 · 미확인 아이템 ----
+    function r20IsShared(nm) { const k = String(nm || '').replace(/\s+/g, '').toLowerCase(), a = String((state.boardTex || {}).sharedAlias || '').replace(/\s+/g, '').toLowerCase(); return k === '공용가방' || k === '공용' || k === '우리무리얌' || (!!a && k === a); }
+    function r20SharedApply(item, n, why, catOf) {
+      const bt = state.boardTex; bt.sharedMoney = bt.sharedMoney || { gp: 0, sp: 0, cp: 0 }; bt.store = bt.store || { items: [] }; bt.store.items = bt.store.items || [];
+      const mm = item.match(/^(\d+)\s*(gp|sp|cp)$/i);
+      if (mm) { const sm = bt.sharedMoney, before = { gp: sm.gp, sp: sm.sp, cp: sm.cp }, k = mm[2].toLowerCase(), v = Number(mm[1]) * (n < 0 ? -1 : 1) * Math.abs(n);
+        sm[k] = Math.max(0, (Number(sm[k]) || 0) + v); try { shopFundLog(sm, before, why + ' (Roll20)'); } catch (e) {} return '공용 가방 ' + (v > 0 ? '+' : '−') + Math.abs(v) + ' ' + k; }
+      const c = catOf ? catOf(item) : null, nm = c ? (koN(c) || c.n) : item, st = bt.store.items, K = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+      if (n < 0) { let left = -n; for (let i = st.length - 1; i >= 0 && left > 0; i--) { const x = st[i]; if (x && x.pc === '-' && !x.shPc && (K(x.label) === K(nm) || K(x.label) === K(item))) { st.splice(i, 1); left--; } } if (left === -n) return ''; return '공용 가방 ' + nm + ' −' + (-n - left); }
+      const cnt = Math.min(n, 20);
+      for (let j = 0; j < cnt; j++) { const i = st.length; st.push({ id: 's_' + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36) + j, src: '', img: c ? (c.img || c.alt || '') : '', label: nm, detail: '', pc: '-', qid: '', cat: '', rar: c ? (c.r || '') : '', x: 30 + (i % 8) * 190, y: 30 + Math.floor(i / 8) * 240, w: 150, h: 190, z: (typeof mbTopZ === 'number' ? ++mbTopZ : 1), rot: 0, shopItem: '', r20g: 1, got: r20GotNote(why) }); }
+      return '공용 가방 ' + nm + ' +' + cnt;
+    }
+    function r20GotNote(why, at) { let d = at && at.d ? String(at.d).slice(0, 40) : ''; if (!d) try { d = __gameDate(); } catch (e) {} const pl = at && at.p ? String(at.p).slice(0, 40) : ''; return [d, pl, why || 'Roll20'].filter(Boolean).join(' · '); }
+    function r20ClueApply(D) {   // Roll20 핸드아웃 → 기록실 '자료' 판 ('Roll20 자료' 줄, PC 표시). 같은 id면 내용만 바꿔요 (변형본 → 탁본·노트 원문)
+      if (!D || !D.id) return; const K = s => String(s || '').replace(/\s+/g, '').toLowerCase(), P = (state.boardTex.pcs || []).filter(p => p && !p.off), k = K(D.pc);
+      const pc = P.find(x => K(x.name) === k || K(x.r20) === k) || null, kind = ['단서', '편지', '지도', '그림'].indexOf(D.kind) >= 0 ? D.kind : '단서';
+      const txt = '[' + kind + '] ' + String(D.title || '').slice(0, 80) + (D.exact ? (D.how ? ' (' + String(D.how).slice(0, 10) + ')' : '') : ' (기억)') + '\n' + String(D.text || '').slice(0, 4000) + (D.img && /^https:\/\//.test(D.img) ? '\n그림: ' + String(D.img).slice(0, 300) : '');
+      const d = mbData('clue'); let lane = d.lanes.find(l => l.r20);
+      if (!lane) { lane = { id: 'l_r20_' + Date.now().toString(36), session: Math.max(0, ...d.lanes.map(l => Number(l.session) || 0)) + 1, label: 'Roll20 자료', h: MB_LANE_H, r20: 1 }; d.lanes.push(lane); }
+      const li = d.lanes.indexOf(lane), cols = Math.max(1, Math.floor((MB_PAGE - 170) / 220)), id = String(D.id).slice(0, 80), ex = d.cards.find(c => c.r20c === id);
+      if (ex) { if (ex.text === txt) return; if (!D.exact && ex.r20x) return; ex.text = txt; ex.r20x = D.exact ? 1 : 0; }
+      else d.cards.push({ id: 'k_' + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), r20c: id, r20x: D.exact ? 1 : 0, pc: pc ? pc.id : '', text: txt, x: 0, y: 0, w: 200, h: 150, z: ++mbTopZ, paper: '', done: false, qids: [], lane: li, lid: lane.id });
+      const mine = d.cards.filter(c => c.lid === lane.id); lane.h = Math.max(MB_LANE_H, Math.ceil(mine.length / cols) * 170 + 70);
+      const top = mbLaneTops(d)[li]; mine.forEach((c, i) => { if (!c.gbPlaced) { c.x = 150 + (i % cols) * 220; c.y = top + 56 + Math.floor(i / cols) * 170; c.gbPlaced = 1; } });
+      persistState(); try { renderMini('clue'); } catch (e) {} showToast('Roll20 → 자료: ' + (pc ? (pc.name || 'PC') + ' · ' : '') + String(D.title || '').slice(0, 30) + (D.exact ? '' : ' (기억)'));
+    }
+    function r20WanderOpen() { const L = shopsList().filter(s => s && s.wander), s = L.find(x => x.off);
+      if (!s) { showToast(L.length ? '떠돌이 상인이 이미 열려 있어요.' : 'Roll20에서 떠돌이 상인을 만났는데, 저널에 준비된 상인이 없어요. 상점 → 떠돌이 상인에서 골라 주세요.'); return; }
+      s.off = false; persistState(); try { renderShop(); } catch (e) {} showToast('Roll20 만남 → 떠돌이 상인 「' + (s.name || '') + '」을(를) 열었어요.'); }
+    function r20StApply(D) {   // Roll20 상태 → 각 PC 시트 detail.r20st (바뀐 것만 저장)
+      if (!D || !D.pcs) return; const K = s => String(s || '').replace(/\s+/g, '').toLowerCase(), P = (state.boardTex.pcs || []).filter(p => p && !p.off); let ch = false;
+      Object.keys(D.pcs).forEach(nm => { const k = K(nm), p = P.find(x => K(x.name) === k || K(x.r20) === k); if (!p) return; const o = D.pcs[nm] || {};
+        const v = { inj: (o.inj || []).slice(0, 10).map(x => [String(x[0] || '').slice(0, 40), String(x[1] || '').slice(0, 240), String(x[2] || '').slice(0, 40)]), insp: o.insp ? 1 : 0, ride: (o.ride || []).slice(0, 5).map(x => String(x).slice(0, 30)), party: { mnt: ((D.party || {}).mnt || []).slice(0, 12), hire: ((D.party || {}).hire || []).slice(0, 12) } };
+        const d = shopDetail(p), old = JSON.stringify(Object.assign({}, d.r20st || {}, { t: 0 })), nw = JSON.stringify(Object.assign({}, v, { t: 0 }));
+        if (old !== nw) { d.r20st = Object.assign(v, { t: Date.now() }); ch = true; } });
+      if (ch) { persistState(); try { if (sheetOpenId) sheetSend(); } catch (e) {} }
+    }
+    function r20UnidApply(L, oid) {
+      const K = s => String(s || '').replace(/\s+/g, '').toLowerCase(), P = (state.boardTex.pcs || []).filter(p => p && !p.off);
+      const findPc = nm => { const k = K(nm); return P.find(p => K(p.name) === k || K(p.r20) === k) || P.find(p => { const a = K(p.name); return a.length >= 2 && k.length >= 2 && (a.indexOf(k) === 0 || k.indexOf(a) === 0); }); };
+      const rep = [];
+      L.forEach((e, j) => { const p = findPc(e.pc); if (!p) { showToast('Roll20 연동: PC를 못 찾았어요 (' + String(e.pc || '?') + ')'); return; }
+        if (e.unid) { const u = e.unid, k = String(u.k || ''); if (k && unidFind(k)) return;   // 이미 넣음
+          const real = { name: String((u.real || {}).name || '').slice(0, 80) || '이름 모를 물건', note: String((u.real || {}).note || '').slice(0, 2000), img: '', cat: '', rar: '' };
+          const vague = { name: String((u.vague || {}).name || '').slice(0, 60) || '미확인 물건', note: String((u.vague || {}).note || '').slice(0, 400) || UNID_DESC };
+          if (!unidFb()) { showToast('실시간 서버에 연결되지 않아 미확인 아이템을 만들지 못했어요. (Roll20 전리품: ' + real.name + ')'); return; }
+          unidMake(p, real, vague, '', null, k); rep.push((p.name || 'PC') + ' 미확인 ' + vague.name); return; }
+        if (e.ident) { const d = ((p.sheet || {}).detail || {}), ks = (d.items || []).filter(x => x && x.unid && (!e.ident.k || x.unid === e.ident.k)).map(x => x.unid);
+          if (!ks.length) { showToast((p.name || 'PC') + '의 미확인 아이템을 찾지 못했어요' + (e.ident.k ? ' (이미 식별했을 수 있어요)' : '')); return; }
+          ks.forEach(k => { const f = unidFind(k); unidQueue('r20i_' + (oid || Date.now().toString(36)) + '_' + j + '_' + k, { pc: p.id, pcName: p.name || 'PC', k, name: f ? (f.d.items[f.i].name || '') : '', how: String(e.ident.how || '식별 주문').slice(0, 60) + ' · Roll20' }); });
+          rep.push((p.name || 'PC') + ' 식별 요청'); } });
+      if (rep.length) showToast('Roll20 → ' + rep.join(', '));
+    }
+    function r20EqApply(P) {   // Roll20 시트에서 장착한 것과 저널 가방 장착 표시를 비교 → 다른 것만 창으로, [저널에 맞추기]
+      const K = s => String(s || '').replace(/[\s'’()\-+]/g, '').toLowerCase(), pcs = (state.boardTex.pcs || []).filter(p => p && !p.off), rows = [];
+      Object.keys(P || {}).forEach(nm => { const p = pcs.find(x => K(x.name) === K(nm) || K(x.r20) === K(nm)); if (!p) return; const d = shopDetail(p), want = new Set((P[nm] || []).map(K));
+        const keyOf = it => [K(it.name), it.ref && SHOP_CMAP[it.ref] ? K(SHOP_CMAP[it.ref].n) : ''].filter(Boolean);
+        const on = [], off = [], miss = []; (d.items || []).forEach((it, i) => { const hit = keyOf(it).some(k => want.has(k)); if (hit && !it.equipped) on.push(i); else if (!hit && it.equipped) off.push(i); });
+        (P[nm] || []).forEach(n => { if (!(d.items || []).some(it => keyOf(it).includes(K(n)))) miss.push(n); });
+        if (on.length || off.length || miss.length) rows.push({ p, d, on, off, miss }); });
+      if (!rows.length) return showToast('Roll20 장착 확인: 저널 가방 장착 표시와 모두 같아요.');
+      shopCatLoad(() => { const E = escapeHtml, old = document.getElementById('jask'); if (old && old._done) old._done(); const ov = document.createElement('div'); ov.id = 'jask';
+        ov.innerHTML = `<div class="jask-b" style="width:min(560px,94vw)"><b>Roll20 시트 장착 ↔ 저널 가방</b><div style="max-height:55vh;overflow:auto;font-size:13px;margin:6px 0">${rows.map(r => `<div style="margin:6px 0"><b>${E(r.p.name || 'PC')}</b>${r.on.length ? `<div>시트에서 장착, 저널은 아님: ${r.on.map(i => E(r.d.items[i].name)).join(', ')}</div>` : ''}${r.off.length ? `<div>저널만 장착: ${r.off.map(i => E(r.d.items[i].name)).join(', ')}</div>` : ''}${r.miss.length ? `<div style="opacity:.7">저널 가방에 없는 시트 장착: ${r.miss.map(E).join(', ')}</div>` : ''}</div>`).join('')}</div><div class="jask-r"><button type="button" class="jask-x">닫기</button><button type="button" class="jask-o">저널에 맞추기</button></div></div>`;
+        const close = () => ov.remove(); ov._done = close; ov.querySelector('.jask-x').onclick = close;
+        ov.querySelector('.jask-o').onclick = () => { rows.forEach(r => { r.on.forEach(i => { r.d.items[i].equipped = true; }); r.off.forEach(i => { r.d.items[i].equipped = false; r.d.items[i].slot = ''; }); }); persistState(); try { sheetSend(); } catch (e) {} close(); showToast('저널 가방 장착 표시를 Roll20 시트에 맞췄어요.'); };
+        document.body.appendChild(ov); }); }
+    async function r20BakSave(D) {   // Mod 상태 백업: Firebase gm/modbak (GM만 읽기·쓰기), 최근 5개만
+      if (!(window.__fbx && __fbx.ok())) return showToast('Mod 백업: 실시간 서버에 연결되지 않아 저장하지 못했어요.');
+      const id = String(D.id || ('b' + Date.now().toString(36))).replace(/[^\w]/g, '').slice(0, 20); try { await __fbx.set('gm/modbak/' + id, { at: +D.at || Date.now(), why: String(D.why || '').slice(0, 40), game: String(D.game || ''), n: +D.n || String(D.s).length, s: String(D.s) });
+        const L = (await __fbx.get('gm/modbak_idx')) || {}; L[id] = { at: +D.at || Date.now(), why: String(D.why || '').slice(0, 40), n: +D.n || 0 }; const ks = Object.keys(L).sort((a, b) => (L[b].at || 0) - (L[a].at || 0));
+        for (const k of ks.slice(5)) { delete L[k]; try { await __fbx.set('gm/modbak/' + k, null); } catch (e) {} } await __fbx.set('gm/modbak_idx', L); showToast('Roll20 Mod 상태를 백업했어요 (' + Math.max(1, Math.round((+D.n || 0) / 1024)) + ' KB).'); } catch (e) { showToast('Mod 백업 실패: ' + (e.message || e)); } }
+    async function modBakOpen() {   // 세션 정리 창 → [Mod 백업]: 고르면 Roll20에 [복원할까요?] 카드
+      if (!(AUTH_S.gm && !plView()) || !(window.__fbx && __fbx.ok())) return showToast('GM 화면에서 실시간 서버에 연결돼 있어야 해요.');
+      const L = (await __fbx.get('gm/modbak_idx')) || {}, ks = Object.keys(L).sort((a, b) => (L[b].at || 0) - (L[a].at || 0)), E = escapeHtml; const old = document.getElementById('jask'); if (old && old._done) old._done();
+      const ov = document.createElement('div'); ov.id = 'jask'; ov.innerHTML = `<div class="jask-b" style="width:min(460px,94vw)"><b>Roll20 Mod 상태 백업</b><div style="font-size:12px;opacity:.75;margin:4px 0">!세션정리 때마다 저절로 쌓여요 (최근 5개). 고르면 Roll20 GM 채팅에 [복원할까요?] 카드가 떠요.</div>${ks.length ? ks.map(k => `<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><span style="flex:1">${E(new Date(L[k].at).toLocaleString())} · ${E(L[k].why || '')} · ${Math.max(1, Math.round((L[k].n || 0) / 1024))} KB</span><button type="button" class="btn btn-secondary" data-k="${E(k)}">Roll20에 복원</button></div>`).join('') : '<div style="opacity:.6">아직 백업이 없어요.</div>'}<div class="jask-r"><button type="button" class="jask-x">닫기</button></div></div>`;
+      const close = () => ov.remove(); ov._done = close; ov.querySelector('.jask-x').onclick = close;
+      ov.addEventListener('click', async e => { const b = e.target.closest('[data-k]'); if (!b) return; const v = await __fbx.get('gm/modbak/' + b.dataset.k); if (!v || !v.s) return showToast('백업을 읽지 못했어요.');
+        window.postMessage({ src: 'r20jh-journal', type: 'modRestore', v: { id: b.dataset.k, at: v.at, why: v.why || '', s: v.s } }, '*'); close(); showToast('Roll20으로 보냈어요. Roll20 GM 채팅의 [복원]을 눌러야 바뀌어요.'); });
+      document.body.appendChild(ov); }
+    window.modBakOpen = modBakOpen;
+    async function r20PubApply(id) {   // GM 보드 박스(자료 메모·퀘스트 글)를 저널에 공개하고, GM 보드에도 '공개함' 표시를 남겨요
+      let d = null; try { gbQvCache.t = 0; d = await gbDataNow(); } catch (e) {} if (!d || !d.teams) return showToast('Roll20 공개: GM 보드를 읽지 못했어요.');
+      let box = null, tm = null, bd = null; d.teams.forEach(t => (t.boards || []).forEach(b => (b.boxes || []).forEach(x => { if (!box && x && x.id === id) { box = x; tm = t; bd = b; } })));
+      if (!box) return showToast('Roll20 공개: GM 보드에서 그 박스를 못 찾았어요.');
+      let r = null; try { r = window.gbPublish([JSON.parse(JSON.stringify(box))], { chars: (tm && tm.chars) || [], board: (bd && bd.name) || '' }); } catch (e) { return showToast('공개하지 못했어요: ' + (e.message || e)); }
+      if (r && (r.ids || []).length) { try { const L = JSON.parse(localStorage.getItem('gmb_pubmark') || '[]').filter(x => x && x.id !== id).slice(-80); L.push({ id, at: Date.now() }); localStorage.setItem('gmb_pubmark', JSON.stringify(L)); } catch (e) {}
+        try { const fr = document.getElementById('gmb-fr'); if (fr && fr.contentWindow && fr.contentWindow.gbInbox) fr.contentWindow.gbInbox(); } catch (e) {} setTimeout(() => { try { window.r20AsksNow && window.r20AsksNow(); } catch (e) {} }, 3000); }
+      showToast('Roll20 → ' + ((r && r.msg) || '공개했어요'));
+    }
+    function r20AskApply(D) {   // GM 보드(같은 주소)가 열려 있으면 바로, 아니면 다음에 열 때 '질문 · 약속' 목록에 들어가요
+      try { const L = JSON.parse(localStorage.getItem('gmb_inbox') || '[]').filter(x => x && x.id !== D.id).slice(-60); L.push({ id: String(D.id || Date.now().toString(36)).slice(0, 20), k: D.k === 'p' ? 'p' : 'q', t: String(D.t).slice(0, 200), who: String(D.who || '').slice(0, 30), at: Date.now(), g: document.title || '' }); localStorage.setItem('gmb_inbox', JSON.stringify(L)); } catch (e) {}
+      try { const fr = document.getElementById('gmb-fr'); if (fr && fr.contentWindow && fr.contentWindow.gbInbox) fr.contentWindow.gbInbox(); } catch (e) {}
+      if (AUTH_S.gm && !plView()) showToast('Roll20 ' + (D.k === 'p' ? '약속' : '질문') + ' → GM 보드: ' + String(D.t).slice(0, 40));
+    }
+    function r20SessApply(D) {   // Roll20 세션 기록(전투·쓰러짐·발견·소모품…)을 보관하고 GM이면 세션 정리 창을 열어요
+      try { const L = JSON.parse(localStorage.getItem('r20Sess') || '[]').filter(x => x && x.id !== D.id).slice(-5); L.push(Object.assign({}, D, { t: Date.now() })); localStorage.setItem('r20Sess', JSON.stringify(L)); } catch (e) {}
+      if (AUTH_S.gm && !plView()) r20Wait(() => { try { sessSumOpen(); } catch (e) {} });
+    }
+    window.r20SessOf = since => { try { return JSON.parse(localStorage.getItem('r20Sess') || '[]').filter(x => x && (x.t || 0) >= since).pop() || null; } catch (e) { return null; } };
+    (function asksBoot() {   // GM 화면: 지금 보드의 못 끝낸 약속·질문 → 확장 → Roll20 세션 시작 브리핑
+      const go = async () => { try { if (!(AUTH_S.gm && !plView())) return; const d = await gbDataNow(); if (!d || !d.teams) return; const tm = d.teams.find(t => t.id === d.team) || d.teams[0], bd = tm && ((tm.boards || []).find(b => b.id === tm.cur) || (tm.boards || [])[0]); if (!bd) return;
+        const list = []; (bd.boxes || []).forEach(x => { if (x && x.t === 'chk') (x.items || []).forEach(it => { if (it && !it.done && !it.carried && String(it.t || '').trim()) list.push({ k: it.k === 'p' ? 'p' : 'q', t: String(it.t).slice(0, 160), who: String(it.who || '').slice(0, 30) }); }); });
+        const pend = []; (bd.boxes || []).forEach(x => { if (!x || x.pub) return; if (x.t === 'memo' && !(x.st > 0) && x.kind !== 'NPC') pend.push({ id: x.id, k: x.kind || '단서', t: String(x.title || String(x.body || '').split('\n')[0] || '').slice(0, 80) });
+          else if (x.t === 'text' && String(x.title || '').trim()) pend.push({ id: x.id, k: '퀘스트', t: String(x.title).slice(0, 80) }); });
+        window.postMessage({ src: 'r20jh-journal', type: 'asks', list: list.slice(0, 30), pend: pend.filter(x => x.t).slice(0, 40) }, '*'); } catch (e) {} };
+      window.r20AsksNow = go;
+      setTimeout(go, 25000); setInterval(go, 15 * 60000);
+    })();
+    function r20TripPush(t) {   // Roll20 여행 끝·그린 지도 → 지도 대기열 (지도 화면이 열리면 반영)
+      try { const L = JSON.parse(localStorage.getItem('r20TripPend') || '[]').filter(x => x && !(x.rid === t.rid && !!x.only === !!t.only) && Date.now() - (x.t || 0) < 3 * 86400000); L.push(t); localStorage.setItem('r20TripPend', JSON.stringify(L)); } catch (e) {}
+      try { const f = document.getElementById('map-frame'); if (f && f.contentWindow && f.contentWindow.routeTripPend) f.contentWindow.routeTripPend(); } catch (e) {}
+    }
+    function r20PlaceApply(D) {   // Roll20 장소(날짜 카드 장소·워터딥 구역) → 지도 파티 토큰
+      const name = String((D && (D.ward || D.p)) || '').trim().slice(0, 60); if (!name) return;
+      window.__r20Place = { name, t: Date.now() }; try { localStorage.setItem('r20Place', JSON.stringify(window.__r20Place)); } catch (e) {}
+      try { const f = document.getElementById('map-frame'); if (f && f.contentWindow && f.contentWindow.partyFollowPlace) f.contentWindow.partyFollowPlace(window.__r20Place); } catch (e) {}
+    }
+    try { const R0 = JSON.parse(localStorage.getItem('r20Place') || 'null'); if (R0 && R0.name) window.__r20Place = R0; } catch (e) {}
     function r20BagApply(raw) {
       let o; try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { showToast('가방 반영 내용을 읽지 못했어요.'); return; }
       if (o && o.trip && o.trip.rid) {   // 2026-11-30 편의 기능: Roll20 !여행 경로 끝 → 저널 지도 경로 끝점에 도착 날짜 + 파티 토큰
         const bt0 = state.boardTex; bt0.r20bagDone = Array.isArray(bt0.r20bagDone) ? bt0.r20bagDone : [];
         if (!(o.id && bt0.r20bagDone.indexOf(o.id) >= 0)) { if (o.id) { bt0.r20bagDone.push(o.id); bt0.r20bagDone = bt0.r20bagDone.slice(-200); persistState(); }
-          const t = { rid: String(o.trip.rid).replace(/[^\w]/g, ''), date: String(o.trip.date || '').slice(0, 40), t: Date.now() };
-          try { const L = JSON.parse(localStorage.getItem('r20TripPend') || '[]').filter(x => x && x.rid !== t.rid && Date.now() - (x.t || 0) < 3 * 86400000); L.push(t); localStorage.setItem('r20TripPend', JSON.stringify(L)); } catch (e) {}
-          try { const f = document.getElementById('map-frame'); if (f && f.contentWindow && f.contentWindow.routeTripPend) f.contentWindow.routeTripPend(); } catch (e) {} }
+          r20TripPush({ rid: String(o.trip.rid).replace(/[^\w]/g, ''), date: String(o.trip.date || '').slice(0, 40), memo: String(o.trip.memo || '').slice(0, 160), carto: o.trip.carto ? 1 : 0, t: Date.now() }); }   // 2026-12-01: 여행 흔적 메모·그린 지도도 같이
         if (!Array.isArray(o.ev) || !o.ev.length) return; }
       if (o && Array.isArray(o.dt) && o.dt.length) { try { r20DtApply(o.dt); } catch (e) { console.error(e); } }   // 2026-12-01: Roll20 !다운타임 → PC 시트 '다운타임' 기록 (값 그대로 덮어써요)
       if (!o || !Array.isArray(o.ev) || !o.ev.length) return;
+      if (o.ev.some(e => e && (e.unid || e.ident))) {   // 2026-12-01 Roll20 연동: !전리품 미확인 → 미확인 아이템 · !식별 → GM 식별 확인
+        const sp = o.ev.filter(e => e && (e.unid || e.ident)), bt1 = state.boardTex; bt1.r20bagDone = Array.isArray(bt1.r20bagDone) ? bt1.r20bagDone : [];
+        o = Object.assign({}, o, { ev: o.ev.filter(e => !(e && (e.unid || e.ident))) });
+        if (!(o.id && bt1.r20bagDone.indexOf(o.id + ':u') >= 0)) { if (o.id) { bt1.r20bagDone.push(o.id + ':u'); bt1.r20bagDone = bt1.r20bagDone.slice(-200); }
+          try { r20UnidApply(sp, o.id || ''); } catch (e) { console.error(e); } }
+        if (!o.ev.length) { persistState(); return; } }
       const bt = state.boardTex; bt.r20bagDone = Array.isArray(bt.r20bagDone) ? bt.r20bagDone : [];
       if (o.id && bt.r20bagDone.indexOf(o.id) >= 0) { showToast('이미 가방에 반영한 내용이에요.'); return; }
       const K = s => String(s || '').replace(/\s+/g, '').toLowerCase(), N = s => (typeof scNorm === 'function' ? scNorm(s) : K(s));
@@ -10444,6 +10567,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         const catOf = nm => { const k = N(nm); return (SHOP_CAT || []).find(c => N(c.n) === k || N(koN(c)) === k) || null; };
         o.ev.forEach(e => {
           const n = Math.trunc(Number(e.n) || 0), why = String(e.why || 'Roll20').slice(0, 20), pc = findPc(e.pc);
+          if (n && r20IsShared(e.pc)) { const r = r20SharedApply(String(e.item || '').trim().slice(0, 80), n, why, catOf); if (r) rep.push(r); else miss.push('공용 가방의 ' + String(e.item || '')); return; }   // 2026-12-01 Roll20 연동
           if (!n) return; if (!pc) { miss.push(String(e.pc || '?')); return; }
           const d = shopDetail(pc), item = String(e.item || '').trim().slice(0, 80);
           const mm = item.match(/^(\d+)\s*(gp|sp|cp)$/i);
@@ -10460,7 +10584,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
             if (!it) { miss.push((pc.name || 'PC') + '의 ' + item); return; }
             it.qty = (Number(it.qty) || 1) + n; if (it.qty <= 0) d.items.splice(d.items.indexOf(it), 1);
           } else if (it && !it.equipped) it.qty = (Number(it.qty) || 0) + n;
-          else d.items.push({ name: c ? (koN(c) || c.n) : item, qty: n, note: '', equipped: false, r20g: 1, img: c ? (c.img || c.alt || '') : '', bag: '', cat: '', rar: c ? (c.r || '') : '', w: c ? (c.w || 0) : 0, shopItem: '', ref: c ? c.id : '' });
+          else d.items.push({ got: r20GotNote(why, o.at), name: c ? (koN(c) || c.n) : item, qty: n, note: '얻음: ' + r20GotNote(why, o.at), equipped: false, r20g: 1, img: c ? (c.img || c.alt || '') : '', bag: '', cat: '', rar: c ? (c.r || '') : '', w: c ? (c.w || 0) : 0, shopItem: '', ref: c ? c.id : '' });
           const shown = it ? it.name : (c ? (koN(c) || c.n) : item);
           d.ledger.unshift({ d: __gameDate(), s: 0, text: why + ': ' + shown + ' ' + (n > 0 ? '+' : '−') + Math.abs(n) });
           d.ledger = d.ledger.slice(0, 100); rep.push((pc.name || 'PC') + ' ' + shown + ' ' + (n > 0 ? '+' : '−') + Math.abs(n));
@@ -10486,6 +10610,17 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     window.addEventListener('message', e => {
       if (e.source !== window) return; const d = e.data; if (!d || d.src !== 'r20jh-ext') return;
       if (d.type === 'bag' && d.data) r20Wait(() => r20BagApply(d.data));
+      if (d.type === 'date' && d.key) r20Wait(() => r20ApplyDate(String(d.key), true));   // 2026-12-01: Roll20 날짜가 바뀌면 확장이 바로 보내요 (묻지 않고 맞춤)
+      if (d.type === 'jr' && d.t === 'st' && d.d) r20Wait(() => r20StApply(d.d));   // 2026-12-01: Roll20 큰 부상·영감·탈것·고용인 → 캐릭터 시트
+      if (d.type === 'jr' && d.t === 'eq' && d.d && d.d.pcs) r20Wait(() => r20EqApply(d.d.pcs));   // 2026-12-01: Roll20 !장착확인 → 저널 가방 장착과 비교
+      if (d.type === 'jr' && d.t === 'bak' && d.d && d.d.s) r20Wait(() => r20BakSave(d.d));   // 2026-12-01: Roll20 Mod 상태 백업 → gm/modbak
+      if (d.type === 'jr' && d.t === 'pub' && d.d && d.d.id) r20Wait(() => r20PubApply(String(d.d.id)));   // 2026-12-01: Roll20 [공개] → GM 보드 박스를 저널에 공개
+      if (d.type === 'jr' && d.t === 'ask' && d.d && d.d.t) r20AskApply(d.d);   // 2026-12-01: Roll20 !약속·!질문 → GM 보드 질문·약속 목록
+      if (d.type === 'jr' && d.t === 'sess' && d.d) r20SessApply(d.d);   // 2026-12-01: Roll20 !세션정리 → 저널 세션 정리 한 장
+      if (d.type === 'jr' && d.t === 'carto' && d.d && d.d.rid) r20TripPush({ rid: String(d.d.rid).replace(/[^\w]/g, ''), carto: 1, only: 1, t: Date.now() });   // 2026-12-01: Roll20 !지도 그림 → 그 경로를 겹선으로
+      if (d.type === 'jr' && d.t === 'at' && d.d) r20Wait(() => r20PlaceApply(d.d));   // 2026-12-01: Roll20 장소 → 지도 파티 토큰
+      if (d.type === 'jr' && d.t === 'wander') r20Wait(() => r20WanderOpen());   // 2026-12-01: Roll20 [떠돌이 만남] → 준비된 상인 열기
+      if (d.type === 'jr' && d.t === 'clue' && d.d) r20Wait(() => r20ClueApply(d.d));   // 2026-12-01: Roll20 핸드아웃 → 기록실 '자료'
       if (d.type === 'log') r20Wait(() => r20LogImport(d));
       if (d.type === 'npcReveal' && d.id) r20RevealReq(String(d.id));
       if (d.type === 'r20page' && d.id) { window.__r20Page = { id: String(d.id), name: String(d.name || '').slice(0, 120), t: Date.now() };   // 2026-11-30: Roll20 플레이어 페이지 → 지도 파티 토큰 따라가기
