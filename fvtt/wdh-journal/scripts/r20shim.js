@@ -6,7 +6,7 @@ export function makeShim(opts) {
   const { MID, isMain, emit } = opts;
   const H = {};                       // 이벤트 이름 → 처리기 목록
   const fire = (ev, ...a) => { for (const fn of (H[ev] || [])) { try { const r = fn(...a); if (r && r.catch) r.catch((e) => console.error('[Mod]', ev, e)); } catch (e) { console.error('[Mod]', ev, e); } } };
-  const on = (ev, fn) => { (H[ev] = H[ev] || []).push(fn); if (ev === 'ready' && SH.ready) setTimeout(() => fire('ready'), 0); };
+  const on = (ev, fn) => { (H[ev] = H[ev] || []).push(fn); if (ev === 'ready' && SH.ready) setTimeout(() => { try { fn(); } catch (e) { console.error('[Mod] ready', e); } }, 0); };
   const log = (...a) => { if (SH.debug) console.log('[Mod]', ...a); };
   const SH = { ready: false, debug: false, H, fire };
 
