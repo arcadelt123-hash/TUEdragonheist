@@ -1,6 +1,7 @@
 // 평일드하 저널 연동 (wdh-journal) — Foundry 13/14 · dnd5e
 // 하는 일은 모두 GM(활성 GM 한 명) 화면에서만 해요. PL 화면에서는 아무것도 돌지 않아요.
 // 저널과는 Roll20 확장과 같은 메시지 형식({src:'r20jh-ext', type:...})을 써요. 저널 창은 이 모듈이 열어요.
+import { makeShim } from './r20shim.js';
 const MID = 'wdh-journal';
 const DEF_URL = 'https://arcadelt123-hash.github.io/TUEdragonheist/';
 const PHYS = new Set(['weapon', 'equipment', 'consumable', 'tool', 'loot', 'container', 'backpack']);
@@ -246,14 +247,79 @@ function hookChat() {
       ChatMessage.create({ content: `<b>${am[1]}</b>: ${esc(am[2])}`, whisper: game.users.filter((u) => u.isGM).map((u) => u.id).concat(game.user.isGM ? [] : [game.user.id]), flags: { [MID]: { ask: { k, t: am[2].slice(0, 200), who } } } });
       return false;
     }
-    if (!game.user.isGM) return true;
-    if (t === '!장착확인') { eqSend(); return false; }
-    if (t === '!저널') { jOpen(); return false; }
-    if (t === '!세션시작') { game.settings.set(MID, 'sessStart', Date.now()); lsSet(LS.att, { t: Date.now(), s: Date.now(), m: {} }); ui.notifications.info('세션 시작을 표시했어요. 이 뒤 채팅이 세션 로그가 돼요.'); return false; }
-    if (t === '!세션로그') { logSend(); return false; }
-    if (t === '!세션정리') { logSend(); game.settings.set(MID, 'sessStart', 0); return false; }
+    if (game.user.isGM && t === '!장착확인') { eqSend(); return false; }
+    if (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리'].includes(t)) return modCmdGm(t);
+    if (S('mod')) { modSend(t); return false; }
     return true;
   });
+}
+function modCmdGm(t) {
+  {
+    if (t === '!저널') { jOpen(); return false; }
+    if (t === '!세션시작') { game.settings.set(MID, 'sessStart', Date.now()); lsSet(LS.att, { t: Date.now(), s: Date.now(), m: {} }); ui.notifications.info('세션 시작을 표시했어요. 이 뒤 채팅이 세션 로그가 돼요.'); if (S('mod')) modSend(t); return false; }
+    if (t === '!세션로그') { logSend(); return false; }
+    if (t === '!세션정리') { logSend(); game.settings.set(MID, 'sessStart', 0); if (S('mod')) modSend(t); return false; }
+    return true;
+  }
+}
+
+// ---------- Roll20 Mod 돌리기 (GM 화면 한 곳) ----------
+// PL·GM 누구든 !명령을 치거나 카드의 [단추](!명령)를 누르면 활성 GM 화면으로 보내고, 거기서 Mod가 처리해요.
+let SHIM = null;
+function modQuery(cmd) {   // Roll20 ?{질문|기본값} · ?{질문|가|나|다} → 물어보기
+  return String(cmd).replace(/\?\{([^}]*)\}/g, (all, body) => {
+    const p = body.split('|'), q = p[0];
+    if (p.length <= 2) { const v = window.prompt(q, p[1] ?? ''); return v == null ? '' : v; }
+    const opts = p.slice(1).map((x) => x.split(',')); const v = window.prompt(q + '\n' + opts.map((o, i) => (i + 1) + '. ' + o[0]).join('\n'), '1');
+    const o = opts[(parseInt(v, 10) || 1) - 1] || opts[0]; return o.length > 1 ? o.slice(1).join(',') : o[0];
+  });
+}
+function modSend(cmd) {
+  if (!S('mod')) return; const content = modQuery(cmd); if (!content.trim()) return;
+  const sel = (canvas?.tokens?.controlled || []).map((t) => t.id);
+  const m = { t: 'cmd', uid: game.user.id, content, sel };
+  if (isMain() && SHIM) SHIM.apiMsg(m); else game.socket.emit('module.' + MID, m);
+}
+function hookModLinks() {
+  document.addEventListener('click', (e) => {
+    const a = e.target?.closest?.('a[href]'); if (!a) return; const h = a.getAttribute('href') || '';
+    if (!h.startsWith('!')) return; e.preventDefault(); e.stopPropagation();
+    let cmd = h; try { cmd = decodeURIComponent(h); } catch (x) {}
+    cmd = cmd.replace(/&#13;|\r/g, '\n'); cmd.split('\n').filter((x) => x.trim()).forEach(modSend);
+  }, true);
+  game.socket.on('module.' + MID, (m) => { if (m?.t === 'cmd' && isMain() && SHIM) SHIM.apiMsg(m); if (m?.t === 'roll' && m.uid === game.user.id) modRollHere(m); });
+}
+async function modRollHere(m) {   // GM 화면이 PL에게 '이 굴림 해 주세요'를 보내면, PL 화면에서 자기 시트로 굴려요
+  const a = game.actors.get(m.cid); if (!a) return; const k = String(m.action || '');
+  try {
+    if (k === 'init') return a.rollInitiativeDialog ? a.rollInitiativeDialog() : a.rollInitiative({ createCombatants: true });
+    if (k === 'death_save') return a.rollDeathSave();
+    if (/_save$/.test(k)) return a.rollSavingThrow({ ability: k.replace(/_save$/, '') });
+    if (/^(str|dex|con|int|wis|cha)$/.test(k)) return a.rollAbilityCheck({ ability: k });
+    const sk = Object.entries(CONFIG.DND5E.skills).find(([id, v]) => id === k || String(v.label || '').toLowerCase().replace(/\s+/g, '_') === k);
+    if (sk) return a.rollSkill({ skill: sk[0] });
+  } catch (e) { console.error('[wdh] 굴림', e); }
+}
+async function modLoad() {
+  if (!S('mod') || !isMain() || SHIM) return;
+  const t0 = performance.now();
+  SHIM = makeShim({ MID, isMain, perform: modPerform });
+  const src = await fetch(`modules/${MID}/mod/parchment_dh.js`).then((r) => r.text());
+  const G = SHIM.G, names = Object.keys(G);
+  // Mod 안의 globalThis는 이 상자를 가리켜요 (Foundry 전역을 더럽히지 않게)
+  const box = Object.assign(Object.create(null), G); box.globalThis = box;
+  try { new Function('globalThis', ...names, src)(box, ...names.map((n) => G[n])); } catch (e) { console.error('[wdh] Mod 불러오기 실패', e); ui.notifications.error('Roll20 Mod를 불러오지 못했어요: ' + e.message); return; }
+  G.on = box.on || G.on;
+  SHIM.box = box; SHIM.start();
+  globalThis.wdhMod = SHIM;
+  console.log(`[wdh] Roll20 Mod 준비 (${Math.round(performance.now() - t0)}ms)`);
+}
+function modPerform(o) {   // performAction: 그 캐릭터를 조종하는 PL 화면(접속해 있으면)에서 굴려요. 없으면 GM이 굴려요.
+  const a = game.actors.get(o.characterId); if (!a) return;
+  const u = game.users.get(o.playerId); const pl = (u && u.active && !u.isGM) ? u : game.users.find((x) => x.active && !x.isGM && a.testUserPermission(x, 'OWNER'));
+  const m = { t: 'roll', uid: pl ? pl.id : game.user.id, cid: a.id, action: o.action, args: o.args || [] };
+  if (pl) game.socket.emit('module.' + MID, m); else modRollHere(m);
+  return { ok: true };
 }
 
 // ---------- 설정 (하우스룰 스위치처럼 켬·끔) ----------
@@ -267,9 +333,12 @@ Hooks.once('init', () => {
   reg('state', '영감 → 저널 시트', 'PC 영감이 바뀌면 저널 캐릭터 시트에 표시해요.', true);
   reg('pcNames', 'PC 이름 짝', 'Foundry 이름=저널 이름, 쉼표로 나눠요. 이름이 같으면 안 적어도 돼요.', 'Jack=잭, Ren=렌, Briar Alderstar=브라이어 알더스타', String);
   game.settings.register(MID, 'sessStart', { scope: 'world', config: false, type: Number, default: 0 });
+  reg('mod', 'Roll20 Mod 기능 (시험)', 'Roll20 Mod(여가·도박·제작·다운타임 등)를 GM 화면에서 돌려요. 바꾸면 다시 불러오기가 필요해요.', false);
+  game.settings.register(MID, 'r20state', { scope: 'world', config: false, type: Object, default: {} });
 });
 Hooks.once('ready', () => {
-  hookBag(); hookMusic(); hookScene(); hookChat(); hookAsk();
+  hookBag(); hookMusic(); hookScene(); hookChat(); hookAsk(); hookModLinks();
+  modLoad();
   if (!game.user.isGM) return;
   bagSeed(); barDraw(); attTick(); setInterval(attTick, 60000);
   if (J.q.length && isMain()) ui.notifications.info('저널로 보낼 것이 ' + J.q.length + '건 남아 있어요. [저널]을 누르면 보내요.');
