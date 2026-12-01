@@ -268,7 +268,7 @@ export function makeShim(opts) {
     if (!isMain() || m.flags?.[MID]?.mod) return;
     const bang = String(m.content || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
     if (bang.startsWith('!')) {   // PL 화면이 !명령을 잡지 못하고 채팅으로 올렸으면: GM 화면이 대신 Mod에 넘기고 그 글은 지워요
-      if (!(m.rolls && m.rolls.length) && !/^!(약속|질문)\s/.test(bang) && !m.flags?.[MID]) { apiMsg({ uid: (m.author || m.user)?.id, content: bang, sel: [] }); m.delete().catch(() => {}); }
+      if (!(m.rolls && m.rolls.length) && opts.isModCmd && opts.isModCmd(bang) && !/^!(약속|질문)\s/.test(bang) && !m.flags?.[MID]) { apiMsg({ uid: (m.author || m.user)?.id, content: bang, sel: [] }); m.delete().catch(() => {}); }
       return;
     }
     const u = m.author || m.user; const who = m.speaker?.alias || u?.name || '';
