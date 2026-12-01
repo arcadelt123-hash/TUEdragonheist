@@ -2,7 +2,7 @@
   "id": "wdh-journal",
   "title": "평일드하 저널 연동",
   "description": "평일 드래곤 하이스트 어드벤처 저널과 연결해요. 가방(아이템·돈) 변화, 세션 로그·출석·음악, 파티 위치를 저널로 보내고 PC 성장 카드를 띄워요. 계산은 GM 화면에서만 해요.",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "authors": [
     {
       "name": "TUE Dragon Heist"

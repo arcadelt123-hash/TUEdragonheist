@@ -259,10 +259,16 @@ function hookChat() {
   try { const L = Hooks.events?.chatMessage; if (Array.isArray(L) && L.length > 1) { const i = L.findIndex((h) => String(h.fn).includes('isModCmd')); if (i > 0) L.unshift(L.splice(i, 1)[0]); } } catch (e) {}
   // 채팅 입력이 chatMessage 훅을 건너뛰는 경우(다른 모듈·버전 차이)에도 !명령이 채팅에 그냥 올라가지 않게, 만들어지기 직전에 한 번 더 잡아요
   Hooks.on('preCreateChatMessage', (doc, data, o, uid) => {
-    if (uid !== game.user.id || !S('mod') || doc.flags?.[MID]) return true;
+    if (uid !== game.user.id || doc.flags?.[MID]) return true;
     if (doc.rolls?.length) return true;
-    const t = String(doc.content || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim(); if (!isModCmd(t)) return true;
+    const t = String(doc.content || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim(); if (!t.startsWith('!')) return true;
     if (/^!(약속|질문)\s/.test(t) || (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리', '!장착확인'].includes(t))) return true;
+    if (!isModCmd(t) || !S('mod')) {   // 잡담: chatMessage 훅을 못 거친 경우에도 여기서 PL 이름 잡담으로 바꿔요
+      if (!S('ooc') || /^!(약속|질문)\s/.test(t) || /^!\s*$/.test(t)) return true;
+      const ST = CONST.CHAT_MESSAGE_STYLES || {};
+      doc.updateSource({ content: esc(t.slice(1).trim()), speaker: { alias: game.user.name, scene: game.user.viewedScene, actor: null, token: null }, style: ST.OOC ?? 1, flags: { [MID]: { ooc: 1 } } });
+      return true;
+    }
     modSend(t); return false;
   });
 }
