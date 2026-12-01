@@ -300,6 +300,18 @@ function modCmdGm(t) {
 // ---------- Roll20 Mod 돌리기 (GM 화면 한 곳) ----------
 // PL·GM 누구든 !명령을 치거나 카드의 [단추](!명령)를 누르면 활성 GM 화면으로 보내고, 거기서 Mod가 처리해요.
 let SHIM = null;
+// Roll20 @{target|설명|token_id} → 내가 지정한(T) 토큰, @{selected|…} → 고른 토큰. 모자라면 null (명령을 보내지 않아요)
+function modTargets(cmd) {
+  const tg = [...(game.user.targets || [])].map((t) => t.document), sel = (canvas?.tokens?.controlled || []).map((t) => t.document);
+  const rid = (d) => d?.getFlag?.(MID, 'r20id') || d?.id;
+  const need = [...String(cmd).matchAll(/@\{target\|([^|}]*)(?:\|[^}]*)?\}/g)].map((m) => m[1]);
+  if (need.length > tg.length) { ui.notifications.warn(`대상 ${need.length}개가 필요해요: ${need.join(' → ')}. 토큰에 마우스를 올리고 T를 눌러 순서대로 지정한 뒤 다시 눌러 주세요.`); return null; }
+  let i = 0, bad = false;
+  const out = String(cmd).replace(/@\{target\|[^}]*\}/g, () => rid(tg[i++]) || '')
+    .replace(/@\{selected\|([^}]*)\}/g, (all, f) => { const d = sel[0]; if (!d) { bad = true; return ''; } return /token_id/.test(f) ? rid(d) : /token_name/.test(f) ? d.name : /character_id/.test(f) ? (d.actorId || '') : /character_name/.test(f) ? (d.actor?.name || '') : rid(d); });
+  if (bad) { ui.notifications.warn('먼저 토큰을 골라(클릭) 주세요.'); return null; }
+  return out;
+}
 function modQuery(cmd) {   // Roll20 ?{질문|기본값} · ?{질문|가|나|다} → 물어보기
   return String(cmd).replace(/\?\{([^}]*)\}/g, (all, body) => {
     const p = body.split('|'), q = p[0];
@@ -309,8 +321,8 @@ function modQuery(cmd) {   // Roll20 ?{질문|기본값} · ?{질문|가|나|다
   });
 }
 function modSend(cmd) {
-  if (!S('mod')) return; const content = modQuery(cmd); if (!content.trim()) return;
-  const sel = (canvas?.tokens?.controlled || []).map((t) => t.id);
+  if (!S('mod')) return; const tcmd = modTargets(cmd); if (tcmd == null) return; const content = modQuery(tcmd); if (!content.trim()) return;
+  const sel = (canvas?.tokens?.controlled || []).map((t) => t.document?.getFlag?.(MID, 'r20id') || t.id);
   const m = { t: 'cmd', uid: game.user.id, content, sel };
   if (isMain() && SHIM) SHIM.apiMsg(m); else game.socket.emit('module.' + MID, m);
 }

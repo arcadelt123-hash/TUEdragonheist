@@ -344,11 +344,19 @@ export function makeShim(opts) {
 
   // ---------- Foundry → Mod 이벤트 ----------
   // 명령(!…)은 어느 화면에서 쳐도 bridge.js가 GM 화면으로 보내고, 여기서 Roll20 메시지 모양으로 바꿔요.
-  function apiMsg({ uid, content, sel }) {
+  async function apiRolls(text) {   // [[1d6+2]] → $[[0]] + inlinerolls (Roll20 API 메시지와 같은 모양)
+    const ir = []; const parts = []; const re = /\[\[([\s\S]+?)\]\]/g; let m, last = 0;
+    while ((m = re.exec(text))) { parts.push(text.slice(last, m.index)); last = re.lastIndex; const f = m[1].trim().replace(/\bkh1\b/g, 'kh').replace(/\bkl1\b/g, 'kl');
+      try { const r = await new Roll(f).evaluate(); ir.push({ expression: f, results: { total: r.total, rolls: r.dice.map((d) => ({ type: 'R', dice: d.number, sides: d.faces, results: d.results.map((x) => ({ v: x.result, d: x.active === false })) })) } }); parts.push('$[[' + (ir.length - 1) + ']]'); }
+      catch (e) { parts.push(m[0]); } }
+    parts.push(text.slice(last)); return { content: parts.join(''), inlinerolls: ir };
+  }
+  async function apiMsg({ uid, content, sel }) {
     const u = game.users.get(uid) || game.user;
+    const R = /\[\[/.test(String(content || '')) ? await apiRolls(String(content)) : { content: String(content || ''), inlinerolls: [] }; content = R.content;
     const selected = (sel || []).map((id) => ({ _id: id, _type: 'graphic' }));
     const who = u.isGM ? u.name + ' (GM)' : (u.character?.name || u.name);
-    fire('chat:message', { type: 'api', who, playerid: u.id, content: String(content || ''), selected: selected.length ? selected : undefined, inlinerolls: [] });
+    fire('chat:message', { type: 'api', who, playerid: u.id, content: String(content || ''), selected: selected.length ? selected : undefined, inlinerolls: R.inlinerolls });
   }
   Hooks.on('createChatMessage', (m) => {
     if (!isMain() || m.flags?.[MID]?.mod) return;
