@@ -10611,7 +10611,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     const FV_ORIGINS = ['https://play.thedragonheist.com', 'https://test.thedragonheist.com'];
     const fvFrom = e => FV_ORIGINS.indexOf(e.origin) >= 0 && window.opener && e.source === window.opener;
     function fvHello() { try { if (!window.opener) return; const m = { src: 'wdh-journal', type: 'hello', ready: r20Ready() }; FV_ORIGINS.forEach(o => { try { window.opener.postMessage(m, o); } catch (x) {} }); } catch (e) {} }
-    if (window.opener) { let n = 0; const t = setInterval(() => { fvHello(); if (r20Ready() || ++n > 240) { clearInterval(t); fvHello(); } }, 1000); }
+    if (window.opener) { let n = 0; const t = setInterval(() => { fvHello(); if (r20Ready() || ++n > 240) { clearInterval(t); fvHello(); setInterval(fvHello, 10000); } }, 1000); }   // Foundry 화면을 새로 고쳐도 다시 이어지게 10초마다 알려요
     window.addEventListener('message', e => {
       if (e.source !== window && !fvFrom(e)) return; const d = e.data; if (!d || d.src !== 'r20jh-ext') return;
       if (d.type === 'ping') { fvHello(); return; }

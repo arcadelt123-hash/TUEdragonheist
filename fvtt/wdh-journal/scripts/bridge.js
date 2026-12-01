@@ -59,7 +59,14 @@ function barDraw() {
 }
 
 // ---------- ① 가방: 아이템 수량 · 돈 ----------
-const isPc = (a) => a && a.type === 'character' && a.hasPlayerOwner;
+const isPc = (a) => a && ((a.type === 'character' && a.hasPlayerOwner) || a.type === 'group');
+// Foundry 이름 → 저널 PC 이름 (설정 'PC 이름 짝'). 그룹 액터는 저널 공용 가방으로 보내요.
+function jn(a) {
+  if (a && typeof a === 'object') { if (a.type === 'group') return '공용 가방'; a = a.name; }
+  const nm = String(a || '').trim(); const M = {};
+  String(S('pcNames') || '').split(/[,;\n]/).forEach((x) => { const i = x.indexOf('='); if (i > 0) M[x.slice(0, i).trim().toLowerCase()] = x.slice(i + 1).trim(); });
+  return M[nm.toLowerCase()] || nm;
+}
 const B = { qty: new Map(), cur: new Map(), lv: new Map(), pend: new Map(), t: null };
 const curOf = (a) => { const c = a.system?.currency || {}; return { pp: +c.pp || 0, gp: +c.gp || 0, ep: +c.ep || 0, sp: +c.sp || 0, cp: +c.cp || 0 }; };
 function bagSeed() {
@@ -67,7 +74,7 @@ function bagSeed() {
   for (const a of game.actors) {
     if (!isPc(a)) continue;
     B.cur.set(a.id, curOf(a)); B.lv.set(a.id, +a.system?.details?.level || 0);
-    for (const it of a.items) if (PHYS.has(it.type)) B.qty.set(it.uuid, { q: +it.system?.quantity || 0, n: it.name });
+    for (const it of a.items) if (PHYS.has(it.type)) B.qty.set(it.uuid, { q: +it.system?.quantity || 0, n: it.name, u: it.system?.identified === false });
   }
 }
 function bagAdd(pc, item, n) {
@@ -85,34 +92,45 @@ function moneyDiff(a) {
   const o = B.cur.get(a.id), n = curOf(a); B.cur.set(a.id, n); if (!o) return;
   // 저널은 gp·sp·cp만 써요: pp는 10 gp, ep는 5 sp로 바꿔서 보내요
   const d = { gp: (n.gp - o.gp) + 10 * (n.pp - o.pp), sp: (n.sp - o.sp) + 5 * (n.ep - o.ep), cp: n.cp - o.cp };
-  for (const k of ['gp', 'sp', 'cp']) if (d[k]) bagAdd(a.name, Math.abs(d[k]) + ' ' + k, d[k] > 0 ? 1 : -1);
+  for (const k of ['gp', 'sp', 'cp']) if (d[k]) bagAdd(jn(a), Math.abs(d[k]) + ' ' + k, d[k] > 0 ? 1 : -1);
 }
+// 미확인 아이템: dnd5e '미확인'(identified 끔)으로 받으면 저널에도 미확인으로, 식별하면 저널 GM 식별 확인으로
+function unidSend(a, it) {
+  const sy = it.system || {}, un = sy.unidentified || {};
+  jSend({ type: 'bag', data: { id: 'fu' + it.id + Date.now().toString(36), ev: [{ pc: jn(a), unid: { k: 'fv_' + it.id, real: { name: it._source?.name || it.name, note: txt(sy.description?.value).slice(0, 2000) }, vague: { name: un.name || '미확인 물건', note: txt(un.description).slice(0, 400) } } }] } });
+}
+function identSend(a, it) { jSend({ type: 'bag', data: { id: 'fi' + it.id + Date.now().toString(36), ev: [{ pc: jn(a), ident: { k: 'fv_' + it.id, how: 'Foundry 식별' } }] } }); }
 function hookBag() {
   Hooks.on('createItem', (it) => {
     if (!isMain() || !S('bag')) return; const a = it.parent; if (!isPc(a) || !PHYS.has(it.type)) return;
-    const q = +it.system?.quantity || 0; B.qty.set(it.uuid, { q, n: it.name }); bagAdd(a.name, it.name, q);
+    const q = +it.system?.quantity || 0, u = it.system?.identified === false; B.qty.set(it.uuid, { q, n: it.name, u });
+    if (u && a.type !== 'group') unidSend(a, it); else bagAdd(jn(a), it.name, q);
   });
   Hooks.on('updateItem', (it, ch) => {
     if (!isMain()) return; const a = it.parent; if (!isPc(a)) return;
     if (it.type === 'class' || foundry.utils.hasProperty(ch, 'system.levels')) growLater(a);
     if (!PHYS.has(it.type)) return;
-    const o = B.qty.get(it.uuid), q = +it.system?.quantity || 0; B.qty.set(it.uuid, { q, n: it.name });
-    if (!S('bag') || !o || !foundry.utils.hasProperty(ch, 'system.quantity')) return;
-    bagAdd(a.name, it.name, q - o.q);
+    const o = B.qty.get(it.uuid), q = +it.system?.quantity || 0, u = it.system?.identified === false; B.qty.set(it.uuid, { q, n: it.name, u });
+    if (!S('bag') || !o) return;
+    if (o.u && !u && foundry.utils.hasProperty(ch, 'system.identified')) identSend(a, it);
+    else if (!o.u && u && foundry.utils.hasProperty(ch, 'system.identified')) unidSend(a, it);
+    if (u || !foundry.utils.hasProperty(ch, 'system.quantity')) return;
+    bagAdd(jn(a), it.name, q - o.q);
   });
   Hooks.on('deleteItem', (it) => {
     if (!isMain()) return; const a = it.parent; if (!isPc(a)) return;
     const o = B.qty.get(it.uuid); B.qty.delete(it.uuid);
     if (it.type === 'class') growLater(a);
-    if (S('bag') && o && PHYS.has(it.type)) bagAdd(a.name, o.n, -o.q);
+    if (S('bag') && o && !o.u && PHYS.has(it.type)) bagAdd(jn(a), o.n, -o.q);
   });
   Hooks.on('createItem', (it) => { if (isMain() && it.type === 'class' && isPc(it.parent)) growLater(it.parent); });
   Hooks.on('updateActor', (a, ch) => {
     if (!isMain() || !isPc(a)) return;
     if (foundry.utils.hasProperty(ch, 'system.currency')) { if (S('bag')) moneyDiff(a); else B.cur.set(a.id, curOf(a)); }
     if (foundry.utils.hasProperty(ch, 'system.details')) growLater(a);
+    if (foundry.utils.hasProperty(ch, 'system.attributes.inspiration')) stLater();
   });
-  Hooks.on('createActor', (a) => { if (isMain() && isPc(a)) { B.cur.set(a.id, curOf(a)); B.lv.set(a.id, +a.system?.details?.level || 0); for (const it of a.items) if (PHYS.has(it.type)) B.qty.set(it.uuid, { q: +it.system?.quantity || 0, n: it.name }); } });
+  Hooks.on('createActor', (a) => { if (isMain() && isPc(a)) { B.cur.set(a.id, curOf(a)); B.lv.set(a.id, +a.system?.details?.level || 0); for (const it of a.items) if (PHYS.has(it.type)) B.qty.set(it.uuid, { q: +it.system?.quantity || 0, n: it.name, u: it.system?.identified === false }); } });
   Hooks.on('updateActor', (a, ch) => { if (isMain() && 'ownership' in ch) setTimeout(() => { if (isPc(a) && !B.cur.has(a.id)) bagSeed(); }, 500); });
 }
 
@@ -130,9 +148,24 @@ async function growCheck(a) {
   const sl = []; for (let i = 1; i <= 9; i++) { const s = sys.spells?.['spell' + i]; if (s && +s.max) sl.push(i + '레벨 ' + s.max); }
   if (sys.spells?.pact && +sys.spells.pact.max) sl.push('계약 ' + sys.spells.pact.max + '칸(' + sys.spells.pact.level + '레벨)');
   if (sl.length) rows.push(['주문 슬롯', sl.join(' · ')]);
-  const content = `<div class="wdhj-card"><h3>${esc(a.name)} 성장</h3><div class="lv">레벨 ${old} → <b>${lv}</b></div><table>${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>`;
+  const content = `<div class="wdhj-card"><h3>${esc(jn(a))} 성장</h3><div class="lv">레벨 ${old} → <b>${lv}</b></div><table>${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>`;
   await ChatMessage.create({ content, speaker: { alias: '성장' } });
-  jSend({ type: 'grow', pc: a.name, from: old, to: lv });
+  jSend({ type: 'grow', pc: jn(a), from: old, to: lv });
+}
+
+// ---------- 영감 → 저널 캐릭터 시트 · 장착 확인 ----------
+let stT = null;
+function stLater() { clearTimeout(stT); stT = setTimeout(stSend, 2000); }
+function stSend() {
+  if (!S('state')) return; const pcs = {};
+  for (const a of game.actors) if (isPc(a) && a.type === 'character') pcs[jn(a)] = { inj: [], insp: a.system?.attributes?.inspiration ? 1 : 0, ride: [] };
+  jSend({ type: 'jr', t: 'st', d: { pcs, party: {} } });
+}
+function eqSend() {
+  const pcs = {};
+  for (const a of game.actors) if (isPc(a) && a.type === 'character') pcs[jn(a)] = a.items.filter((i) => PHYS.has(i.type) && i.system?.equipped).map((i) => i.name);
+  jSend({ type: 'jr', t: 'eq', d: { pcs } });
+  if (!(J.win && !J.win.closed)) jOpen();
 }
 
 // ---------- ③ 세션 로그 · 출석 · 음악 ----------
@@ -158,19 +191,19 @@ function sessStart() {
 }
 const txt = (html) => { const d = document.createElement('div'); d.innerHTML = String(html || ''); d.querySelectorAll('script,style').forEach((x) => x.remove()); return (d.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim(); };
 function msgRow(m, av) {
-  const by = m.alias || m.speaker?.alias || m.author?.name || m.user?.name || '';
+  const by = jn(m.alias || m.speaker?.alias || m.author?.name || m.user?.name || '');
   const actor = m.speaker?.actor ? game.actors.get(m.speaker.actor) : null;
   if (by && actor?.img && !av[by]) { try { av[by] = new URL(actor.img, location.origin).href; } catch (e) {} }
   const rolls = m.rolls || [];
   if (rolls.length) {
     const title = txt(m.flavor) || '굴림';
-    return ['c', by, title.slice(0, 120), rolls.map((r) => r.total).join(', '), rolls.map((r) => r.formula + ' = ' + r.total).join('\n'), actor?.name || ''];
+    return ['c', by, title.slice(0, 120), rolls.map((r) => r.total).join(', '), rolls.map((r) => r.formula + ' = ' + r.total).join('\n'), actor ? jn(actor) : ''];
   }
   const html = String(m.content || '');
   if (/chat-card|dnd5e2|item-card/.test(html)) {
     const d = document.createElement('div'); d.innerHTML = html;
     const h = d.querySelector('.title, .item-name, h3, header'); const t = txt(h ? h.innerHTML : html).split('\n')[0];
-    return t ? ['c', by, t.slice(0, 120), '', '', actor?.name || ''] : null;
+    return t ? ['c', by, t.slice(0, 120), '', '', actor ? jn(actor) : ''] : null;
   }
   const t = txt(html); return t ? ['m', by, t, 0] : null;
 }
@@ -181,6 +214,8 @@ async function logSend() {
     if (m.timestamp < st) continue;
     if ((m.whisper && m.whisper.length) || m.blind) continue;   // 귓속말·숨긴 굴림은 안 보내요
     if (/^\s*!/.test(String(m.content || ''))) continue;
+    if (!m.speaker?.actor && /Welcome to|changelog|Patreon|Discord|Ko-fi/i.test(String(m.content || ''))) continue;   // 모듈 업데이트 안내
+    if (m.flags?.[MID]) continue;
     const r = msgRow(m, av); if (r) msgs.push(r);
   }
   if (!msgs.length) { ui.notifications.warn('보낼 채팅이 없어요. (세션 시작: ' + new Date(st).toLocaleString() + ')'); return; }
@@ -197,9 +232,20 @@ function pageSend(sc) { if (!sc || !S('page')) return; jSend({ type: 'r20page', 
 function hookScene() { Hooks.on('updateScene', (sc, ch) => { if (isMain() && ch.active === true) pageSend(sc); }); }
 
 // ---------- 채팅 명령 (GM) ----------
+function hookAsk() {
+  Hooks.on('createChatMessage', (m) => { const a = m.flags?.[MID]?.ask; if (!isMain() || !a) return; jSend({ type: 'jr', t: 'ask', d: { id: m.id, k: a.k, t: a.t, who: a.who } }); });
+}
 function hookChat() {
   Hooks.on('chatMessage', (log, text) => {
-    const t = String(text || '').trim(); if (!t.startsWith('!') || !game.user.isGM) return true;
+    const t = String(text || '').trim(); if (!t.startsWith('!')) return true;
+    const am = t.match(/^!(약속|질문)\s+([\s\S]+)$/);
+    if (am) {   // PL도 쓸 수 있어요: GM에게 귓속말로 남기고, GM 화면이 저널 GM 보드로 넘겨요
+      const k = am[1] === '약속' ? 'p' : 'q', who = game.user.character ? jn(game.user.character) : game.user.name;
+      ChatMessage.create({ content: `<b>${am[1]}</b>: ${esc(am[2])}`, whisper: game.users.filter((u) => u.isGM).map((u) => u.id).concat(game.user.isGM ? [] : [game.user.id]), flags: { [MID]: { ask: { k, t: am[2].slice(0, 200), who } } } });
+      return false;
+    }
+    if (!game.user.isGM) return true;
+    if (t === '!장착확인') { eqSend(); return false; }
     if (t === '!저널') { jOpen(); return false; }
     if (t === '!세션시작') { game.settings.set(MID, 'sessStart', Date.now()); lsSet(LS.att, { t: Date.now(), s: Date.now(), m: {} }); ui.notifications.info('세션 시작을 표시했어요. 이 뒤 채팅이 세션 로그가 돼요.'); return false; }
     if (t === '!세션로그') { logSend(); return false; }
@@ -216,12 +262,14 @@ Hooks.once('init', () => {
   reg('log', '세션 로그·음악 기록', '[세션 로그] 단추로 이번 세션 채팅·출석·음악을 저널로 보내요.', true);
   reg('page', '파티 위치', '플레이어 장면을 바꾸면 저널 지도의 파티 토큰을 짝지은 자리로 옮겨요.', true);
   reg('grow', 'PC 성장 카드', 'PC 레벨이 오르면 채팅에 성장 카드를 띄워요.', true);
+  reg('state', '영감 → 저널 시트', 'PC 영감이 바뀌면 저널 캐릭터 시트에 표시해요.', true);
+  reg('pcNames', 'PC 이름 짝', 'Foundry 이름=저널 이름, 쉼표로 나눠요. 이름이 같으면 안 적어도 돼요.', 'Jack=잭, Ren=렌, Briar Alderstar=브라이어 알더스타', String);
   game.settings.register(MID, 'sessStart', { scope: 'world', config: false, type: Number, default: 0 });
 });
 Hooks.once('ready', () => {
-  hookBag(); hookMusic(); hookScene(); hookChat();
+  hookBag(); hookMusic(); hookScene(); hookChat(); hookAsk();
   if (!game.user.isGM) return;
   bagSeed(); barDraw(); attTick(); setInterval(attTick, 60000);
   if (J.q.length && isMain()) ui.notifications.info('저널로 보낼 것이 ' + J.q.length + '건 남아 있어요. [저널]을 누르면 보내요.');
-  globalThis.wdhJournal = { open: jOpen, send: jSend, logSend, bagSeed, state: () => ({ ready: J.ready, queued: J.q.length, items: B.qty.size }) };
+  globalThis.wdhJournal = { open: jOpen, send: jSend, logSend, bagSeed, eqSend, stSend, jn, state: () => ({ ready: J.ready, queued: J.q.length, items: B.qty.size }) };
 });
