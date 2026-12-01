@@ -235,7 +235,7 @@ export function makeShim(opts) {
     switch (p) {
       case 'playerpageid': return game.scenes.active?.id || ''; case 'turnorder': return turnorder();
       case 'initiativepage': return game.combat?.started ? (game.combat.scene?.id || true) : false; case 'playerspecificpages': return false;
-      case 'jukeboxfolder': case '_jukeboxfolder': return '[]'; case 'journalfolder': case '_journalfolder': return '[]';
+      case 'jukeboxfolder': case '_jukeboxfolder': return JSON.stringify(game.playlists.contents.map((pl) => ({ id: pl.id, n: pl.name, s: 'a', i: pl.sounds.contents.map((x) => x.id) }))); case 'journalfolder': case '_journalfolder': return '[]';
       default: return MEM['camp_' + p] ?? '';
     }
   }, (p, v) => {
@@ -426,6 +426,10 @@ export function makeShim(opts) {
   Hooks.on('updateScene', (sc, ch) => { if (isMain() && ch.active) fire('change:campaign:playerpageid', campaign, {}); });
   Hooks.on('userConnected', (u) => { if (isMain()) fire('change:player:_online', player(u), {}); });
   Hooks.on('updateUser', (u, ch) => { if (isMain() && 'viewedScene' in ch) fire('change:player:_lastpage', player(u), {}); });
+  // 문 열고 닫기 · 비밀문 드러남 · 잠금 풀림 → change:door (Mod 효과음)
+  const DOOR_PREV = {};
+  Hooks.on('preUpdateWall', (wl, ch) => { if ('ds' in ch || 'door' in ch) DOOR_PREV[wl.id] = { isOpen: wl.ds === 1, isLocked: wl.ds === 2, isSecret: wl.door === 2 }; });
+  Hooks.on('updateWall', (wl, ch) => { if (!isMain() || !(wl.door > 0) || !('ds' in ch || 'door' in ch)) return; const prev = DOOR_PREV[wl.id]; delete DOOR_PREV[wl.id]; if (prev) fire('change:door', doorW(wl), prev); });
   Hooks.on('updatePlaylistSound', (s, ch) => { if (isMain() && 'playing' in ch) fire('change:jukeboxtrack:playing', sndW(s), {}); });
   Hooks.on('updateJournalEntryPage', (pg) => { if (isMain() && pg.parent?.folder?.name === HO_FOLDER) fire('change:handout', hoW(pg.parent), {}); });
 

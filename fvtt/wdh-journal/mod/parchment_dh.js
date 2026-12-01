@@ -1285,6 +1285,7 @@ on('ready', () => {
     const line3 = fx ? `<div style="margin-top:3px;font-size:10px;line-height:1.3;opacity:0.8;">GM · ${WEATHER_FX[CAL.weather]}</div>` : '';
     const lineP = CAL.place ? `<div style="margin-top:2px;font-weight:bold;color:${ink};">${esc(CAL.place)}</div>` : '';   // v2.9.3: 장소 (선택)
     const inner = line1 + line2 + lineP + line3;
+    { const sc = typeof globalThis.__scnCal === 'function' ? globalThis.__scnCal() : ''; if (sc) return globalThis.__scnWrap(sc, inner); }   // v2.10.82: 장면 배경
     const bg = calBg();
     if (!bg) return box(body(inner, `padding:6px 10px;border-top:3px solid ${T.blue};color:${ink};`));
     // Roll20 채팅은 box-sizing을 지워서 min-height를 쓰면 글자 아래에 빈 공간이 생김 → 위아래 여백을 같게 줘서 가운데로
@@ -1991,6 +1992,7 @@ on('ready', () => {
     .map(h => h.get('avatar'));
   const restCard = kind => {
     const r = REST[kind], imgs = restImages(kind);
+    if (typeof globalThis.__scnRest === 'function') { const sc = globalThis.__scnRest(kind, r); if (sc) return sc; }   // v2.10.82: 장면 배경
     const img = imgs.length ? imgs[randomInteger(imgs.length) - 1] : '';
     if (img && r.imgOnly) return `<div style="margin:4px -4px;border:1px solid ${T.line};border-radius:4px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.45);border-left:4px solid ${r.accent};"><img src="${esc(img)}" alt="${r.title}" style="display:block;width:100%;height:auto;"></div>`;
     return `<div style="margin:4px -4px;border:1px solid ${T.line};border-radius:4px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.45);background-color:${T.parchTop};color:${T.ink};font-family:${T.font};font-size:12px;line-height:1.5;">` +
@@ -2221,7 +2223,8 @@ on('ready', () => {
     concAuto: ['집중 주문 쓰면 집중 자동 · 집중 끝나면 그 주문 표시 해제', () => S.concAuto !== false, v => { S.concAuto = v; }],
     downAuto: ['쓰러진 적 턴 순서에서 빼기', () => S.downAuto !== false, v => { S.downAuto = v; }],
     downGm: ['전투 끝나면 쓰러진 적 GM 레이어로', () => S.downGm !== false, v => { S.downGm = v; }],
-    todLight: ['!시간 시간대에 따라 맵 밝기', () => S.todLight !== false, v => { S.todLight = v; }] };
+    todLight: ['!시간 시간대에 따라 맵 밝기', () => S.todLight !== false, v => { S.todLight = v; }],
+    sfxOn: ['문 여닫는 소리 · 전리품 동전 소리 (효과음 폴더)', () => S.sfxOn !== false, v => { S.sfxOn = v; }] };
   // v2.10.11: GM 패널용 설정 상태를 '자 연결' 캐릭터의 pc_settings 속성에 (확장이 켜짐/꺼짐을 그려요 · 바꾸기는 !pc set <키> on|off)
   let pcSetLast = '';
   const gmInfoSet = (k, title, lines, btns, table) => { S.gmInfo = (S.gmInfo || []).filter(x => x.k !== k && Date.now() - (x.t || 0) < 6 * 3600000); const o = { k, title, lines: lines || [], btns: btns || [], t: Date.now() }; if (table && table.cols && table.rows) o.table = table; S.gmInfo.push(o); };   /* v2.10.58g: table {cols:[..], rows:[[..]]} — 확장이 표로 그려요 */
@@ -7890,7 +7893,7 @@ on('ready', () => {
   const WDT = S.wdT;
   const WD_CITY = {
     waterdeep: ['워터딥', { dock: ['부두 구역', 1.2, 0.6, 1], south: ['남부 구역', 2.2, 0.5, 1], trades: ['무역 구역', 2.0, 1.6, 0], castle: ['성채 구역', 1.3, 1.8, 0], dead: ['망자의 도시', 1.9, 2.3, 0],
-    sea: ['바다 구역', 0.7, 2.8, 1], north: ['북부 구역', 1.6, 3.2, 0], field: ['들판 구역', 2.8, 2.6, 0], under: ['절벽 아래 구역', 3.6, 2.0, 0], harbor: ['깊은물 항구', 0.6, 1.0, 1] }],
+    sea: ['바다 구역', 0.7, 2.8, 1], north: ['북부 구역', 1.6, 3.2, 0], field: ['들판 구역', 2.8, 2.6, 0], under: ['절벽 아래 구역', 3.6, 2.0, 0], harbor: ['깊은물 항구', 0.6, 1.0, 1], downshadow: ['다운섀도우', 1.2, 0.6, 0] }],
     baldur: ['발더스 게이트', { upper: ['상층 도시', 1.6, 1.8, 0], lower: ['하층 도시', 1.2, 1.0, 0], harbor: ['회색 항구', 1.0, 0.4, 1], brampton: ['브램턴', 0.4, 0.9, 1],
       tumble: ['텀블다운', 0.0, 1.5, 0], black: ['블랙게이트', 1.6, 2.9, 0], stony: ['스토니아이즈', 2.9, 1.8, 0], norchapel: ['노르채플 (리틀 칼림샨)', 2.6, 0.9, 0],
       wyrm: ['웜즈 크로싱', 2.1, 0.2, 1], twin: ['트윈송스', 3.2, 0.4, 1], riving: ['리빙턴 (강 건너)', 2.2, -0.6, 1] }],
@@ -8620,6 +8623,7 @@ on('ready', () => {
   setTimeout(() => { try { if (XP_PV && XP.cr.ho == null) xpCrHo(); xpCrScan(); } catch (e) {} }, 25000);
   // ---- 드래곤 하이스트: 워터딥 구역별 거리 사건 (초안 · 기본 꺼짐 · !거리) ----
   const WD_EV = {
+    downshadow: ['다운섀도우', ['천장에서 물이 떨어지는 굴 골목, 횃불 하나에 그림자가 여럿이에요', '버섯 죽 한 그릇 1 cp, 무슨 버섯인지는 묻지 않는 게 좋아요', '쥐 고기 꼬치를 파는 노점 앞에 줄이 섰어요', '누더기를 걸친 아이들이 지갑을 노리며 따라와요 (손재주 판정)', '드로우인지 그림자인지 모를 것이 골목 끝에서 사라져요', '빛을 팔아요: 양초 한 토막 2 cp, 이 아래선 금보다 귀해요', '언더마운틴에서 올라온 모험가가 피투성이로 쓰러져 있어요', '밀수꾼들이 석궁을 겨눈 채 길을 막아요 (통행료 5 sp 또는 전투)', '무너진 벽 너머에서 이상한 마법 냄새가 나요 — 할라스터의 흔적?', '경비대는 여기까지 내려오지 않아요. 싸움이 나도 아무도 안 와요 (전투 가능)']],
     dock: ['부두 구역', ['생선 상자가 쏟아져 길이 미끄러워요', '짐꾼 둘이 누구 짐인지 말다툼 중, 말리면 소문 하나', '술 취한 선원이 노래를 부르며 따라와요', '갈매기가 누군가의 빵을 낚아채 가요', '부두 경비가 수상한 배를 찾는다며 묻고 다녀요', '물에 빠진 아이 장난감, 건져 주면 고맙다며 조개 하나', '소매치기가 일행 주머니를 노려요 (지각 DC 13)', '흥정 소리 요란한 생선 경매가 열려요']],
     south: ['남부 구역', ['대상 행렬이 길을 막아 한참 기다려요', '말 장수가 "말 보러 오라"며 소매를 끌어요', '마구간 냄새가 진동하는 골목', '여행자 숙소 앞 길거리 악사의 공연', '낙타를 처음 본 아이들이 몰려 있어요', '짐수레 바퀴가 빠져 도움을 청해요', '하프링 가족이 길을 물어요', '빈 상자 더미 위에서 졸던 개가 짖어요']],
     trades: ['무역 구역', ['길드 행진이 지나가요, 깃발이 화려해요', '가게 주인이 신상품 시식을 권해요', '도둑 맞았다며 소리치는 상인, 범인은 이미 사라짐', '시티 워치 순찰대가 지나가며 인사해요', '광장의 공공 낭독자가 오늘 소식을 읽어요', '마차끼리 부딪혀 말싸움이 붙었어요', '노점에서 수상하게 싼 보석을 팔아요 (가짜)', '전단을 나눠 주는 아이: 내일 밤 공연 안내']],
@@ -10144,8 +10148,8 @@ on('ready', () => {
   //  초안: 경비대가 많은 성채·바다·북부는 빠르고, 부두·들판·남부·절벽 아래는 느려요. 값은 !경비대 기준 <구역> N 으로 바꿀 수 있어요.
   if (!S.guard || typeof S.guard !== 'object') S.guard = { on: null, base: {}, cur: null };
   const GD = S.guard; GD.base = GD.base || {};
-  const GD_DEF = { castle: 3, sea: 4, north: 5, trades: 4, dead: 6, south: 7, field: 7, dock: 8, under: 8, harbor: 6 };
-  const GD_NM = { castle: '성채 구역', sea: '바다 구역', north: '북부 구역', trades: '무역 구역', dead: '망자의 도시', south: '남부 구역', field: '들판 구역', dock: '부두 구역', under: '절벽 아래 구역', harbor: '깊은물 항구' };
+  const GD_DEF = { castle: 3, sea: 4, north: 5, trades: 4, dead: 6, south: 7, field: 7, dock: 8, under: 8, harbor: 6, downshadow: 12 };
+  const GD_NM = { castle: '성채 구역', sea: '바다 구역', north: '북부 구역', trades: '무역 구역', dead: '망자의 도시', south: '남부 구역', field: '들판 구역', dock: '부두 구역', under: '절벽 아래 구역', harbor: '깊은물 항구', downshadow: '다운섀도우' };
   const gdOn = () => GD.on != null ? !!GD.on : W8_DH();
   const gdAt = () => { const T0 = S.wdT || {}; return (T0.city && T0.city !== 'waterdeep') ? '' : (T0.at || ''); };
   const gdRounds = k => GD.base[k] != null ? GD.base[k] : (GD_DEF[k] != null ? GD_DEF[k] : 6);
@@ -11041,6 +11045,121 @@ on('ready', () => {
       if (!sdReveal(h, null)) toGM(line('', '3칸 안에 숨긴 비밀문(Door)이 없어요.', '#777')); return; }
   } catch (e) { log(SCRIPT + ' 483: ' + e); } });
 
+  // ===== v2.10.93 (485): 효과음 — 문 · 자물쇠 · 동전 · 상점 종 · 종이 넘김 · 모닥불 (주크박스 '효과음' 폴더, 한 번만 재생 — 장면·날씨 소리는 그대로) =====
+  //  문(Door) 열림 → 문_나무_열림/삐걱, 닫힘 → 문_나무_닫힘. 문 1.5칸 안 GM 층 토큰 '문 창살…' → 창살, '문 철…' → 철문, '문 석…' → 석문 소리.
+  //  비밀문이 드러남(isSecret true→false, 483 자동 공개 포함) → 석문 소리. 잠긴 문이 풀림(isLocked true→false) · !함정 해제 → 자물쇠 딸깍.
+  //  !분배 (PC·기타·공용·돈나눔) · !줍기 공개 → 동전. !상점 <이름> → 상점 종. !공개 <id> · !줍기 단서/살핌 → 종이 넘기는 소리.
+  //  !긴휴식 (마을 밖) → 모닥불 (반복) — 시간대가 바뀌거나 [모닥불 끄기] · 20분 지나면 꺼져요.
+  //  끄기: !pc set sfxOn off (GM 패널 설정). !효과음시험 = 폴더에서 찾은 파일 목록.
+  const SFX_NORM = s => String(s || '').replace(/\.(mp3|ogg|wav)$/i, '').replace(/[\s_\-·]+/g, '').toLowerCase();
+  const SFX_KEY = {
+    woodOpen: [/^문나무열림/], woodCreak: [/^문나무삐걱/], woodClose: [/^문나무닫힘/], bars: [/^문창살/], iron: [/^문철$/, /^문철/, /철문/],
+    stone: [/^문석문$/, /^문석$/, /^문석문(?!\d)/, /비밀문/], coin: [/^동전짤랑/, /^동전/], unlock: [/자물쇠|잠금|딸깍|해제|unlock|lockclick/], bell: [/상점종|종소리|^종$|벨|bell/],
+    page: [/종이|책장|페이지|넘기|넘김|page|paper/], fire: [/모닥불|장작|캠프파이어|campfire|bonfire/] };
+  const sfxTracks = () => { try { const f = (typeof jbFolders === 'function' ? jbFolders() : []).find(x => /효과음/.test(x.n || '')); return f ? (f.i || []).filter(x => typeof x === 'string').map(id => getObj('jukeboxtrack', id)).filter(Boolean) : []; } catch (e) { return []; } };
+  const sfxTrack = key => { const L = sfxTracks(), R = SFX_KEY[key] || []; for (const re of R) { const t = L.find(x => re.test(SFX_NORM(x.get('title')))); if (t) return t; } return null; };
+  const sfxPlay = (...keys) => { if (S.sfxOn === false) return false; const k = keys[randomInteger(keys.length) - 1]; const tr = sfxTrack(k) || keys.map(sfxTrack).find(Boolean); if (!tr) return false;
+    tr.set({ playing: false }); setTimeout(() => { try { tr.set({ playing: true, softstop: false, loop: false }); } catch (e) {} }, 120); return true; };
+  const sfxNear = (d, re) => { try { const pid = d.get('_pageid'), x = +d.get('x') || 0, y = +d.get('y') || 0;
+    return findObjs({ type: 'graphic', _pageid: pid, layer: 'gmlayer' }).some(t => re.test(t.get('name') || '') && Math.min(Math.hypot(t.get('left') - x, t.get('top') - y), Math.hypot(t.get('left') - x, t.get('top') + y)) <= 105); } catch (e) { return false; } };
+  let sfxDoorAt = 0;
+  on('change:door', (d, prev) => { try { if (!prev) return; const now = Date.now();
+    if (prev.isSecret && !d.get('isSecret')) { sfxDoorAt = now; return void sfxPlay('stone'); }
+    if (prev.isLocked && !d.get('isLocked')) { sfxDoorAt = now; return void sfxPlay('unlock'); }
+    if (!!d.get('isOpen') === !!prev.isOpen || now - sfxDoorAt < 400) return; sfxDoorAt = now;
+    if (sfxNear(d, /^\s*문\s*창살/)) return void sfxPlay('bars');
+    if (sfxNear(d, /^\s*문\s*철/)) return void sfxPlay('iron');
+    if (sfxNear(d, /^\s*문\s*석/)) return void sfxPlay('stone');
+    return void (d.get('isOpen') ? sfxPlay('woodOpen', 'woodCreak') : sfxPlay('woodClose')); } catch (e) { log(SCRIPT + ' 문 소리: ' + e); } });
+  // 모닥불: 긴 휴식 동안 반복
+  const sfxFireOff = () => { const F = S.sfxFire; if (!F) return; S.sfxFire = null; const t = getObj('jukeboxtrack', F.id); if (t && t.get('playing')) t.set({ playing: false, softstop: false }); };
+  const sfxFireOn = () => { if (S.sfxOn === false) return; const ML = S.meal || {}; if (ML.place && ML.place.kind === 'town') return; const tr = sfxTrack('fire'); if (!tr) return;
+    sfxFireOff(); tr.set({ playing: true, softstop: false, loop: true }); S.sfxFire = { id: tr.id, tod: CAL.tod, day: CAL.day, at: Date.now() };
+    toGM(line('', `모닥불 소리 — 긴 휴식 동안 (시간대가 바뀌면 꺼져요) ${smallBtn('모닥불 끄기', '!효과음 모닥불끔')}`, '#7a4a2a')); };
+  setInterval(() => { try { const F = S.sfxFire; if (!F) return; if (F.tod !== CAL.tod || F.day !== CAL.day || Date.now() - F.at > 20 * 60000) sfxFireOff(); } catch (e) {} }, 5000);
+  on('chat:message', msg => { try { if (msg.type !== 'api') return; const c = String(msg.content || '').trim(), gm = playerIsGM(msg.playerid);
+    if (/^!분배\s+\S/.test(c) && !/^!분배\s+(기록지움|되돌리기|도움|목록)(\s|$)/.test(c) && !/\s버림(\s|$)/.test(c)) return void sfxPlay('coin');
+    if (/^!줍기\s+공개\s/.test(c)) return void sfxPlay('coin');
+    if (/^!줍기\s+(단서|살핌)\s/.test(c) || /^!공개\s+\S+$/.test(c)) return void sfxPlay('page');
+    if (/^!함정\s+해제\s/.test(c) && gm) return void sfxPlay('unlock');
+    if (/^!상점\s+\S/.test(c) && !/^!상점\s+(정리완료|연결|초기화|반영|도움)(\s|$)/.test(c)) return void sfxPlay('bell');
+    if (/^!(pc\s+)?(긴휴식|longrest)(\s|$)/i.test(c) && gm) return void sfxFireOn();
+    if (/^!효과음\s+모닥불끔$/.test(c) && gm) { sfxFireOff(); return toGM(line('', '모닥불 소리를 껐어요.', '#777')); }
+    if (/^!효과음시험$/.test(c) && gm) { const L = Object.keys(SFX_KEY).map(k => { const t = sfxTrack(k); return `${k} ${t ? esc(t.get('title')) : '<b>없음</b>'}`; });
+      toGM(line('', `효과음 ('효과음' 폴더): ${L.join(' · ')} · ${S.sfxOn === false ? '꺼짐' : '켜짐'}`, '#555')); }
+  } catch (e) { log(SCRIPT + ' 485: ' + e); } });
+
+  // ===== 장면 배경 (scene, 12/1) — 시간 카드·휴식 카드 뒤에 계절·날씨·지역·휴식 그림 (저널 상단 띠와 같은 퍼블릭 도메인 그림) =====
+  //  그림: 저널 사이트 img/scene/<키>_<번호>.webp (어둡게·비네트 처리해 둠). 계절·날씨·밤은 같은 날 같은 그림, 지형·휴식·워터딥 구역은 카드마다 무작위(구역 그림이 1장이면 그 1장).
+  //  고르는 순서: 언더다크 > 밤 시간대 > 궂은 날씨(폭풍·눈·비·안개) > 지역(워터딥 구역 wd_<S.wdT.at> · 마을·도시·항구·숲·산·해안·늪) > 계절.
+  //  직접 고르기: 저널 핸드아웃 이름이 '배경 <이름>'(예: 배경 봄, 배경 숲 2)이고 그림이 있으면 그 키는 핸드아웃 그림만 써요.
+  //   휴식 카드도 이 그림(핸드아웃 '배경 짧은휴식' / '배경 긴휴식'으로 직접 고르기). !배경 끔이면 예전 '짧은휴식…'/'긴휴식…'·'시간배경' 핸드아웃 그림.
+  //  !시간 배경 <주소>로 정한 배경은 그대로 제일 먼저. GM: !배경 (지금 고른 그림) · !배경 켬|끔 · !배경 보기 <이름> · !배경 고정 <이름>|풀기
+  if (typeof S.scnOn !== 'boolean') S.scnOn = true;
+  const SCN_BASE = 'https://arcadelt123-hash.github.io/Phandelverdelver/img/scene/';
+  const SCN_N = {"autumn": 3, "city": 5, "coast": 4, "fog": 3, "forest": 5, "harbor": 5, "long": 3, "mountain": 5, "night": 3, "rain": 3, "short": 3, "spring": 3, "storm": 3, "summer": 3, "swamp": 4, "town": 5, "underdark": 5, "wd_castle": 7, "wd_dead": 2, "wd_dock": 5, "wd_downshadow": 3, "wd_field": 5, "wd_harbor": 3, "wd_north": 3, "wd_sea": 2, "wd_south": 4, "wd_trades": 2, "wd_under": 1, "winter": 3};
+  const SCN_KO = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울', rain: '비', snow: '눈', fog: '안개', storm: '폭풍', night: '밤',
+    town: '마을', city: '도시', harbor: '항구', forest: '숲', mountain: '산', coast: '해안', swamp: '늪', underdark: '언더다크', short: '짧은 휴식', long: '긴 휴식',
+    wd_castle: '성채 구역', wd_sea: '바다 구역', wd_north: '북부 구역', wd_trades: '무역 구역', wd_south: '남부 구역', wd_dock: '부두 구역', wd_field: '들판 구역', wd_dead: '망자의 도시', wd_under: '절벽 아래 구역', wd_harbor: '깊은물 항구', wd_downshadow: '다운섀도우' };
+  const scnKey = w => { const q = String(w || '').replace(/\s+/g, ''); return Object.keys(SCN_KO).find(k => k === q || SCN_KO[k].replace(/\s+/g, '') === q) || ''; };
+  const scnHash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); };
+  const scnHo = k => findObjs({ type: 'handout' }).filter(h => (h.get('name') || '').replace(/\s+/g, '').indexOf('배경' + SCN_KO[k].replace(/\s+/g, '')) === 0 && h.get('avatar')).map(h => h.get('avatar'));
+  const scnList = k => { if (!k) return []; const ho = scnHo(k); if (ho.length) return ho; const n = SCN_N[k] || 0; const o = []; for (let i = 1; i <= n; i++) o.push(pcDrv(`${SCN_BASE}${k}_${i}.webp`)); return o; };
+  const SCN_RND = ['town', 'city', 'harbor', 'forest', 'mountain', 'coast', 'swamp', 'underdark', 'short', 'long'];   // 지형·휴식: 카드마다 무작위
+  const scnPick = (k, salt) => { const L = scnList(k); if (!L.length) return '';
+    if (SCN_RND.includes(k) || /^wd_/.test(k)) return L[randomInteger(L.length) - 1];
+    return L[scnHash(`${CAL.year}|${CAL.month}|${CAL.day}|${k}|${salt || ''}`) % L.length]; };   // 계절·날씨·밤: 같은 날은 같은 그림
+  const SCN_TER = { '숲': 'forest', '정글': 'forest', '산': 'mountain', '언덕': 'mountain', '해안': 'coast', '늪': 'swamp', '습지': 'swamp', '언더다크': 'underdark',
+    '들판': 'town', '초원': 'town', '농지': 'town', '계곡': 'town', '황야': 'town', '설원': 'winter', '툰드라': 'winter' };
+  const scnSeason = () => { const mo = CAL.month; return mo <= 1 || mo === 11 ? 'winter' : mo <= 4 ? 'spring' : mo <= 7 ? 'summer' : 'autumn'; };
+  const scnRegion = () => { try {
+      const P = (S.meal && S.meal.place) || null, nm = `${(P && P.name) || ''} ${CAL.place || ''}`;
+      if (/다운\s*섀도|다운\s*쉐도|downshadow/i.test(nm) && SCN_N.wd_downshadow) return 'wd_downshadow';   // 언더마운틴 맨 윗층 빈민가 (장소 이름으로)
+      if (S.wdT && S.wdT.on && S.wdT.at && (!S.wdT.city || S.wdT.city === 'waterdeep') && SCN_N['wd_' + S.wdT.at] && (!P || P.kind === 'town')) return 'wd_' + S.wdT.at;   // 워터딥 구역 (DH 이동: S.wdT.at)
+      if (/항구|부두|선착장|harbou?r|dock/i.test(nm)) return 'harbor';
+      if (!P || P.kind === 'town') {
+        if (/워터딥|waterdeep|네버윈터|neverwinter|발더스|baldur|도시/i.test(nm) || /dragon/i.test(String(S.journalUrl || ''))) return 'city';
+        return P ? 'town' : '';
+      }
+      const t = typeof fgTer === 'function' ? fgTer() : (S.lastTer || '');
+      return SCN_TER[t] || '';
+    } catch (e) { return ''; } };
+  const scnWx = w => { w = String(w || ''); if (!w) return ''; if (/뇌우|강풍|폭풍/.test(w)) return 'storm'; if (/눈|폭설|서리|혹한/.test(w)) return 'snow'; if (/비|소나기|폭우/.test(w)) return 'rain'; if (/안개/.test(w)) return 'fog'; return ''; };
+  const scnWhy = () => {
+    if (S.scnFix && SCN_KO[S.scnFix]) return [S.scnFix, '고정'];
+    const r = scnRegion();
+    if (r === 'underdark') return ['underdark', '지역'];
+    if (CAL.tod >= 7 && CAL.tod <= 10) return ['night', '시간대'];
+    const w = scnWx(CAL.weather); if (w) return [w, '날씨'];
+    if (r) return [r, '지역'];
+    return [scnSeason(), '계절'];
+  };
+  // 시간 카드 (calCard에서 부름): '' 이면 예전 배경 그대로
+  globalThis.__scnCal = () => { if (!S.scnOn || CAL.bg) return ''; const [k] = scnWhy(); return scnPick(k) || scnPick(k === 'snow' ? 'winter' : scnSeason()); };
+  const scnBox = (img, inner, pad) => `<div style="margin:2px -6px;background-color:#16100a;background-image:url('${esc(img)}');background-size:cover;background-position:center;background-repeat:no-repeat;` +
+    `border:1px solid #6b5426;border-radius:4px;padding:${pad};color:#f3e6c4;text-shadow:0 1px 2px #000,0 0 6px #000;font-family:${T.font};font-size:13px;line-height:1.45;">${inner}</div>`;
+  globalThis.__scnWrap = (img, inner) => { let t = String(inner).replace(/#1d140b/gi, '#f6ead0').replace(/#6b2d0e/gi, '#f0c878'), sub = '';
+    t = t.replace(/\s*<span style="font-style:italic;opacity:0\.75;">\(([^<]*)\)<\/span>/, (m0, d) => { sub = d; return ''; });   // 달 별칭은 날짜 아래 작은 줄로 (카드 밖으로 안 튀어나오게)
+    if (sub) t = t.replace('</div>', `</div><div style="font-size:11px;font-style:italic;opacity:0.75;margin-top:-1px;">${sub}</div>`);
+    return scnBox(img, t, '18px 14px 18px 14px'); };
+  // 휴식 카드 (restCard에서 부름): 켜져 있으면 예전 '짧은휴식…'/'긴휴식…' 핸드아웃 대신 (끄면 예전 그림)
+  globalThis.__scnRest = (kind, r) => { if (!S.scnOn) return ''; const k = kind === 'long' ? 'long' : 'short'; const img = scnPick(k, Date.now()); if (!img) return '';
+    const sub = (r && r.lines && r.lines[0]) ? `<div style="margin-top:4px;font-size:12px;opacity:0.92;">${r.lines[0]}</div>` : '';
+    return scnBox(img, `<div style="font-size:18px;font-weight:bold;font-variant:small-caps;letter-spacing:3px;color:#f0c878;">${esc((r && r.title) || SCN_KO[k])}</div>${sub}`, '30px 16px 30px 16px'); };
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api') return; const c = String(msg.content || '').trim(); const m = c.match(/^!배경(?:\s+(.*))?$/); if (!m) return;
+    if (!playerIsGM(msg.playerid)) return; const w = (m[1] || '').trim().split(/\s+/).filter(Boolean);
+    if (w[0] === '켬' || w[0] === '끔') { S.scnOn = w[0] === '켬'; return toGM(line('', `장면 배경 ${S.scnOn ? '켬' : '끔 (예전 시간배경 그림)'}`, '#5a4a2a')); }
+    if (w[0] === '고정') { const k = scnKey(w.slice(1).join('')); if (w[1] === '풀기' || !k) { delete S.scnFix; return toGM(line('', '장면 배경 고정 풀기 — 날씨·지역·계절로 골라요', '#5a4a2a')); }
+      S.scnFix = k; return toGM(line('', `장면 배경을 <b>${SCN_KO[k]}</b>(으)로 고정 · 풀려면 !배경 고정 풀기`, '#5a4a2a')); }
+    if (w[0] === '보기') { const k = scnKey(w.slice(1).join('')); if (!k) return toGM(line('', '이름: ' + Object.values(SCN_KO).join(', '), '#5a4a2a'));
+      const L = scnList(k); return toGM(L.map((u, i) => scnBox(u, `<b>${SCN_KO[k]} ${i + 1}/${L.length}</b>`, '26px 16px 26px 16px')).join('') || line('', '그림 없음', '#5a4a2a')); }
+    const [k, why] = scnWhy();
+    return toGM(box(head('장면 배경', '#5a4a2a') + body(
+      `<div>${S.scnOn ? '켜짐' : '<b>꺼짐</b>'} · 지금: <b>${SCN_KO[k]}</b> (${why}) · 지역 ${SCN_KO[scnRegion()] || '모름'} · 날씨 ${esc(CAL.weather || '—')}</div>` +
+      `<div style="margin-top:4px;">${btn(S.scnOn ? '끄기' : '켜기', S.scnOn ? '!배경 끔' : '!배경 켬', '#555')} ${btn('지금 그림 보기', '!배경 보기 ' + SCN_KO[k].replace(/\s+/g, ''), '#5a4a2a')} ${btn('고정', '!배경 고정 ?{이름|' + Object.values(SCN_KO).map(x => x.replace(/\s+/g, '')).join('|') + '}', '#5a4a2a')} ${S.scnFix ? btn('고정 풀기', '!배경 고정 풀기', '#555') : ''}</div>` +
+      `<div style="margin-top:4px;font-size:11px;opacity:0.8;">직접 고르기: 핸드아웃 '배경 ${SCN_KO[k]}'에 그림을 넣으면 그 그림만 써요.</div>`, 'padding:6px 10px;')));
+  } catch (e) { log(SCRIPT + ' 배경: ' + e); } });
   // ===== v2.10.35: state 정리 — 지워진 토큰의 기록, 오래된 일회성 기록을 지워요 (부팅 20초 뒤 + 하루마다)
   const stPrune = () => { const n = {}, gone = id => !getObj('graphic', id), cut = (k, test) => { const o = S[k]; if (!o || typeof o !== 'object') return; let c = 0; Object.keys(o).forEach(id => { if (test(id, o[id])) { delete o[id]; c++; } }); if (c) n[k] = c; };
     ['dmgTaken', 'death', 'acBuff', 'found', 'trapOff', 'hmk', 'tintSave', 'bi'].forEach(k => cut(k, id => gone(id)));
