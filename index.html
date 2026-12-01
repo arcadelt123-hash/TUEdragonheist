@@ -10548,11 +10548,13 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (AUTH_S.gm && !plView()) r20Wait(() => { try { sessSumOpen(); } catch (e) {} });
     }
     window.r20SessOf = since => { try { return JSON.parse(localStorage.getItem('r20Sess') || '[]').filter(x => x && (x.t || 0) >= since).pop() || null; } catch (e) { return null; } };
+    function r20PendKnown(x) { const t = r20QstNorm(String(x.title || '').replace(/^\s*\d+\s*회차\s*[·:]\s*/, '')); if (!t || /[✓✔]/.test(x.title) || /^새로운퀘스트$|로운퀘스트$/.test(t)) return true;
+      return (state.quests || []).some(q => { if (!q) return false; if (q.gb === x.id) return true; const n = r20QstNorm(q.title); return n && (n === t || t.endsWith(n) || n.endsWith(t)); }); }
     (function asksBoot() {   // GM 화면: 지금 보드의 못 끝낸 약속·질문 → 확장 → Roll20 세션 시작 브리핑
       const go = async () => { try { if (!(AUTH_S.gm && !plView())) return; const d = await gbDataNow(); if (!d || !d.teams) return; const tm = d.teams.find(t => t.id === d.team) || d.teams[0], bd = tm && ((tm.boards || []).find(b => b.id === tm.cur) || (tm.boards || [])[0]); if (!bd) return;
         const list = []; (bd.boxes || []).forEach(x => { if (x && x.t === 'chk') (x.items || []).forEach(it => { if (it && !it.done && !it.carried && String(it.t || '').trim()) list.push({ k: it.k === 'p' ? 'p' : 'q', t: String(it.t).slice(0, 160), who: String(it.who || '').slice(0, 30) }); }); });
         const pend = []; (bd.boxes || []).forEach(x => { if (!x || x.pub) return; if (x.t === 'memo' && !(x.st > 0) && x.kind !== 'NPC') pend.push({ id: x.id, k: x.kind || '단서', t: String(x.title || String(x.body || '').split('\n')[0] || '').slice(0, 80) });
-          else if (x.t === 'text' && String(x.title || '').trim()) pend.push({ id: x.id, k: '퀘스트', t: String(x.title).slice(0, 80) }); });
+          else if (x.t === 'text' && String(x.title || '').trim() && !r20PendKnown(x)) pend.push({ id: x.id, k: '퀘스트', t: String(x.title).slice(0, 80) }); });   // 2026-12-01: 이미 저널에 있는 퀘스트·✓·'새로운 퀘스트'는 빼요
         window.postMessage({ src: 'r20jh-journal', type: 'asks', list: list.slice(0, 30), pend: pend.filter(x => x.t).slice(0, 40) }, '*'); } catch (e) {} };
       window.r20AsksNow = go;
       setTimeout(go, 25000); setInterval(go, 15 * 60000);
