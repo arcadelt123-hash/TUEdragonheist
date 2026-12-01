@@ -70,6 +70,11 @@ window.addEventListener('message', (e) => {
   if (typeof d.cmd === 'string') { if (/^!상점반영 /.test(d.cmd)) return void shopIn(d.cmd.slice(0, 100000)); if (/^!(장면|몬스터|이름공개|여행) [^\n]{1,80}$/.test(d.cmd)) modSend(d.cmd); return; }
   const G = SHIM && SHIM.G; if (!G) return; const c = G.findObjs({ type: 'character', name: EXT_NM })[0]; if (!c) return;
   if (d.type === 'modRestore' && d.v && d.v.s) { const v = d.v; extAttr(G, c, 'jl_restore', '').set('current', JSON.stringify({ id: String(v.id || '').slice(0, 24), at: +v.at || Date.now(), why: String(v.why || '').slice(0, 40), s: String(v.s) })); return; }
+  if (d.type === 'fvInfo') { const at = extAttr(G, c, 'jl_info', ''); let y = {}; try { y = JSON.parse(at.get('current') || '{}') || {}; } catch (x) {}
+    const nx = Object.assign({}, y, { next: d.next || null, wander: d.wander || null }); if (JSON.stringify({ n: nx.next, w: nx.wander }) !== JSON.stringify({ n: y.next || null, w: y.wander || null })) at.set('current', JSON.stringify(Object.assign(nx, { t: Date.now() })));
+    const qd = extAttr(G, c, 'quest_due', ''), q = (d.quests || []).slice(0, 60); let old = ''; try { old = JSON.stringify(JSON.parse(qd.get('current') || '{}').q || []); } catch (x) {} if (old !== JSON.stringify(q)) qd.set('current', JSON.stringify({ t: Date.now(), q })); return; }
+  if (d.type === 'sellReq' && d.s && d.s.rid) { const s = d.s, at = extAttr(G, c, 'jl_sell', '[]'); let L = []; try { L = JSON.parse(at.get('current') || '[]'); } catch (x) {} if (!Array.isArray(L)) L = [];
+    if (L.some((x) => x && x.rid === s.rid)) return; L = L.filter((x) => x && Date.now() - (x.at || 0) < 3600000).concat([{ rid: String(s.rid).slice(0, 40), n: String(s.n || '').slice(0, 40), t: String(s.t || '').slice(0, 200), at: Date.now() }]).slice(-8); at.set('current', JSON.stringify(L)); return; }
   if (d.type === 'asks' && Array.isArray(d.list)) { const at = extAttr(G, c, 'jl_info', ''); let y = {}; try { y = JSON.parse(at.get('current') || '{}') || {}; } catch (x) {}
     at.set('current', JSON.stringify(Object.assign({}, y, { t: Date.now(), asks: d.list.slice(0, 30), pend: Array.isArray(d.pend) ? d.pend.slice(0, 40) : (y.pend || null) }))); }
 });

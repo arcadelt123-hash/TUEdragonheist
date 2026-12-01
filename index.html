@@ -3076,7 +3076,7 @@
       const gm = !!(AUTH_S && AUTH_S.gm) && !plView();
       if (v.ev === 'gmcast') { if (!gm) window.gmCastShow(v); return; }
       if (v.ev === 'trade') { if (gm) [3500, 9000].forEach(ms => setTimeout(() => { try { syncMergeFromServer(); } catch (e) {} setTimeout(r20Pub, 1500); }, ms)); return; }
-      if (v.ev === 'sell' && gm) { window.__sellLive[v.rid] = Date.now(); if (v.q && v.q.id) { window.__sellQ[v.q.id] = v.q; sellReqInject(); } [4000, 10000].forEach(ms => setTimeout(() => { try { syncMergeFromServer(); } catch (e) {} }, ms)); }
+      if (v.ev === 'sell' && gm) { try { window.fvPost && window.fvPost({ type: 'sellReq', s: { rid: v.rid, n: v.n || (v.q && (v.q.pc || v.q.who)) || '', t: v.t || '' } }); } catch (e) {} window.__sellLive[v.rid] = Date.now(); if (v.q && v.q.id) { window.__sellQ[v.q.id] = v.q; sellReqInject(); } [4000, 10000].forEach(ms => setTimeout(() => { try { syncMergeFromServer(); } catch (e) {} }, ms)); }
       if (v.ev === 'sellcancel' && gm) {
         delete window.__sellLive[v.rid];
         try { const b = state.boardTex; shopSellDrop(v.rid); (b.pcs || []).forEach(p => { const it = ((p.sheet || {}).detail || {}).items; (it || []).forEach(x => { if (x && x.sellPend === v.rid) delete x.sellPend; }); }); if (state.viewMode === 'journal' && state.jView === 'shop') { const a = document.activeElement; if (!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) renderShop(); } } catch (e) {}
@@ -10695,6 +10695,18 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
     // 2026-12-01: Foundry 창이 연 저널이면 Roll20 확장 대신 Foundry 모듈로 보내요 (상점 반영·장면·이름 공개 명령, Mod 백업 복원, 약속·질문 목록)
     window.addEventListener('message', e => { try { if (e.source !== window || !window.opener) return; const d = e.data; if (!d || d.src !== 'r20jh-journal') return;
       if (typeof d.cmd !== 'string' && !/^(modRestore|asks)$/.test(d.type || '')) return; FV_ORIGINS.forEach(o => { try { window.opener.postMessage(d, o); } catch (x) {} }); } catch (x) {} });
+    window.fvPost = m => { try { if (!window.opener) return; FV_ORIGINS.forEach(o => { try { window.opener.postMessage(Object.assign({ src: 'r20jh-journal' }, m), o); } catch (x) {} }); } catch (e) {} };
+    // Foundry 창이 연 GM 저널: 마감 있는 퀘스트 · 다음 세션(구글 캘린더) · 준비된 떠돌이 상인 → Foundry Mod (세션 시작 브리핑·퀘스트 마감 알림). Roll20에서는 확장이 서버에서 읽던 것
+    (function fvInfoBoot() { if (!window.opener) return;
+      const go = async () => { try { if (!(AUTH_S && AUTH_S.gm && !plView())) return;
+        const quests = (state.quests || []).filter(q => q && (q.status || 'active') === 'active' && q.gameDue).slice(0, 60).map(q => ({ t: String(q.title || '').slice(0, 80), due: String(q.gameDue).slice(0, 40) }));
+        let wander = null; try { wander = shopsList().filter(x => x && x.wander && x.off).map(x => String(x.name || '떠돌이 상인').slice(0, 30)).slice(0, 6); } catch (e) {}
+        let next = null; try { const a = new Date(), b = new Date(Date.now() + 60 * 864e5); const t = await fetchGet('calList&from=' + encodeURIComponent(a.toISOString()) + '&to=' + encodeURIComponent(b.toISOString())); const j = typeof t === 'string' ? JSON.parse(t) : t;
+          const ev = (j && Array.isArray(j.events) ? j.events : []).filter(x => x && x.start && (x.allDay ? new Date(String(x.start).slice(0, 10) + 'T23:59:59') : new Date(x.start)) >= a).sort((x, y) => String(x.start).localeCompare(String(y.start)));
+          const e = ev.find(x => /세션|session|d&d|dnd|판델버|하이스트|heist/i.test(String(x.title || ''))) || ev[0]; if (e) next = { title: String(e.title || '').slice(0, 60), start: String(e.start), allDay: !!e.allDay }; } catch (e) {}
+        window.fvPost({ type: 'fvInfo', quests, next, wander }); } catch (e) {} };
+      window.fvInfoNow = go; setTimeout(go, 30000); setInterval(go, 10 * 60000);
+    })();
     window.addEventListener('message', e => {
       if (e.source !== window && !fvFrom(e)) return; const d = e.data; if (!d || d.src !== 'r20jh-ext') return;
       if (d.type === 'ping') { fvHello(); return; }
