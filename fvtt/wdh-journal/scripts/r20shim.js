@@ -247,6 +247,18 @@ export function makeShim(opts) {
   async function turnSet(v) {   // Mod가 턴 순서를 바꾸면 같은 맨 앞 토큰으로 차례를 옮겨요 (순서 자체는 Foundry 선제권을 따라요)
     try { const L = JSON.parse(v || '[]'), c = game.combat; if (!c || !L.length) return; const first = L[0]; const i = c.turns.findIndex((x) => x.tokenId === first.id); if (i >= 0 && i !== c.turn) await c.update({ turn: i }); } catch (e) {}
   }
+  // 문: Foundry 벽 중 문(door 1 = 문, 2 = 비밀문). 좌표는 Roll20처럼 한 칸 70, y는 음수
+  const doorW = (wl) => { const sc = wl.parent, g = GRID(sc), c = wl.c || [0, 0, 0, 0];
+    return wrap('door', wl.id, (p) => { switch (p) { case '_id': case 'id': return wl.id; case '_type': return 'door'; case '_pageid': case 'pageid': return sc?.id || '';
+      case 'x': return (c[0] + c[2]) / 2 * 70 / g; case 'y': return -(c[1] + c[3]) / 2 * 70 / g; case 'isOpen': return wl.ds === 1; case 'isLocked': return wl.ds === 2;
+      case 'isSecret': return wl.door === 2; default: return ''; } },
+    (p, v) => { const t = v === true || v === 'true'; if (p === 'isSecret') return wl.update({ door: t ? 2 : 1 }); if (p === 'isOpen') return wl.update({ ds: t ? 1 : 0 }); if (p === 'isLocked') return wl.update({ ds: t ? 2 : 0 }); }); };
+  const allDoors = () => game.scenes.contents.flatMap((sc) => sc.walls.contents.filter((wl) => wl.door > 0).map(doorW));
+  // 굴림 표: Mod가 만드는 Roll20 굴림 표는 메모리(MEM)에 두고 r20state와 같이 저장해요
+  MEM.rt = MEM.rt || {}; MEM.ti = MEM.ti || {};
+  const memW = (type, bag, o) => wrap(type, o.id, (p) => (p === '_id' || p === 'id') ? o.id : (p === '_type' ? type : (o[p.replace(/^_(?=rollabletableid)/, '')] ?? '')), (p, v) => { o[p.replace(/^_/, '')] = v; }, () => { delete bag[o.id]; W.delete(type + ':' + o.id); });
+  const rtAll = () => Object.values(MEM.rt).map((o) => memW('rollabletable', MEM.rt, o));
+  const tiAll = () => Object.values(MEM.ti).map((o) => memW('tableitem', MEM.ti, o));
   campaign.computedSummary = opts.summary || {};
   const Campaign = () => campaign;
 
@@ -263,8 +275,11 @@ export function makeShim(opts) {
       case 'path': case 'pathv2': case 'text': return Object.values(FAKE).filter((o) => o._type === type).map(fakeW);
       case 'page': return game.scenes.contents.map(pageW);
       case 'jukeboxtrack': return allSnd();
+      case 'door': return allDoors();
       case 'campaign': return [campaign];
-      case 'rollabletable': case 'tableitem': case 'deck': case 'card': case 'playlist': return [];
+      case 'rollabletable': return rtAll();
+      case 'tableitem': return f && (f.rollabletableid || f._rollabletableid) ? tiAll().filter((x) => x.get('rollabletableid') === (f.rollabletableid || f._rollabletableid)) : tiAll();
+      case 'deck': case 'card': case 'playlist': return [];
       default: return [];
     }
   }
@@ -283,6 +298,9 @@ export function makeShim(opts) {
       case 'path': case 'pathv2': case 'text': return FAKE[id] ? fakeW(FAKE[id]) : null;
       case 'page': { const sc = game.scenes.get(id); return sc ? pageW(sc) : null; }
       case 'jukeboxtrack': return allSnd().find((x) => x.id === id) || null;
+      case 'door': return allDoors().find((x) => x.id === id) || null;
+      case 'rollabletable': return MEM.rt[id] ? memW('rollabletable', MEM.rt, MEM.rt[id]) : null;
+      case 'tableitem': return MEM.ti[id] ? memW('tableitem', MEM.ti, MEM.ti[id]) : null;
       case 'ability': case 'macro': return byType(type).find((x) => x.id === id) || null;
       case 'campaign': return campaign;
       default: return null;
@@ -291,6 +309,8 @@ export function makeShim(opts) {
   function createObj(type, props) {
     props = Object.assign({}, props || {});
     switch (type) {
+      case 'rollabletable': { const o = Object.assign({ id: nid(), name: '', showplayers: true }, props); MEM.rt[o.id] = o; return memW('rollabletable', MEM.rt, o); }
+      case 'tableitem': { const o = { id: nid(), rollabletableid: props.rollabletableid || props._rollabletableid || '', name: props.name || '', weight: props.weight ?? 1, avatar: props.avatar || '' }; MEM.ti[o.id] = o; return memW('tableitem', MEM.ti, o); }
       case 'attribute': { const o = { id: nid(), characterid: props.characterid, name: props.name, current: props.current ?? '', max: props.max ?? '' }; MEM.attr[o.id] = o; return attrW(o); }
       case 'character': { const o = Object.assign({ id: nid(), name: '캐릭터', controlledby: '', inplayerjournals: '', archived: false, avatar: '' }, props); MEM.char[o.id] = o; return charF(o); }
       case 'handout': return hoCreate(props);

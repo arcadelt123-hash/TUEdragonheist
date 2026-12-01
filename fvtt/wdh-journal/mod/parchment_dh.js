@@ -4311,7 +4311,7 @@ on('ready', () => {
     return { trap: /^\s*함정/.test(n), dc: det ? +det[1] : null, abil: sv ? sv[1] : null, sdc: sv ? +sv[2] : null,
       dmg: dm ? dm[0].replace(/\s+/g, '') : null, range: rg ? +rg[1] : 10, label: cleanName(n) || (/^\s*함정/.test(n) ? '함정' : '숨겨진 것') };
   };
-  const hiddenOnPage = pageid => findObjs({ type: 'graphic', pageid, layer: 'gmlayer' }).filter(t => /(지각|DC)\s*\d+|^\s*함정/i.test(t.get('name') || ''));
+  const hiddenOnPage = pageid => findObjs({ type: 'graphic', pageid, layer: 'gmlayer' }).filter(t => /(지각|DC)\s*\d+|^\s*함정/i.test(t.get('name') || '') && !/^\s*(숨긴|주운)\s*물건/.test(t.get('name') || ''));   // v2.10.87: 숨긴 물건은 루팅 블록이 맡아요
   const passive = async tok => {
     const ch = getObj('character', tok.get('represents'));
     if (!ch) return null;
@@ -4350,6 +4350,7 @@ on('ready', () => {
         if (pp === undefined) pp = await passive(pc);
         if (pp != null && pp >= H.dc) {
           S.found[h.id] = tokName(pc);
+          try { if (/비밀\s*문/.test(h.get('name') || '') && typeof sdReveal === 'function') sdReveal(h, pc); } catch (e) {}   /* v2.10.91: 맵의 비밀 Door 공개 */
           toGM(line('', `<b>${esc(tokName(pc))}</b> (수동 지각 ${pp}) — <b>${esc(H.label)}</b> 발견 (DC ${H.dc}) ` +
             btn('알리기', `!발견 알림 ${h.id} ${pc.id}`, T.blue).replace('padding:2px 8px', 'padding:0 6px') + smallBtn('맵에 꺼내기', `!발견 꺼내기 ${h.id}`), T.blue));
           sessLog('발견', `${esc(tokName(pc))} — ${esc(H.label)}`);
@@ -4798,9 +4799,10 @@ on('ready', () => {
           return true;
         }
         if (w[0] === '발동' && h) { const pc = tokById(w[2]); if (pc) fireTrap(h, pc); return true; }
+        if (/^\d+\s*[-~]\s*\d+$/.test(w[0] || '') || w[0] === '그림' || w[0] === '치우기') return true;   /* v2.10.88: !함정 1-4 3 · 그림 · 치우기는 480 블록 */
         if (w[0] === '초기화') { S.trapOff = {}; S.trapIn = {}; S.found = {}; toGM(line('', '함정·발견 기록을 처음으로 돌렸어요.', '#777')); return true; }
         toGM(box(head('함정 · 비밀 (GM 레이어 토큰 이름으로 설정)', T.red) + body(
-          `<div style="font-size:12px;">비밀문 지각13 · 함정 화살 지각13 민첩15 2d10 · 함정 구덩이 민첩12 2d6 범위15</div>` +
+          `<div style="font-size:12px;">비밀문 지각13 · 함정 화살 지각13 민첩15 2d10 · 함정 구덩이 민첩12 2d6 범위15 · 숨긴 물건 지각13 단검, 20 gp (!루팅 설정)</div>` +
           `<div style="font-size:11px;color:${T.muted};margin-top:3px;">PC가 다가오면 수동 지각과 비교 (기본 10ft) · 함정 칸에 들어가면 GM에게 발동 버튼 · 효과음 재생목록의 Trap 소리 재생</div>` +
           `<div style="margin-top:4px;">${btn('기록 초기화', '!함정 초기화', '#555')}</div>`)));
         return true;
@@ -6622,7 +6624,8 @@ on('ready', () => {
     if (/^(켬|켜기|on)$/.test(sub)) { S.watchOn = true; return toGM(line('', '긴 휴식 때 불침번 카드 켬', '#555')); }
     if (/^(끔|끄기|off)$/.test(sub)) { S.watchOn = false; return toGM(line('', '긴 휴식 때 불침번 카드 끔', '#555')); }
     if (sub === '조우') { let h = parseInt(m[3], 10);
-      if (!(h >= 1 && h <= 8)) { if (randomInteger(100) > S.encPct) return toGM(line('', `밤 조우 판정 (${S.encPct}%) — 조용한 밤이었어요.`, '#777')); h = randomInteger(8); }
+      if (!(h >= 1 && h <= 8)) { const cpA = (globalThis.__campAdj && globalThis.__campAdj(true)) || 0, ep = Math.max(0, Math.min(100, S.encPct + cpA)), cpT = cpA ? ` · 야영지 ${cpA > 0 ? '+' : '−'}${Math.abs(cpA)}` : '';   /* v2.10.86 야영지 */
+        if (randomInteger(100) > ep) return toGM(line('', `밤 조우 판정 (${ep}%${cpT}) — 조용한 밤이었어요.`, '#777')); h = randomInteger(8); }
       wtWho(h).then(w => w && toGM(line('', wtNote(h, w) + ' ' + smallBtn('모두에게 알리기', `!불침번 알림 ${h}`), '#2f3e5c'))); return; }
     if (sub === '알림') { const h = parseInt(m[3], 10); if (!(h >= 1 && h <= 8)) return; wtWho(h).then(w => w && toAll(line('', wtNote(h, w), '#2f3e5c'))); return; }
   } catch (e) { log(SCRIPT + ' 불침번: ' + e); } });
@@ -8321,7 +8324,8 @@ on('ready', () => {
     if (P.k === 'day') { xpPop(pid); return xpDayRes(P, nm, total, nat, how); }
     if (P.k === 'find') return xpFindRes(P, nm, total, nat, how);
     if (P.k === 'hunt') return xpHuntRes(P, nm, total, nat, how);
-    if (P.k === 'know') return xpKnowRes(P, nm, total, nat, how); };
+    if (P.k === 'know') return xpKnowRes(P, nm, total, nat, how);
+    if (globalThis.__xpK && globalThis.__xpK[P.k]) return globalThis.__xpK[P.k](P, nm, total, nat, how); };   // v2.10.87: 다른 블록의 판정 (수색)
 
   // ---- 하루 발견 ----
   const xpGuide = gid => { const L = navPCs(); return (gid && L.find(c => c.id === gid)) || (S.navG && L.find(c => c.id === S.navG)) || L[0] || null; };
@@ -8648,7 +8652,7 @@ on('ready', () => {
   const hrO = k => (S[k] && typeof S[k] === 'object') ? S[k] : null;
   const hrF = (k, f, dflt) => ({ get: () => { const o = hrO(k); return !!o && (dflt ? o[f] !== false : !!o[f]); }, set: v => { const o = hrO(k); if (o) o[f] = !!v; }, has: () => !!hrO(k) });
   const hrS = (f, dflt) => ({ get: () => dflt ? S[f] !== false : !!S[f], set: v => { S[f] = !!v; }, has: () => true });
-  const LE_NM = { fish: '낚시', busk: '거리 공연', book: '책 읽기', bath: '목욕탕·온천', fest: '축제 놀이', garden: '판달린 텃밭', camp: '모닥불 앞 시간', junk: '잡동사니 손보기', look: '높은 곳 둘러보기', help: '일손 돕기', tat: '문신 가게', hunt: '사냥', trap: '덫 놓기', forage: '약초·버섯 채집', clam: '조개 캐기', bee: '벌집 따기', cook: '모닥불 요리', dive: '호수 잠수', scare: '허수아비', rub: '탁본·노트' };
+  const LE_NM = { fish: '낚시', busk: '거리 공연', book: '책 읽기', bath: '목욕탕·온천', fest: '축제 놀이', garden: '판달린 텃밭', camp: '모닥불 앞 시간', junk: '잡동사니 손보기', look: '높은 곳 둘러보기', help: '일손 돕기', tat: '문신 가게', hunt: '사냥', trap: '덫 놓기', forage: '약초·버섯 채집', clam: '조개 캐기', bee: '벌집 따기', cook: '모닥불 요리', dive: '호수 잠수', scare: '허수아비', rub: '탁본·노트', mail: '편지 쓰기', pet: '동행 돌보기' };
   // [키, 묶음, 이름, 접근자, 이 게임 기본값, (보일 게임 'pv'|'dh'), 켬/끔 대신 쓰는 말 [켬말, 끔말]]
   const HR_SW = () => {
     const L = [
@@ -8686,7 +8690,8 @@ on('ready', () => {
       ['spkOn', '전투·기타 보조', '긴 지속 주문 시계', hrS('spkOn', true), true],
       ['todLight', '전투·기타 보조', '시간대에 따라 맵 밝기', hrS('todLight', true), true],
       ['grow', '전투·기타 보조', 'PC 성장 카드 (레벨이 오르면)', hrF('grow', 'on', true), true],
-      ['cbtMap', '전투·기타 보조', '전투 난이도 알림 (GM만)', hrF('cbt', 'map', true), true], ['cbtTac', '전투·기타 보조', '전투 시작 전술 메모 (GM만)', hrF('cbt', 'tac', true), true], ['cbtRules', '전투·기타 보조', '!규칙 빠른 찾기 (PL)', hrF('cbt', 'rules', true), true]];
+      ['loot', '전투·기타 보조', '몬스터 루팅·숨긴 물건·!수색', hrF('loot', 'on', true), true], ['lootGm', '전투·기타 보조', '루팅·숨긴 물건 결과 GM이 먼저 확인', hrF('loot', 'gm', false), false],
+      ['cbtMap', '전투·기타 보조', '전투 난이도 알림 (GM만)', hrF('cbt', 'map', true), true], ['cbtTac', '전투·기타 보조', '전투 시작 전술 메모 (GM만)', hrF('cbt', 'tac', true), true], ['cbtRules', '전투·기타 보조', '!규칙 빠른 찾기 (PL)', hrF('cbt', 'rules', true), true], ['cbtWx', '전투·기타 보조', '전투 시작 날씨·시간 영향 (GM만)', hrF('cbt', 'wx', true), true]];
     const LE0 = hrO('lei'); if (LE0 && LE0.on) Object.keys(LE0.on).forEach(k => L.push(['le_' + k, '여가 활동', LE_NM[k] || k, { get: () => !!S.lei.on[k], set: v => { S.lei.on[k] = !!v; }, has: () => true },
       ({ garden: !HR_DH, camp: !HR_DH, junk: !HR_DH, look: !HR_DH, help: !HR_DH, hunt: !HR_DH, trap: !HR_DH, forage: !HR_DH, bee: !HR_DH, cook: !HR_DH, dive: !HR_DH, scare: !HR_DH, tat: HR_DH })[k] != null ? ({ garden: !HR_DH, camp: !HR_DH, junk: !HR_DH, look: !HR_DH, help: !HR_DH, hunt: !HR_DH, trap: !HR_DH, forage: !HR_DH, bee: !HR_DH, cook: !HR_DH, dive: !HR_DH, scare: !HR_DH, tat: HR_DH })[k] : true]));
     return L.filter(x => x[3].has() && (!x[5] || x[5] === (HR_DH ? 'dh' : 'pv')));
@@ -9015,7 +9020,7 @@ on('ready', () => {
   //    기도·명상 = 다음 날 첫 내성 굴림 유리함 · 지도 정리(지능(역사) DC 10) = 다음 날 길잡이 생존 +3 · 별 보기 = 다음 날(15 이상 이틀) 날씨 미리 정함
   if (!S.lei || typeof S.lei !== 'object') S.lei = {};
   const LE = S.lei, LE_DH = /dragon/i.test(String(S.journalUrl || ''));
-  if (!LE.on) LE.on = {}; [['fish', 1], ['busk', 1], ['book', 1], ['bath', 1], ['fest', 1], ['garden', !LE_DH], ['camp', !LE_DH], ['junk', !LE_DH], ['look', !LE_DH], ['help', !LE_DH], ['tat', LE_DH], ['hunt', !LE_DH], ['trap', !LE_DH], ['forage', !LE_DH], ['clam', 1], ['bee', !LE_DH], ['cook', !LE_DH], ['dive', !LE_DH], ['scare', !LE_DH], ['rub', 1]].forEach(([k, v]) => { if (LE.on[k] == null) LE.on[k] = !!v; });
+  if (!LE.on) LE.on = {}; [['fish', 1], ['busk', 1], ['book', 1], ['bath', 1], ['fest', 1], ['garden', !LE_DH], ['camp', !LE_DH], ['junk', !LE_DH], ['look', !LE_DH], ['help', !LE_DH], ['tat', LE_DH], ['hunt', !LE_DH], ['trap', !LE_DH], ['forage', !LE_DH], ['clam', 1], ['bee', !LE_DH], ['cook', !LE_DH], ['dive', !LE_DH], ['scare', !LE_DH], ['rub', 1], ['mail', 1], ['pet', 1]].forEach(([k, v]) => { if (LE.on[k] == null) LE.on[k] = !!v; });
   LE.xb = LE.xb || {}; LE.bathOk = LE.bathOk || {}; LE.tatDone = LE.tatDone || {}; LE.fz = LE.fz || null;
   LE.day = LE.day || {}; LE.buf = LE.buf || {}; LE.bk = LE.bk || {}; LE.fish = LE.fish || {}; LE.wxQ = LE.wxQ || {};
   LE.g = LE.g || { n: 2, cells: [null, null], sit: false, here: null, ev: null };
@@ -9068,7 +9073,7 @@ on('ready', () => {
       if (r.tot >= 20) { const k = randomInteger(6), x = LE_FRARE[k - 1]; if (k === 4) { const sp = leDN(2, 6); h += `<br>그리고 <b>${x[0]}</b>: ${sp} sp`; dtPay(ch, sp * 10, '낚시'); } else { h += `<br>그리고 <b>${esc(x[0])}</b>`; jbagPush(nm, x[1], 1, '낚시', true); } if (x[2]) gm = `${esc(nm)}의 낚시: ${esc(x[1])} — ${x[2]}`; } }
     if (n) { jbagPush(nm, LE_FIT, n, '낚시', true); const F = LE.fish[ch.id] = LE.fish[ch.id] || { d: leToday(), n: 0 }; if (F.d !== leToday()) { F.d = leToday(); F.n = 0; } F.n += n;
       h += `<br>${btn('소금으로 절이기', `!여가 절임 ${ch.id}`, LE_C)}<span style="font-size:11px;"> 소금 1개 → 3일 보관</span>`; }
-    toAll(leCard(ch, h)); if (gm) toGM(line('', gm, LE_C)); leLog(`${nm} 낚시 ${r.tot}${n ? ` · 물고기 ${n}` : ''}`); };
+    toAll(leCard(ch, h)); if (gm) toGM(line('', gm, LE_C)); leLog(`${nm} 낚시 ${r.tot}${n ? ` · 물고기 ${n}` : ''}`); if (n) leTopFish(ch, LE.fish[ch.id].n); };
   const leSalt = (ch) => { const F = LE.fish[ch.id], s = leHas(ch, /소금|salt/i); if (!F || !F.n) return leTell(ch, leCard(ch, '오늘 잡은 날물고기가 없어요.'));
     if (!s) return leTell(ch, leCard(ch, '가방에 소금이 없어요.'));
     const n = Math.min(F.n, (leHas(ch, new RegExp('^' + LE_FIT.replace(/[()]/g, '\\$&'))) || [0, F.n])[1]); jbagPush(ch.get('name'), s[0], -1, '절임', true); jbagPush(ch.get('name'), LE_FIT, -n, '절임', true); jbagPush(ch.get('name'), LE_FSALT, n, '절임', true); F.n = 0;
@@ -9099,7 +9104,7 @@ on('ready', () => {
     if (cp) dtPay(ch, cp, '공연'); if (candy) jbagPush(nm, '사탕', 1, '공연', true);
     LE.rq = LE.rq || {}; if (rx === 6 || rx === 7) LE.rq[ch.id] = rx;
     toAll(leCard(ch, h)); if (gmPick) toGM(line('', `${esc(nm)} 공연 관객 반응 고르기: ${btn('7 앙코르', `!여가 반응 ${ch.id} 7`, LE_C)} ${btn('8 여행자의 소문', `!여가 반응 ${ch.id} 8`, LE_C)}`, LE_C));
-    leLog(`${nm} ${long ? '긴 ' : ''}공연 ${r.tot} · ${candy ? '사탕' : leCoin(cp)}`); };
+    leLog(`${nm} ${long ? '긴 ' : ''}공연 ${r.tot} · ${candy ? '사탕' : leCoin(cp)}`); if (r.tot >= 10) leRepAdd(ch, 'busk', r.tot >= 20 ? 2 : 1, pl); };
 
   // ---- 모닥불 앞 시간 (판델버) ----
   const LE_CF = { star: ['별 보기', '맑은 밤', '다음 날 날씨를 미리 알아요 (15 이상 이틀치)'], sharp: ['칼 갈기', '숫돌', `다음 날 첫 전투에서 베기·찌르기 무기로 처음 맞힌 공격 피해 +${LE_SHARP}`],
@@ -9125,7 +9130,7 @@ on('ready', () => {
     leBuf(ch, k); toAll(leCard(ch, `${c[0]} (1시간)<br>${c[2]}`)); leLog(`${nm} ${c[0]}`); };
   const leBufTxt = (cid, b) => { const c = getObj('character', cid); return c ? `${esc(c.get('name'))}: ${LE_CF[b.k][0]}` : ''; };
   // 굴림 훅 (handleSheetRoll에서 부름): 활시위 명중 · 칼 갈기 피해 · 기도 내성 유리
-  globalThis.__leiRoll = r => { try { if (!r || r.total == null) return; const ch = findChar(unesc(strip(r.who || ''))); if (!ch) return;
+  globalThis.__leiRoll = r => { try { if (!r || r.total == null) return; try { if (typeof lePetRoll === 'function' && lePetRoll(r)) return; } catch (e) {} const ch = findChar(unesc(strip(r.who || ''))); if (!ch) return;
     if (!r.isDmg && !r.isAtk) { const sx = leSoc(ch, strip(String(r.title || ''))); if (sx) { r.total += sx.n; r.sub = (r.sub ? r.sub + ' · ' : '') + sx.why; } }
     const b = LE.buf[ch.id]; if (!b || b.d !== leToday()) return;
     const title = strip(String(r.title || '')), inF = LE.f.on && b.fid === LE.f.id, add = (n, why) => { r.total += n; r.sub = (r.sub ? r.sub + ' · ' : '') + why; };
@@ -9211,7 +9216,7 @@ on('ready', () => {
     if (k === 'pie') { let ok = 0; const L = []; const b = await saveBonus({ id: 'lei', get: x => x === 'represents' ? ch.id : '' }, '건강').catch(() => 0); for (let i = 0; i < 3; i++) { const d = randomInteger(20), v = d + (b || 0); if (v >= 12) ok++; L.push(v); } sc = ok; txt = `건강 내성 ${L.join(' · ')} → <b>${ok}번</b> 성공 (DC 12)`; }
     else if (k === 'tgt') { const dx = await abilMod(ch, '민첩'); let pb = 2; try { const v = await GC(ch.id, 'pb'); pb = num(v && typeof v === 'object' ? (v.value != null ? v.value : v.total) : v) || 2; } catch (e) {} const L = [0, 1, 2].map(() => randomInteger(20) + dx + pb); sc = L.reduce((a, x) => a + x, 0); txt = `원거리 공격 ${L.join(' + ')} = <b>${sc}</b>`; }
     else { const r = k === 'rid' ? await leRoll(ch, 'history', '지능', { mod: 0 }) : await leRoll(ch, k === 'pig' ? 'acrobatics' : 'athletics'); if (k === 'rid') { const im = await abilMod(ch, '지능'), d = r.nat; sc = d + im; txt = `지능 <b>${sc}</b> (${d} ${im >= 0 ? '+' : ''}${im})`; } else { sc = r.tot; txt = r.txt; } }
-    F.e[k][ch.id] = sc; toAll(leCard(ch, `${esc(F.nm)} · <b>${LE_FZ[k][0]}</b> 참가 (2 cp)<br>${txt}`)); leLog(`${ch.get('name')} 축제 ${LE_FZ[k][0]} ${sc}`); };
+    F.e[k][ch.id] = sc; toAll(leCard(ch, `${esc(F.nm)} · <b>${LE_FZ[k][0]}</b> 참가 (2 cp)<br>${txt}`)); leLog(`${ch.get('name')} 축제 ${LE_FZ[k][0]} ${sc}`); leRepAdd(ch, 'fz', 1); };
   const leFzEnd = (k, forced) => { const F = leFzOpen(); if (!F || !LE_FZ[k] || F.done[k]) return; const E = F.e[k] || {}, ids = Object.keys(E); if (!ids.length && !forced) return; F.done[k] = true;
     const nm = id => { const c = getObj('character', id); return c ? c.get('name') : '?'; };
     if (k === 'tug') { const tot = ids.reduce((a, id) => a + E[id], 0), npc = ids.reduce(a => a + randomInteger(20) + 3, 0), win = tot > npc;
@@ -9259,7 +9264,7 @@ on('ready', () => {
     if (D.help) return leTell(ch, leCard(ch, '일손 돕기는 하루 한 번이에요.')); if (D.long) return leTell(ch, leCard(ch, '오늘은 긴 공연을 해서 다른 여가 활동을 못 해요.'));
     D.help = true; D.half = true; D.any++; const k = randomInteger(6), x = LE_HELP[k - 1]; x[1].forEach(([n, c]) => jbagPush(nm, n, c, '일손 돕기', true));
     toAll(leCard(ch, `판달린 일손 돕기 (반나절) · d6 ${k}<br><b>${x[0]}</b><br>답례: ${x[2] || x[1].map(([n, c]) => `${n} ${c}`).join(', ')} · 오늘 식사는 마을에서 해결했어요.`));
-    if (k === 6) toGM(line('', `${esc(nm)}이(가) 광산 짐을 나르며 들은 소문을 정해 주세요. ${btn('소문 보내기', `!여가 힌트 ${ch.id} ?{소문 한 줄}`, LE_C)}`, LE_C)); leLog(`${nm} 일손 돕기 ${x[0]}`); };
+    if (k === 6) toGM(line('', `${esc(nm)}이(가) 광산 짐을 나르며 들은 소문을 정해 주세요. ${btn('소문 보내기', `!여가 힌트 ${ch.id} ?{소문 한 줄}`, LE_C)}`, LE_C)); leLog(`${nm} 일손 돕기 ${x[0]}`); leRepAdd(ch, 'help', 2, lePlace() || '판달린'); };
 
   // ---- 문신·장신구 가게 (DH) ----
   const leTat = (msg, ch, kind, gp, design) => { const nm = ch.get('name'), cp = Math.round((parseFloat(gp) || 0) * 100); if (!(cp > 0)) return;
@@ -9281,7 +9286,7 @@ on('ready', () => {
     h += `<b>${G0[1]}</b> 발견! 원거리 공격 <b>${at}</b> <span style="font-size:11px;">(${d} +${dx + pb}) vs AC ${G0[0]}</span><br>`;
     if (hit) { const loot = G0[2].concat(G0[3] ? [G0[3][randomInteger(2) - 1]] : []); loot.forEach(([n, c]) => jbagPush(nm, n, c, '사냥', true)); h += `잡았어요! ${loot.map(([n, c]) => `${n} ${c}`).join(', ')}`; }
     else { const ar = leHas(ch, /^(화살|arrows?|투석구\s*탄|sling)/i); if (ar) jbagPush(nm, ar[0], -1, '사냥', true); h += `${d === 1 ? '활시위가 미끄러졌어요. ' : ''}놓쳤어요.${ar ? ` ${esc(ar[0])} 1개를 잃었어요.` : ''}`; }
-    toAll(leCard(ch, h)); leLog(`${nm} 사냥 ${r.tot}/${at}${hit ? ' 성공' : ''}`); };
+    toAll(leCard(ch, h)); leLog(`${nm} 사냥 ${r.tot}/${at}${hit ? ' 성공' : ''}`); if (hit) leTopHunt(ch, LE_HUNT.indexOf(G0), G0[1]); };
   const LE_ODD = ['화난 오소리가 걸렸어요. 풀어 주다 손을 물려 1d4 피해', '덫 주변에 작은 발자국이 잔뜩… 고블린인 것 같아요', '덫은 비었는데 옆에 3 cp가 놓여 있어요. 누가 토끼를 사 간 걸까요?', '아기 여우가 덫 옆에서 자고 있어요', '덫이 통째로 사라졌어요. 뭔가 큰 게 끌고 갔어요', '덫에 걸린 건… 파티 누군가의 양말이에요'];
   const leTrap = (msg, ch) => { const nm = ch.get('name'); LE.trap = LE.trap || {}; if (LE.trap[ch.id]) return leTell(ch, leCard(ch, '이미 덫을 놓았어요. 아침에 확인해요.'));
     const sn = leHas(ch, /덫|올가미|snare|trap/i), cord = sn ? null : leHas(ch, /끈|힘줄|노끈|rope|string|twine/i); if (!sn && !cord) return leTell(ch, leCard(ch, '덫이나 끈이 있어야 덫을 놓을 수 있어요.'));
@@ -9331,14 +9336,18 @@ on('ready', () => {
   const leDie = lv => lv >= 15 ? 12 : lv >= 10 ? 10 : lv >= 5 ? 8 : 6;   // 바드의 영감 주사위처럼 (1–4 d6 · 5–9 d8 · 10–14 d10 · 15+ d12)
   const leCook = async (msg, ch) => { const D = leD(ch.id), nm = ch.get('name');
     if (D.camp) return leTell(ch, leCard(ch, '모닥불 앞 활동은 밤마다 하나만 해요.'));
-    const food = leHas(ch, /휴대식량|식량|ration/i), add = leBag(ch).find(x => /고기|물고기|조개|꿀|약초|은잎풀|버섯|캐모마일|로즈힙/.test(x[0]) && !(food && x[0] === food[0]));
+    const food = leHas(ch, /휴대식량|식량|ration/i), adds = leBag(ch).filter(x => /고기|물고기|조개|꿀|약초|은잎풀|버섯|캐모마일|로즈힙/.test(x[0]) && !(food && x[0] === food[0])), add = adds.find(x => LE.rec[leRecKey(x[0])] && !LE.rec[leRecKey(x[0])].bad) || adds[0];
     if (!food || !add) return leTell(ch, leCard(ch, `요리에는 식량 1개와 고기·물고기·조개·꿀·약초 중 하나가 있어야 해요.${!food ? ' (식량 없음)' : ''}${!add ? ' (곁들일 재료 없음)' : ''}`));
     D.camp = true; D.any++; jbagPush(nm, food[0], -1, '요리', true); jbagPush(nm, add[0], -1, '요리', true);
-    const tool = !!leHas(ch, /요리\s*도구|cook/i), r = await leRoll(ch, 'survival', '지혜', { adv: tool, abOnly: '지혜' }); let lv = 1; try { const v = await GC(ch.id, 'level'); lv = num(v && typeof v === 'object' ? (v.value != null ? v.value : v.total) : v) || 1; } catch (e) {}
-    const die = leDie(lv); let h = `모닥불 요리 · ${esc(food[0])} + ${esc(add[0])}${tool ? ' · 요리 도구 (유리)' : ''}<br>${r.txt.replace('(생존)', '(요리)')}<br>`;
+    const rk = leRecKey(add[0]), rec = LE.rec[rk], known = !!(rec && !rec.bad), tool = !!leHas(ch, /요리\s*도구|cook/i), r = await leRoll(ch, 'survival', '지혜', { adv: tool || known, abOnly: '지혜', mod: tool && known ? 2 : 0, why: '요리 도구' }); let lv = 1; try { const v = await GC(ch.id, 'level'); lv = num(v && typeof v === 'object' ? (v.value != null ? v.value : v.total) : v) || 1; } catch (e) {}
+    const die = leDie(lv); let h = `모닥불 요리 · ${esc(food[0])} + ${esc(add[0])}${known ? ` · 요리법 「${esc(rec.nm)}」 (유리)` : ''}${tool ? ` · 요리 도구 (${known ? '+2' : '유리'})` : ''}<br>${rec && rec.bad ? `<i>(지난번 「${esc(rec.nm)}」의 그 재료예요…)</i><br>` : ''}${r.txt.replace('(생존)', '(요리)')}<br>`;
     if (r.nat === 1) { LE.meal = { d: leToday() + 1, bad: true, cook: nm }; h += '뭔가 잘못 들어갔어요… 내일 아침 다 같이 배탈이 날 것 같아요.'; }
     else if (r.tot >= 10) { LE.meal = { d: leToday() + 1, die, cook: nm }; h += `맛있는 한 끼! 내일 아침 파티 모두 <b>임시 HP 1d${die}</b>`; }
     else h += '먹을 만은 했어요. 특별한 효과는 없어요.';
+    if (r.nat === 1 && !rec) { LE.rec[rk] = { id: ++LE.recN, k: rk, nm: `금지된 ${rk} ${LE_RDISH[randomInteger(LE_RDISH.length) - 1]}`, by: nm, d: leToday(), n: 1, bad: true }; h += `<br>이 조합은 「${esc(LE.rec[rk].nm)}」(으)로 전설에 남았어요.`; }
+    else if (r.tot >= 15 && (!rec || rec.bad)) { const R = LE.rec[rk] = { id: ++LE.recN, k: rk, nm: `${nm}의 ${LE_RADJ[randomInteger(LE_RADJ.length) - 1]} ${rk} ${LE_RDISH[randomInteger(LE_RDISH.length) - 1]}`, by: nm, d: leToday(), n: 1 };
+      h += `<br><b>새 요리법!</b> 「${esc(R.nm)}」 — 다음에 ${esc(rk)}(으)로 요리하면 유리해요. ${smallBtn('이름 바꾸기', `!여가 요리이름 ${R.id} ?{요리 이름|${qsafe(R.nm)}}`)}`; }
+    else if (known && r.tot >= 10) { rec.n = (rec.n || 1) + 1; }
     toAll(leCard(ch, h)); leLog(`${nm} 요리 ${r.tot}`); };
   const leMealTick = t => { const M = LE.meal; if (!M || M.d > t) return; delete LE.meal; if (M.d < t) return;
     if (M.bad) return toAll(line('', `<b>배탈</b> — 어젯밤 ${esc(M.cook)}의 요리 탓에 다 같이 배가 아파요. 오전 동안 건강 내성이 불리해요.`, LE_C));
@@ -9373,6 +9382,29 @@ on('ready', () => {
   on('change:handout', (obj, prev) => { try { if (LE.on.rub === false) return; const now = String(obj.get('inplayerjournals') || ''), was = String((prev && prev.inplayerjournals) || '');
     if (!now || now === was || LE_NOTAK.test(obj.get('name') || '') || LE.clue[obj.id]) return; const nw = now.split(','), ow = was.split(','); if (!nw.some(x => x && !ow.includes(x))) return;
     toGM(line('', `<b>${esc(obj.get('name'))}</b>을(를) PL에게 보여 줬어요. 탁본·필기를 물어볼까요? ${btn('물어보기', `!여가 탁본제안 ${obj.id}`, LE_C)}`, LE_C)); } catch (e) {} });   // Foundry판: 바로 PL에게 보내지 않고 GM에게 먼저
+  // 단서 맞춰 보기: GM 메모에 [연결:이름]이 같은 핸드아웃 두 개 이상을 파티가 탁본·노트로 남겼으면 [맞춰 보기] 지능(조사) 12. 성공하면 GM이 알아낸 내용을 적어 보내요.
+  LE.lk = LE.lk || { g: {}, n: 0 };
+  if (LE.lk.dc == null) LE.lk.dc = 12;
+  const leLkDC = G => (G && G.dc) || LE.lk.dc || 12;
+  const leLkOut = (t, h) => t === '시험' ? toGM(h) : toAll(h);   // [연결:시험]은 GM에게만 (게임 안 시험용)
+  // [연결:이름] 또는 [연결:이름:15] (뒤 숫자 = 그 묶음의 지능(조사) 판정값)
+  const leLkTags = async ho => { const g = String(await leHoTxt(ho, 'gmnotes')).replace(/<[^>]*>/g, ' '), out = [];
+    g.replace(/\[\s*연결\s*[:：]\s*([^\]]+?)\s*\]/g, (m, t) => { const mm = t.trim().match(/^(.*?)(?:\s*[:：]\s*|\s+)(\d{1,2})$/); out.push(mm ? { t: mm[1].trim(), dc: +mm[2] } : { t: t.trim(), dc: 0 }); return m; }); return out.filter(x => x.t); };
+  const leLkScan = async () => { for (const hid of Object.keys(LE.clue)) { const ho = getObj('handout', hid); if (!ho) continue; for (const x of await leLkTags(ho)) { const t = x.t;
+      const G = LE.lk.g[t] = LE.lk.g[t] || { id: ++LE.lk.n, hs: [], done: null, tried: {} }; if (x.dc) G.dc = x.dc; if (!G.hs.includes(hid)) G.hs.push(hid); } }
+    return Object.keys(LE.lk.g).filter(t => LE.lk.g[t].hs.length >= 2 && !LE.lk.g[t].done); };
+  const leLkOpen = () => Object.keys(LE.lk.g).filter(t => LE.lk.g[t].hs.length >= 2 && !LE.lk.g[t].done);
+  const leLkNames = G => G.hs.map(h => { const ho = getObj('handout', h); return ho ? `「${esc(ho.get('name'))}」` : ''; }).filter(Boolean).join(' · ');
+  const leLkAnnounce = async () => { const was = leLkOpen().map(t => t + '|' + LE.lk.g[t].hs.length), now = await leLkScan();
+    now.filter(t => !was.includes(t + '|' + LE.lk.g[t].hs.length)).forEach(t => { const G = LE.lk.g[t];
+      leLkOut(t, line('', `<b>단서 맞춰 보기</b> — ${leLkNames(G)}<br>기록해 둔 자료끼리 뭔가 이어질 것 같아요. 지능(조사) ${leLkDC(G)}.<br>${lePcs().map(c => btn(`${c.get('name')} 맞춰 보기`, `!여가 맞춰보기 ${c.id} ${G.id}`, LE_C)).join('')}`, LE_C)); }); };
+  const leLkTry = async (msg, ch, id) => { const t = Object.keys(LE.lk.g).find(k => LE.lk.g[k].id === id), G = t && LE.lk.g[t]; if (!G) return; const nm = ch.get('name');
+    if (G.done) return leTell(ch, leCard(ch, `이미 ${esc(G.done.who)}이(가) 맞춰 봤어요.`));
+    if (G.tried[ch.id] === G.hs.length) return leTell(ch, leCard(ch, '지금 가진 자료로는 더 떠오르는 게 없어요. 새 자료를 기록하면 다시 해 볼 수 있어요.'));
+    G.tried[ch.id] = G.hs.length; const r = await leRoll(ch, 'investigation', '지능');
+    if (r.tot >= leLkDC(G)) { G.done = { who: nm, cid: ch.id, d: leToday() }; leLkOut(t, leCard(ch, `단서 맞춰 보기 · ${leLkNames(G)}<br>${r.txt}<br>뭔가 떠오르는 게 있습니다.`));
+      toGM(line('', `<b>단서 연결</b> [${esc(t)}] — ${esc(nm)}이(가) ${leLkNames(G)}을(를) 맞춰 봤어요. ${btn('알아낸 내용 보내기', `!여가 연결답 ${G.id} ?{${qsafe(nm)}이(가) 알아낸 것}`, LE_C)}`, LE_C)); }
+    else leLkOut(t, leCard(ch, `단서 맞춰 보기 · ${leLkNames(G)}<br>${r.txt}<br>책상 위에 자료를 늘어놓고 한참 노려봤지만 아직 모르겠어요.`)); leLog(`${nm} 단서 맞춰 보기 ${t} ${r.tot}`); };
   const leRub = async (msg, ch, hid, how) => { const ho = getObj('handout', hid || ''), nm = ch.get('name'); if (!ho) return; LE.rub = LE.rub || {}; const k = hid + '|' + ch.id;
     if (LE.clue[hid]) return leTell(ch, leCard(ch, `${esc(ho.get('name'))}은(는) 이미 ${esc(LE.clue[hid].who)}이(가) ${LE.clue[hid].how === '탁본' ? '탁본으로' : '노트로'} 남겼어요.`));
     if (LE.rub[k]) return leTell(ch, leCard(ch, '이 자료는 이미 한 번 시도했어요.'));
@@ -9380,46 +9412,143 @@ on('ready', () => {
     LE.rub[k] = 1; const draw = how === '노트' ? await leNeedDraw(ho) : true;
     const r = how === '탁본' ? await leRoll(ch, 'investigation', '지능', { abOnly: '지능', lbl: '지능' }) : draw ? await leRoll(ch, 'history', '지능') : { tot: 99, txt: '굴림 없이 받아 적었어요.' }; if (pp) jbagPush(nm, pp[0], -1, '탁본', true);
     const ok = r.tot >= 10; if (ok) { LE.clue[hid] = { how, who: nm, d: leToday() }; try { if (typeof globalThis.__leiClueDone === 'function') globalThis.__leiClueDone(hid); } catch (e) {} }
-    toAll(leCard(ch, `${how === '탁본' ? '탁본' : '필기'} · ${esc(ho.get('name'))}<br>${r.txt}<br>${ok ? '그대로 기록했어요. 저널 자료에 원문이 남아요.' : how === '탁본' ? '숯이 번져서 알아보기 힘들어요. 저널에는 기억나는 대로 남아요.' : '그림을 급하게 옮겨 그리다 보니 군데군데 틀렸어요. 저널에는 기억나는 대로 남아요.'}`)); leLog(`${nm} ${how} ${ho.get('name')} ${draw ? r.tot : '자동'}`); };
+    toAll(leCard(ch, `${how === '탁본' ? '탁본' : '필기'} · ${esc(ho.get('name'))}<br>${r.txt}<br>${ok ? '그대로 기록했어요. 저널 자료에 원문이 남아요.' : how === '탁본' ? '숯이 번져서 알아보기 힘들어요. 저널에는 기억나는 대로 남아요.' : '그림을 급하게 옮겨 그리다 보니 군데군데 틀렸어요. 저널에는 기억나는 대로 남아요.'}`)); leLog(`${nm} ${how} ${ho.get('name')} ${draw ? r.tot : '자동'}`); if (ok) leLkAnnounce().catch(e => log(SCRIPT + ' 연결: ' + e)); };
 
   // ---- 카드 ----
-  const leRow = ch => { const D = leD(ch.id), id = ch.id, b = LE.buf[id];
+  // v2.10.78h: 지금 있는 곳에 따라 카드가 달라져요. 마을 = 마을·도시 여가, 바깥 = 야영 여가, 모르면 다 보여요. 어디서나: 낚시·책·목욕·잡동사니·둘러보기·동행.
+  //  v2.10.78i: 분류는 GM이 활동마다 정해요 (야영 o · 마을 t · 도시 c, 여러 개 가능). 도시는 LE.city 목록에 있는 마을 이름.
+  LE.city = LE.city || ['워터딥', '네버윈터', '발더스 게이트', '발더스게이트']; LE.cat = LE.cat || {};
+  const LE_CAT0 = { fish: 'otc', busk: 'tc', book: 'otc', bath: 'otc', fest: 'tc', camp: 'o', junk: 'otc', look: 'otc', help: 't', tat: 'c', hunt: 'o', trap: 'o', forage: 'o', clam: 'o', bee: 'o', cook: 'o', dive: 'o', scare: 't', mail: 'tc', pet: 'otc', rumor: 'tc', sv: 'tc' };
+  const LE_CATN = { o: '야영', t: '마을', c: '도시' };
+  const leCat = k => LE.cat[k] != null ? LE.cat[k] : (LE_CAT0[k] || 'otc');
+  const leCtx = () => { try { const P = (S.meal && S.meal.place) || {}; if (P.kind === 'town') { const n = String(P.name || CAL.place || ''); return LE.city.some(c => c && n.includes(c)) ? 'c' : 't'; } return P.kind ? 'o' : ''; } catch (e) { return ''; } };
+  const leIn = (k, cx) => !cx || leCat(k).includes(cx);
+  const leRow = (ch, all) => { const D = leD(ch.id), id = ch.id, b = LE.buf[id], cx = all ? '' : leCtx(), LO = k => LE.on[k] && leIn(k, cx);
     const P = []; const pc = (on, lb, cmd) => { if (on) P.push([lb, btn(lb, cmd, LE_C)]); };   // Foundry판: 가나다 순으로 한 줄에 하나
-    pc(LE.on.fish, `낚시${D.fish ? ` (${D.fish}/2)` : ''}`, `!여가 낚시 ${id}`);
+    pc(LO('fish'), `낚시${D.fish ? ` (${D.fish}/2)` : ''}`, `!여가 낚시 ${id}`);
     const bq = ' ?{악기 숙련이 있는 악기로 연주하나요?|아니요,0|예,1} ?{함께 공연하는 사람이 있나요?|없어요,0|있어요,1}';
-    pc(LE.on.busk, '거리 공연 (1시간)', `!여가 공연 ${id} 짧게${bq}`); pc(LE.on.busk, '긴 공연 (반나절)', `!여가 공연 ${id} 길게${bq}`);
-    const campB = LE.on.camp ? `<div style="margin-top:2px;font-size:11px;">모닥불 앞 (밤에 하나):</div>` + btn('별 보기', `!여가 모닥불 ${id} star ?{어느 판정으로?|지혜(생존),0|지능(자연),1}`, '#3a3a5c') +
-      ['sharp', 'bow', 'armor', 'pray', 'map'].map(k => btn(LE_CF[k][0], `!여가 모닥불 ${id} ${k}`, '#3a3a5c')).join('') + (LE.on.cook ? btn('모닥불 요리', `!여가 요리 ${id}`, '#3a3a5c') : '') : '';
-    pc(LE.on.book, '책 읽기 (하루)', `!여가 책 ${id} ?{어떤 몬스터가 궁금한가요? (예: 고블린)} ?{어느 종류?|${Object.keys(LE_BKS).map(k => `${LE_BKS[k][0]} (${LE_BKS[k][1]}),${k}`).join('|')}} ?{어디서 읽나요?|서점 1 sp,shop|신전 서고 헌금 5 cp,temple|가진 책·주운 책 (무료),own}`);
-    pc(LE.on.bath, '목욕', `!여가 목욕 ${id} ?{어디서?|공중목욕탕 1 sp,bath|여관 뒤 목욕통 5 cp,tub|온천 (무료),spring}`);
-    pc(LE.on.fest && leFzOpen(), '축제 놀이', `!여가 축제 보기`);
-    pc(LE.on.hunt, '사냥 (반나절)', `!여가 사냥 ${id}`);
-    pc(LE.on.trap, LE.trap && LE.trap[id] ? '덫 확인' : '덫 놓기 (밤새)', LE.trap && LE.trap[id] ? `!여가 덫확인 ${id}` : `!여가 덫 ${id}`);
-    pc(LE.on.forage, '약초·버섯 채집', `!여가 채집 ${id}`);
-    pc(LE.on.clam, '조개 캐기 (해안)', `!여가 조개 ${id}`);
-    pc(LE.on.bee, '벌집 따기 (반나절)', `!여가 벌집 ${id} ?{어떻게 다가가나요?|조심조심 (동물 조련),animal|요령껏 (생존),survival}`);
-    pc(LE.on.dive, '호수 잠수', `!여가 잠수 ${id}`);
-    pc(LE.on.scare && LE.on.garden && leTown(), '허수아비 만들기', `!여가 허수아비 ${id} ?{허수아비 이름이나 얼굴 (예: 웃는 호박 머리)}`);
-    pc(LE.on.junk, '잡동사니 손보기', `!여가 잡동사니 ${id}`);
-    pc(LE.on.look, '높은 곳에서 둘러보기', `!여가 둘러보기 ${id}`);
-    pc(LE.on.help && leTown(), '판달린 일손 돕기', `!여가 일손 ${id}`);
-    pc(LE.on.tat, '문신·장신구 가게', `!여가 문신 ${id} ?{무엇을 하나요?|문신|피어싱|장신구} ?{값 (gp, 문신 1~5 · 피어싱·장신구 0.5~2)|1} ?{디자인}`);
-    const more = P.sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(x => `<div>${x[1]}</div>`).join('');
+    pc(LO('busk'), '거리 공연 (1시간)', `!여가 공연 ${id} 짧게${bq}`); pc(LO('busk'), '긴 공연 (반나절)', `!여가 공연 ${id} 길게${bq}`);
+    const campB = (LO('camp') ? `<div style="margin-top:2px;font-size:11px;">모닥불 앞 (밤에 하나):</div>` + btn('별 보기', `!여가 모닥불 ${id} star ?{어느 판정으로?|지혜(생존),0|지능(자연),1}`, '#3a3a5c') +
+      ['sharp', 'bow', 'armor', 'pray', 'map'].map(k => btn(LE_CF[k][0], `!여가 모닥불 ${id} ${k}`, '#3a3a5c')).join('') : '') + (LO('cook') ? btn('모닥불 요리', `!여가 요리 ${id}`, '#3a3a5c') + (Object.keys(LE.rec).length ? smallBtn(`요리법 ${Object.keys(LE.rec).length}`, '!여가 요리법') : '') : '');
+    pc(LO('book'), '책 읽기 (하루)', `!여가 책 ${id} ?{어떤 몬스터가 궁금한가요? (예: 고블린)} ?{어느 종류?|${Object.keys(LE_BKS).map(k => `${LE_BKS[k][0]} (${LE_BKS[k][1]}),${k}`).join('|')}} ?{어디서 읽나요?|서점 1 sp,shop|신전 서고 헌금 5 cp,temple|가진 책·주운 책 (무료),own}`);
+    pc(LO('bath'), '목욕', `!여가 목욕 ${id} ?{어디서?|공중목욕탕 1 sp,bath|여관 뒤 목욕통 5 cp,tub|온천 (무료),spring}`);
+    pc(LO('fest') && leFzOpen(), '축제 놀이', `!여가 축제 보기`);
+    pc(LO('hunt'), '사냥 (반나절)', `!여가 사냥 ${id}`);
+    pc(LO('trap'), LE.trap && LE.trap[id] ? '덫 확인' : '덫 놓기 (밤새)', LE.trap && LE.trap[id] ? `!여가 덫확인 ${id}` : `!여가 덫 ${id}`);
+    pc(LO('forage'), '약초·버섯 채집', `!여가 채집 ${id}`);
+    pc(LO('clam'), '조개 캐기 (해안)', `!여가 조개 ${id}`);
+    pc(LO('bee'), '벌집 따기 (반나절)', `!여가 벌집 ${id} ?{어떻게 다가가나요?|조심조심 (동물 조련),animal|요령껏 (생존),survival}`);
+    pc(LO('dive'), '호수 잠수', `!여가 잠수 ${id}`);
+    pc(LO('scare') && LE.on.garden && leTown(), '허수아비 만들기', `!여가 허수아비 ${id} ?{허수아비 이름이나 얼굴 (예: 웃는 호박 머리)}`);
+    pc(LO('junk'), '잡동사니 손보기', `!여가 잡동사니 ${id}`);
+    pc(LO('look'), '높은 곳에서 둘러보기', `!여가 둘러보기 ${id}`);
+    pc(LO('help') && leTown(), '판달린 일손 돕기', `!여가 일손 ${id}`);
+    pc(LO('tat'), '문신·장신구 가게', `!여가 문신 ${id} ?{무엇을 하나요?|문신|피어싱|장신구} ?{값 (gp, 문신 1~5 · 피어싱·장신구 0.5~2)|1} ?{디자인}`);
+    pc(LO('mail') && lePlace(), '편지 쓰기', `!여가 편지|${id}|?{누구에게? (예: 고향의 어머니, 판달린의 시장)}|?{어디로?|가까운 곳 (2~3일 · 2 cp),near|먼 곳 (5~10일 · 5 cp),far}|?{한 줄 내용 (GM이 답장 쓸 때 참고해요)}`);
+    pc(LO('rumor') && lePlace(), '술집 소문 모으기 (저녁 · 1 sp)', `!여가 소문 ${id}`);
+    if (LO('sv') && lePlace()) { const have = (LE.sv[id] || []).some(x => x.t === lePlace()), X = leSvFor(lePlace()); if (!have) pc(true, `${lePlace()} 기념품 (${X.p} sp)`, `!여가 기념품 ${id}`); }
+    if (LO('pet')) lePets(ch).forEach(pt => { pc(true, `${pt.get('name')} 쓰다듬기`, `!여가 돌보기 ${id} ${pt.id} pat`); pc(true, `${pt.get('name')} 훈련 (반나절)`, `!여가 돌보기 ${id} ${pt.id} train`); });
+    const more = P.sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(x => `<div>${x[1]}</div>`).join('') + ((LE.sv[id] || []).length ? `<div>${smallBtn(`기념품 ${LE.sv[id].length}`, `!여가 기념품함 ${id}`)}</div>` : '');
     return `<div style="margin:4px 0 2px;"><b>${esc(ch.get('name'))}</b>${D.long ? ' <span style="font-size:11px;">오늘 긴 공연을 했어요</span>' : ''}${b ? ` <span style="font-size:11px;color:${T.muted};">${b.d > leToday() ? '내일' : '오늘'}: ${LE_CF[b.k][0]}</span>` : ''}</div>${more}<div>${campB}</div>`; };
   const leHelp = () => `<div style="font-size:11px;color:${T.muted};margin-top:4px;">낚시: 강·호수·해안·부두에서 1시간, 지혜(생존), 낚시 도구 없으면 불리 · 공연: 마을에서 한 장소 하루 1번, 매력(공연), 같은 마을 4일째부터 −2` +
-    (LE.on.camp ? ' · 모닥불: 야영하는 밤에 하나, 효과는 다음 날 해 질 때까지' : '') + '</div>';
-  const leCardFor = L => box(head('여가 활동', LE_C) + body(L.map(leRow).join(''), 'padding:5px 10px;'));   // 설명(leHelp)은 GM 설정 카드에만
-  const leSet = () => box(head('여가 활동 설정 (GM)', LE_C) + body(Object.keys(LE.on).filter(k => !(HR_DH && /^(garden|help|scare)$/.test(k))).map(k => `${{ fish: '낚시', busk: '거리 공연', book: '책 읽기', bath: '목욕탕·온천', fest: '축제 놀이', garden: '판달린 텃밭', camp: '모닥불 앞 시간', junk: '잡동사니 손보기', look: '높은 곳에서 둘러보기', help: '판달린 일손 돕기', tat: '문신·장신구 가게', hunt: '사냥', trap: '덫 놓기', forage: '약초·버섯 채집', clam: '조개 캐기', bee: '벌집 따기', cook: '모닥불 요리', dive: '호수 잠수', scare: '허수아비', rub: '탁본·노트 (핸드아웃, 끄면 저널에 원문)' }[k] || k} ${LE.on[k] ? '켬' : '끔'} ${smallBtn(LE.on[k] ? '끄기' : '켜기', `!여가 설정 ${k} ${LE.on[k] ? '끔' : '켬'}`)}`).join('<br>') +
-    `<div style="margin-top:4px;">${btn('모두에게 여가 카드', '!여가 모두', LE_C)}${LE.on.garden ? btn('텃밭', '!여가 텃밭', LE_C) : ''}${LE.on.fest ? btn(leFzOpen() ? '축제 놀이 (열림)' : leFzToday() ? `축제 놀이 열기 (${esc(leFzToday())})` : '축제 놀이 열기 (명절 아님)', leFzOpen() ? '!여가 축제 보기' : '!여가 축제 열기', LE_C) : ''}</div>` +
+    (LE.on.camp && leIn('camp', leCtx()) ? ' · 모닥불: 야영하는 밤에 하나, 효과는 다음 날 해 질 때까지' : '') + '</div>';
+  const leCardFor = (L, all) => { const cx = all ? '' : leCtx(), tl = cx === 't' || cx === 'c' ? `${LE_CATN[cx]} 여가 · ${lePlace() || LE_CATN[cx]}` : cx === 'o' ? '야영 여가' : '여가 활동', sw = cx ? `<div style="margin-top:3px;">${smallBtn('다른 곳 여가도 보기', L.length === 1 ? `!여가 ${L[0].id} 전부` : '!여가 모두 전부')}</div>` : '';
+    return box(head(tl, LE_C) + body((LE.on.rep && lePlace() ? `<div style="font-size:11px;">${leRepTxt(lePlace())}</div>` : '') + L.map(c => leRow(c, all)).join('') + (LE.on.top && (LE.top.fish || LE.top.hunt) ? `<div>${smallBtn('기록판', '!여가 기록판')}</div>` : '') + sw, 'padding:5px 10px;')); };
+  const leSet = () => box(head('여가 활동 설정 (GM)', LE_C) + body(Object.keys(LE.on).filter(k => !(HR_DH && /^(garden|help|scare)$/.test(k))).map(k => `${{ fish: '낚시', busk: '거리 공연', book: '책 읽기', bath: '목욕탕·온천', fest: '축제 놀이', garden: '판달린 텃밭', camp: '모닥불 앞 시간', junk: '잡동사니 손보기', look: '높은 곳에서 둘러보기', help: '판달린 일손 돕기', tat: '문신·장신구 가게', hunt: '사냥', trap: '덫 놓기', forage: '약초·버섯 채집', clam: '조개 캐기', bee: '벌집 따기', cook: '모닥불 요리', dive: '호수 잠수', scare: '허수아비', rub: '탁본·노트 (핸드아웃, 끄면 저널에 원문)', mail: '편지 쓰기', pet: '동행 돌보기', rumor: '술집 소문 모으기', rep: '마을 평판', sv: '마을 기념품', top: '낚시·사냥 기록판' }[k] || k} ${LE.on[k] ? '켬' : '끔'} ${smallBtn(LE.on[k] ? '끄기' : '켜기', `!여가 설정 ${k} ${LE.on[k] ? '끔' : '켬'}`)}${LE_CAT0[k] ? ' ' + 'otc'.split('').map(c => smallBtn(`${leCat(k).includes(c) ? '✓' : '·'}${LE_CATN[c]}`, `!여가 분류 ${k} ${c}`)).join('') : ''}`).join('<br>') +
+    `<div style="font-size:11px;color:${T.muted};margin-top:3px;">지금 있는 곳: ${{ o: '야영', t: '마을', c: '도시' }[leCtx()] || '모름 (전부 보여요)'}${lePlace() ? ` · ${esc(lePlace())} ${smallBtn(LE.city.some(c => lePlace().includes(c)) ? '마을로 보기' : '도시로 보기', '!여가 도시')}` : ''} · 도시 목록: ${LE.city.map(esc).join(', ')}</div>` +
+    `<div style="margin-top:4px;">${btn('모두에게 여가 카드', '!여가 모두', LE_C)}${LE.on.garden ? btn('텃밭', '!여가 텃밭', LE_C) : ''}${LE.on.rub ? btn('단서 연결', '!여가 연결', LE_C) : ''}${LE.on.rumor ? btn('소문표', '!여가 소문표', LE_C) : ''}${LE.on.rep ? btn('평판', '!여가 평판', LE_C) : ''}${LE.on.top ? btn('기록판', '!여가 기록판', LE_C) : ''}${LE.on.fest ? btn(leFzOpen() ? '축제 놀이 (열림)' : leFzToday() ? `축제 놀이 열기 (${esc(leFzToday())})` : '축제 놀이 열기 (명절 아님)', leFzOpen() ? '!여가 축제 보기' : '!여가 축제 열기', LE_C) : ''}</div>` +
     leHelp() +
-    `<div style="font-size:11px;color:${T.muted};margin-top:3px;">${Object.keys(LE.buf).map(id => leBufTxt(id, LE.buf[id])).filter(Boolean).join(' · ') || '대기 중인 모닥불 효과 없음'}${Object.keys(LE.wxQ).length ? ` · 정해 둔 날씨 ${Object.keys(LE.wxQ).map(a => `${leAbsTxt(+a)} ${LE.wxQ[a]}`).join(', ')}` : ''}</div>` +
+    `<div style="font-size:11px;color:${T.muted};margin-top:3px;">${Object.keys(LE.buf).map(id => leBufTxt(id, LE.buf[id])).filter(Boolean).join(' · ') || '대기 중인 모닥불 효과 없음'}${LE.mail.filter(x => x.st === 'wait').length ? ` · 오는 중인 답장 ${LE.mail.filter(x => x.st === 'wait').map(x => `${esc(x.pc)}←${esc(x.to)} (${leAbsTxt(x.due)})`).join(', ')}` : ''}${Object.keys(LE.wxQ).length ? ` · 정해 둔 날씨 ${Object.keys(LE.wxQ).map(a => `${leAbsTxt(+a)} ${LE.wxQ[a]}`).join(', ')}` : ''}</div>` +
     `<div style="margin-top:3px;">PC 카드: ${lePcs().map(c => smallBtn(esc(c.get('name')), `!여가 ${c.id}`)).join(' ')}</div>`, 'padding:5px 10px;'));
+
+  // ---- v2.10.78d: 편지 쓰기 · 동행 돌보기 · 요리법 ----
+  LE.mail = LE.mail || []; LE.pet = LE.pet || {}; LE.petD = LE.petD || {}; LE.petT = LE.petT || {}; LE.petTr = LE.petTr || {}; LE.rec = LE.rec || {}; LE.recN = LE.recN || 0;
+  const LE_PETDC = 12;
+  const lePets = ch => { try { return typeof msPetsOf === 'function' ? msPetsOf(ch) : []; } catch (e) { return []; } };
+  const LE_PAT = ['배를 보이고 드러누웠어요.', '꼬리(비슷한 것)를 마구 흔들어요.', '손을 핥더니 만족스러운 표정이에요.', '귀 뒤를 긁어 주자 다리를 떨어요.', '한참 기대 앉아 꾸벅꾸벅 졸아요.', '주인 머리 위에 올라가려고 애를 써요.'];
+  const LE_TRF = ['간식만 먹고 딴청을 피웠어요.', '"앉아"를 "구르기"로 알아들었어요.', '훈련 도구를 물고 도망갔어요.', '주인을 훈련시키는 데 성공한 것 같아요.'];
+  const lePetCare = async (msg, ch, pet, how) => { const pn = pet.get('name'), t = leToday();
+    if (LE.petD[pn] === t) return leTell(ch, leCard(ch, `${esc(pn)}은(는) 오늘 이미 돌봐 줬어요.`)); LE.petD[pn] = t; leD(ch.id).any++;
+    if (how !== 'train') { LE.pet[pn] = { d: t + 1, k: 'pat' }; toAll(leCard(ch, `${esc(pn)} 쓰다듬기 (1시간)<br>${esc(pn)}이(가) ${LE_PAT[randomInteger(LE_PAT.length) - 1]}<br>내일 ${esc(pn)}의 첫 d20 굴림이 유리해요.`)); return leLog(`${ch.get('name')} ${pn} 쓰다듬기`); }
+    const r = await leRoll(ch, 'animal-handling', '지혜'); let h = `${esc(pn)} 훈련 (반나절)<br>${r.txt}<br>`;
+    if (r.tot >= LE_PETDC) { LE.pet[pn] = { d: t + 1, k: 'train' }; const n = LE.petT[pn] = (LE.petT[pn] || 0) + 1; h += `잘 따라왔어요! 내일 ${esc(pn)}의 첫 d20 굴림이 유리해요. (훈련 ${n % 3 || 3}/3)`;
+      if (n % 3 === 0) { h += `<br><b>${esc(pn)}이(가) 새 재주를 익혔어요!</b>`; toGM(line('', `${esc(pn)} 새 재주 — 어떤 재주인지 정해 주세요. ${btn('재주 적기', `!여가 재주 ${pet.id} ?{재주 (예: 냄새로 함정 찾기, 죽은 척하기)}`, LE_C)}`, LE_C)); } }
+    else h += `${esc(pn)}이(가) ${LE_TRF[randomInteger(LE_TRF.length) - 1]} 효과는 없어요.`;
+    toAll(leCard(ch, h)); leLog(`${ch.get('name')} ${pn} 훈련 ${r.tot}`); };
+  const lePetRoll = r => { const who = unesc(strip(r.who || '')), P = LE.pet[who]; if (!P || P.d !== leToday() || r.isDmg || r.nat == null || r.mode === 'Advantage') return false;
+    const d = randomInteger(20); if (d > r.nat) { r.total += d - r.nat; r.nat = d; } r.sub = (r.sub ? r.sub + ' · ' : '') + `${P.k === 'train' ? '훈련' : '쓰다듬기'} 덕분에 유리 (다시 굴림 ${d})`; delete LE.pet[who]; return true; };
+  // 편지: 마을에서 보냄 → 며칠 뒤 GM에게 답장 알림 → 답장은 핸드아웃 (PL만 보임)
+  const leMail = (msg, ch, to, far, txt) => { if (!lePlace()) return leTell(ch, leCard(ch, '편지는 마을의 우편함이나 여관에서 보내요.')); to = String(to || '').trim(); if (!to) return;
+    const nm = ch.get('name'), pp = leHas(ch, /종이|양피지|parchment|paper/i), cp = (far ? 5 : 2) + (pp ? 0 : 1); if (pp) jbagPush(nm, pp[0], -1, '편지', true); dtPay(ch, -cp, '편지');
+    const id = ++LE.recN, due = leToday() + (far ? 4 + randomInteger(6) : 1 + randomInteger(2)); LE.mail.push({ id, cid: ch.id, pc: nm, to, txt: String(txt || '').trim(), due, far: !!far, st: 'wait' }); leD(ch.id).any++;
+    toAll(leCard(ch, `<b>${esc(to)}</b>에게 편지를 보냈어요. ${pp ? `${esc(pp[0])} 1장, ` : '종이값 1 cp, '}${far ? '먼 곳' : '가까운 곳'} 우편 ${far ? 5 : 2} cp.<br><span style="font-size:11px;">답장이 오면 알려 드려요.</span>`));
+    leLog(`${nm} → ${to} 편지`); };
+  const leMailTick = t => { LE.mail.filter(M => M.st === 'wait' && M.due <= t).forEach(M => { M.st = 'due';
+    toGM(line('', `<b>답장 올 때</b> — ${esc(M.pc)}이(가) ${esc(M.to)}에게 보낸 편지${M.txt ? `: <i>${esc(M.txt)}</i>` : ''}<br>${btn('답장 쓰기', `!여가 답장 ${M.id} ?{답장 내용}`, LE_C)}${smallBtn('답장 없음', `!여가 답장없음 ${M.id}`)}`, LE_C)); }); };
+  const leReply = (id, txt) => { const M = LE.mail.find(x => x.id === id && x.st === 'due'); if (!M || !String(txt || '').trim()) return; const ch = getObj('character', M.cid); M.st = 'done';
+    const cb = ch ? String(ch.get('controlledby') || '') : ''; let ho = null;
+    try { ho = createObj('handout', { name: `편지: ${M.to} → ${M.pc}`, inplayerjournals: cb, archived: false }); ho.set('notes', `<p><i>${esc(M.to)}에게서 온 답장</i></p><p>${esc(txt).replace(/\n/g, '<br>')}</p>`); } catch (e) { log(SCRIPT + ' 편지: ' + e); }
+    if (ho) { LE.clue[ho.id] = { how: '편지', who: M.pc, d: leToday() }; try { if (typeof globalThis.__leiClueDone === 'function') globalThis.__leiClueDone(ho.id); } catch (e) {} }
+    toAll(line('', `<b>${esc(M.pc)}</b>에게 편지가 왔어요 — ${esc(M.to)}에게서.${ho ? ` <a href="http://journal.roll20.net/handout/${ho.id}">편지 열기</a>` : ''}`, LE_C)); leLog(`${M.to} → ${M.pc} 답장`); };
+  // 요리법: 15 이상이면 그 재료 조합이 이름 붙은 요리법으로 남고, 다음에 같은 재료로 하면 유리. 1이 나오면 '금지된' 요리법으로 남아요.
+  const LE_RADJ = ['수상한', '할머니표', '전설의', '눈물 나는', '반쯤 탄', '모험가의', '비밀의', '의외로 괜찮은', '야영지 명물'], LE_RDISH = ['스튜', '꼬치', '죽', '볶음', '수프', '구이', '덮밥'];
+  const leRecKey = s => String(s || '').replace(/\s*\(.*?\)\s*/g, '').trim();
+  const leRecById = id => Object.keys(LE.rec).map(k => LE.rec[k]).find(x => x.id === id);
+  const leRecList = () => { const L = Object.keys(LE.rec).map(k => LE.rec[k]); return L.length ? L.map(x => `${x.bad ? '☠ ' : ''}<b>${esc(x.nm)}</b> <span style="font-size:11px;">(${esc(x.k)} · ${esc(x.by)}${x.n > 1 ? ` · ${x.n}번` : ''})</span>`).join('<br>') : '아직 요리법이 없어요. 모닥불 요리에서 15 이상이 나오면 생겨요.'; };
+
+  // ---- v2.10.78g: 술집 소문 · 마을 평판 · 마을 기념품 · 낚시·사냥 기록판 ----
+  [['rumor', LE_DH], ['rep', LE_DH], ['sv', 1], ['top', 1]].forEach(([k, v]) => { if (LE.on[k] == null) LE.on[k] = !!v; });
+  LE.rm = LE.rm || { L: [], n: 0 }; LE.rep = LE.rep || {}; LE.repD = LE.repD || {}; LE.sv = LE.sv || {}; LE.svSet = LE.svSet || {}; LE.top = LE.top || {};
+  // 소문: GM 소문표(마을별 또는 어디나) → PC가 저녁에 술집에서 매력(설득). 10~19 하나, 20 이상 둘. 참·거짓·반쯤 표시는 GM에게만.
+  const LE_RMK = { T: '참', F: '거짓', H: '반쯤 참' };
+  const LE_RMX = ['술만 마시고 아무것도 못 들었어요. 대신 바텐더의 첫사랑 이야기를 세 번 들었어요.', '취객과 팔씨름을 하다 소문 대신 멍만 얻었어요.', '"그거 알아?"로 시작한 이야기가 전부 날씨 이야기였어요.',
+    '다들 수군거리는데… 아무래도 당신 이야기인 것 같아요.', '음유시인이 당신 노래를 불러 줬어요. 가사가 전부 틀렸어요.', '맥주 거품 너머로 들은 건 고양이 이름 짓기 논쟁뿐이에요.'];
+  const leRmPool = pl => LE.rm.L.filter(x => !x.h && (!x.pl || x.pl === pl));
+  const leRmGive = (ch, x, how) => { x.h = { who: ch.get('name'), d: leToday() };
+    toGM(line('', `${esc(ch.get('name'))}이(가) 들은 소문 #${x.id}: <b>${LE_RMK[x.k] || '?'}</b>`, '#777')); leLog(`${ch.get('name')} 소문 (${how}): ${x.tx}`); return `<i>“${esc(x.tx)}”</i>`; };
+  const leRumor = async (msg, ch) => { const D = leD(ch.id), nm = ch.get('name'), pl = lePlace();
+    if (!pl) return leTell(ch, leCard(ch, '소문은 마을 술집에서 모아요.')); if (D.long) return leTell(ch, leCard(ch, '오늘은 긴 공연을 해서 다른 여가 활동을 못 해요.'));
+    if (D.rumor) return leTell(ch, leCard(ch, '소문 모으기는 하루 저녁 한 번이에요.')); D.rumor = true; D.any++; dtPay(ch, -10, '술값');
+    const r = await leRoll(ch, 'persuasion'), n = r.tot >= 20 ? 2 : r.tot >= 10 ? 1 : 0; let h = `${esc(pl)} 술집에서 소문 모으기 (저녁 · 술값 1 sp)<br>${r.txt}<br>`;
+    if (!n) { h += LE_RMX[randomInteger(LE_RMX.length) - 1]; toAll(leCard(ch, h)); return leLog(`${nm} 소문 모으기 ${r.tot} 허탕`); }
+    const P = leRmPool(pl), got = []; for (let i = 0; i < n && P.length; i++) got.push(leRmGive(ch, P.splice(randomInteger(P.length) - 1, 1)[0], '술집'));
+    if (got.length) h += `귀에 들어온 이야기:<br>${got.join('<br>')}`; else h += '이야기가 오가는 것 같아요… (GM이 들려줘요)';
+    if (got.length < n) toGM(line('', `${esc(nm)} 소문 모으기 ${r.tot} — 소문표에 ${esc(pl)} 소문이 ${got.length ? '모자라요' : '없어요'}. ${n - got.length}개 들려주세요. ${btn('즉석 소문', `!여가 소문줘 ${ch.id} ?{소문 한 줄}`, LE_C)} ${smallBtn('소문표', '!여가 소문표')}`, LE_C));
+    toAll(leCard(ch, h)); };
+  const leRmCard = () => { const L = LE.rm.L; return box(head('소문표 (GM)', LE_C) + body((L.length ? L.map(x => `${x.h ? '<s>' : ''}#${x.id} [${esc(x.pl || '어디나')}] <b>${LE_RMK[x.k] || '?'}</b> ${esc(x.tx)}${x.h ? '</s>' : ''}${x.h ? ` <span style="font-size:11px;">(${esc(x.h.who)})</span>` : ''} ${smallBtn('지우기', `!여가 소문삭제 ${x.id}`)}`).join('<br>') : '소문표가 비어 있어요.') +
+    `<div style="margin-top:4px;">${btn('소문 추가', `!여가 소문추가|?{어느 마을? (비우면 어디나)|${lePlace()}}|?{참인가요?|참,T|거짓,F|반쯤 참,H}|?{소문 한 줄}`, LE_C)}${smallBtn('들은 소문 지우기', '!여가 소문삭제 들은것')}</div>`, 'padding:5px 10px;')); };
+  // 평판: 마을마다 점수. 공연(10 이상) +1, 일손 +2, 축제 참가 +1, 기념품 +1 — 같은 PC·같은 활동은 하루 한 번.
+  const LE_REPT = [[0, '낯선 사람', 0], [3, '아는 얼굴', 5], [8, '단골', 10], [15, '마을의 자랑', 15]];
+  const LE_REPU = { 1: '가게 주인이 이름을 불러 줘요.', 2: '아이들이 따라다니며 흉내를 내요.', 3: '여관 주인이 당신 자리를 따로 비워 둬요.' };
+  const leRepTier = p => LE_REPT.reduce((a, x, i) => p >= x[0] ? i : a, 0);
+  const leRepTxt = town => { const p = LE.rep[town] || 0, i = leRepTier(p), T = LE_REPT[i], nx = LE_REPT[i + 1]; return `<b>${esc(town)}</b> 평판: ${T[1]} (${p}점${T[2] ? ` · 가게 ${T[2]}% 할인` : ''}${nx ? ` · ${nx[1]}까지 ${nx[0] - p}` : ''})`; };
+  const leRepSet = (town, p) => { const a = leRepTier(LE.rep[town] || 0); LE.rep[town] = Math.max(0, p); const b = leRepTier(LE.rep[town]);
+    if (b > a) toAll(line('', `<b>${esc(town)}</b> 사람들이 일행을 <b>${LE_REPT[b][1]}</b>(으)로 여겨요. ${LE_REPU[b] || ''} 가게 ${LE_REPT[b][2]}% 할인.`, LE_C)); else if (b < a) toAll(line('', `<b>${esc(town)}</b> 평판이 ${LE_REPT[b][1]}(으)로 떨어졌어요.`, '#777')); };
+  const leRepAdd = (ch, kind, n, town) => { try { town = town || lePlace(); if (!LE.on.rep || !town || !(n > 0)) return; const t = leToday(), k = `${ch.id}|${kind}|${town}`;
+    Object.keys(LE.repD).forEach(x => { if (LE.repD[x] < t) delete LE.repD[x]; }); if (LE.repD[k] === t) return; LE.repD[k] = t; leRepSet(town, (LE.rep[town] || 0) + n); } catch (e) { log(SCRIPT + ' 평판: ' + e); } };
+  globalThis.__leiRep = town => { try { if (!LE.on.rep) return 0; town = town || lePlace(); return town ? LE_REPT[leRepTier(LE.rep[town] || 0)][2] : 0; } catch (e) { return 0; } };
+  // 기념품: 마을마다 하나씩. GM이 정해 두면 그것, 아니면 마을 이름으로 정해지는 우스운 물건 (1~5 sp).
+  const LE_SVN = ['기념 머그잔 (손잡이가 두 개)', '이름 새긴 나무 숟가락', '작은 마을 깃발', '마을 모양 쿠키 틀', '"나는 다녀왔다" 수놓은 손수건', '눈 내리는 유리 구슬 (눈이 안 내려요)', '마을 영웅 나무 인형 (누군지 아무도 몰라요)', '향 주머니 (마을 냄새가 나요)', '그림엽서 (그림이 다른 마을이에요)', '행운의 편자 (조금 녹슮)'];
+  const leSvFor = town => { const S0 = LE.svSet[town]; if (S0) return S0; const rnd = leSeed('sv|' + town); return { it: `${town} ${LE_SVN[Math.floor(rnd() * LE_SVN.length)]}`, p: 1 + Math.floor(rnd() * 5) }; };
+  const LE_SVT = [[3, '기념품 수집가'], [5, '여행 가방이 무거운 사람'], [8, '걸어 다니는 기념품 가게']];
+  const leSvBuy = (msg, ch) => { const town = lePlace(), nm = ch.get('name'); if (!town) return leTell(ch, leCard(ch, '기념품은 마을에서 사요.'));
+    const L = LE.sv[ch.id] = LE.sv[ch.id] || []; if (L.some(x => x.t === town)) return leTell(ch, leCard(ch, `${esc(town)} 기념품은 이미 샀어요.`));
+    const X = leSvFor(town); dtPay(ch, -X.p * 10, '기념품'); jbagPush(nm, `기념품: ${X.it}`, 1, '기념품', true); L.push({ t: town, it: X.it, d: leToday() }); leD(ch.id).any++;
+    const ti = LE_SVT.filter(x => L.length >= x[0]).pop(), newT = ti && ti[0] === L.length;
+    toAll(leCard(ch, `<b>${esc(town)}</b> 기념품을 샀어요: <b>${esc(X.it)}</b> (${X.p} sp)<br><span style="font-size:11px;">모은 기념품 ${L.length}개${newT ? ` · 새 칭호: <b>${ti[1]}</b>` : ''}</span>`)); leRepAdd(ch, 'sv', 1, town); leLog(`${nm} 기념품 ${X.it}`); };
+  const leSvList = ch => { const L = LE.sv[ch.id] || [], ti = LE_SVT.filter(x => L.length >= x[0]).pop(); return leCard(ch, `기념품 ${L.length}개${ti ? ` · <b>${ti[1]}</b>` : ''}<br>${L.map(x => `${esc(x.it)} <span style="font-size:11px;">(${esc(x.t)})</span>`).join('<br>') || '아직 없어요.'}`); };
+  // 기록판: 하루에 잡은 물고기 수 · 가장 큰 사냥감
+  const LE_TOPX = ['은(는) 아직 인정하지 않는 눈치예요.', '은(는) "물고기가 그날 배가 고팠던 거야"라고 해요.', '은(는) 조용히 낚싯대를 손질하기 시작했어요.', '은(는) 다음엔 두고 보자고 해요.'];
+  const leTopSay = (ch, what, P) => { const nm = ch.get('name'); toAll(line('', `🏆 <b>새 기록!</b> ${esc(nm)} — ${what}${P ? (P.who === nm ? ' · 자기 기록을 또 깼어요.' : ` · 이전 기록 ${esc(P.who)} (${esc(P.what)}). ${esc(P.who)}${LE_TOPX[randomInteger(LE_TOPX.length) - 1]}`) : ''}`, LE_C)); leLog(`${nm} 기록 ${what}`); };
+  const leTopFish = (ch, n) => { if (!LE.on.top) return; const P = LE.top.fish; if (P && n <= P.n) return; const what = `하루 물고기 ${n}마리`; LE.top.fish = { n, who: ch.get('name'), what, d: leToday() }; if (P || n >= 2) leTopSay(ch, what, P); };
+  const leTopHunt = (ch, tier, nm2) => { if (!LE.on.top) return; const P = LE.top.hunt; if (P && tier <= P.n) return; const what = `가장 큰 사냥감 ${nm2}`; LE.top.hunt = { n: tier, who: ch.get('name'), what, d: leToday() }; leTopSay(ch, what, P); };
+  const leTopCard = () => line('', `<b>기록판</b><br>낚시: ${LE.top.fish ? `${esc(LE.top.fish.who)} · ${esc(LE.top.fish.what)} (${leAbsTxt(LE.top.fish.d)})` : '아직 없어요'}<br>사냥: ${LE.top.hunt ? `${esc(LE.top.hunt.who)} · ${esc(LE.top.hunt.what)} (${leAbsTxt(LE.top.hunt.d)})` : '아직 없어요'}`, LE_C);
 
   // ---- 전투 시작·끝 (모닥불 효과는 다음 날 첫 전투에만) · 날짜 넘김 ----
   const leTick = () => { try { const t = leToday();
     Object.keys(LE.buf).forEach(id => { if (LE.buf[id].d < t) delete LE.buf[id]; });
     if (LE.seen != null && LE.seen !== t) { Object.keys(LE.fish).forEach(id => { const F = LE.fish[id], ch = getObj('character', id); if (F.n && F.d < t && ch) toGM(line('', `${esc(ch.get('name'))}이(가) 어제 잡은 물고기 ${F.n}마리 — 먹지 않았다면 상했어요. ${smallBtn('가방에서 빼기', `!여가 상함 ${id}`)}`, LE_C)); }); }
-    try { leMealTick(t); } catch (e) {}
+    try { leMealTick(t); } catch (e) {} try { leMailTick(t); } catch (e) {}
     LE.seen = t; try { const P = (S.meal && S.meal.place) || {}; if (P.kind && P.kind !== 'town') LE.bathOk = {}; } catch (e) {}
     let to = []; try { to = JSON.parse(Campaign().get('turnorder') || '[]'); } catch (e) {}
     const on = Array.isArray(to) && to.length > 0;
@@ -9434,7 +9563,7 @@ on('ready', () => {
     if (msg.type !== 'api') return; const raw = String(msg.content || '').trim(), m = raw.match(/^!(여가|leisure)(?:\s+(.*))?$/i); if (!m) return;
     const w = (m[2] || '').split(/\s+/).filter(Boolean), sub = w[0] || '', gm = playerIsGM(msg.playerid), chOf = id => { const c = getObj('character', id || ''); return c && leWho(msg, c) ? c : null; };
     if (!sub) { if (gm) return toGM(leSet()); const L = leMine(msg); return L.length ? toWho(msg, leCardFor(L)) : toWho(msg, line('', '조종하는 PC가 없어요.', '#777')); }
-    if (sub === '모두') { if (!gm) return; return toAll(leCardFor(lePcs())); }
+    if (sub === '모두') { if (!gm) return; return toAll(leCardFor(lePcs(), w[1] === '전부')); }
     if (sub === '설정') { if (!gm) return; if (w[1] && LE.on[w[1]] != null) LE.on[w[1]] = /켬|on/.test(w[2] || ''); return toGM(leSet()); }
     if (sub === '낚시') { const ch = chOf(w[1]); if (!ch || !LE.on.fish) return; return void leFish(msg, ch).catch(e => log(SCRIPT + ' 낚시: ' + e)); }
     if (sub === '절임') { const ch = chOf(w[1]); if (ch) leSalt(ch); return; }
@@ -9491,8 +9620,50 @@ on('ready', () => {
     if (sub === '잠수') { const ch = chOf(w[1]); if (!ch || !LE.on.dive) return; return void leDive(msg, ch).catch(e => log(SCRIPT + ' 잠수: ' + e)); }
     if (sub === '탁본제안') { if (!gm) return; const ho = getObj('handout', w[1] || ''); if (ho) Promise.resolve(leRubCard(ho)).catch(e => log(SCRIPT + ' 탁본: ' + e)); return; }
     if (sub === '탁본' || sub === '노트') { const ch = chOf(w[1]); if (!ch) return; return void leRub(msg, ch, w[2], sub).catch(e => log(SCRIPT + ' 탁본: ' + e)); }
+    if (raw.startsWith('!여가 편지|')) { const q = raw.split('|'), ch = chOf(q[1]); if (!ch || !LE.on.mail) return; return leMail(msg, ch, q[2], q[3] === 'far', q.slice(4).join('|')); }
+    if (sub === '답장') { if (!gm) return; return leReply(+w[1], raw.replace(/^!\S+\s+\S+\s+\S+\s*/, '')); }
+    if (sub === '답장없음') { if (!gm) return; const M = LE.mail.find(x => x.id === +w[1]); if (M) M.st = 'none'; return toGM(line('', '답장 없이 넘겼어요.', '#777')); }
+    if (sub === '돌보기') { const ch = chOf(w[1]), pet = getObj('character', w[2] || ''); if (!ch || !pet || !LE.on.pet || !lePets(ch).some(x => x.id === pet.id)) return; return void lePetCare(msg, ch, pet, w[3]).catch(e => log(SCRIPT + ' 동행: ' + e)); }
+    if (sub === '재주') { if (!gm) return; const pet = getObj('character', w[1] || ''), t = w.slice(2).join(' '); if (!pet || !t) return; const pn = pet.get('name'); (LE.petTr[pn] = LE.petTr[pn] || []).push(t);
+      return toAll(line('', `<b>${esc(pn)}</b>의 새 재주: <i>${esc(t)}</i>`, LE_C)); }
+    if (sub === '맞춰보기') { const ch = chOf(w[1]); if (!ch) return; return void leLkTry(msg, ch, +w[2]).catch(e => log(SCRIPT + ' 연결: ' + e)); }
+    if (sub === '연결답') { if (!gm) return; const t = Object.keys(LE.lk.g).find(k => LE.lk.g[k].id === +w[1]), G = t && LE.lk.g[t], tx = raw.replace(/^!\S+\s+\S+\s+\S+\s*/, '').trim(); if (!G || !G.done || !tx) return;
+      G.done.txt = tx; leLkOut(t, line('', `<b>${esc(G.done.who)}</b>이(가) 단서를 맞춰 봤어요 — ${leLkNames(G)}<br><i>${esc(tx)}</i>`, LE_C)); return leLog(`단서 연결 ${t}: ${tx}`); }
+    if (sub === '연결') { if (!gm) return; return void leLkScan().then(() => toGM(line('', `<b>단서 연결</b> · 기본 판정값 ${LE.lk.dc} ${smallBtn('바꾸기', `!여가 연결DC 기본 ?{기본 지능(조사) 판정값|${LE.lk.dc}}`)}<br>` + (Object.keys(LE.lk.g).map(t => { const G = LE.lk.g[t]; return `[${esc(t)}] ${G.hs.length}개 기록 ${leLkNames(G)} · 판정값 ${leLkDC(G)}${G.dc ? '' : ' (기본)'} ${smallBtn('판정값', `!여가 연결DC ${G.id} ?{${qsafe(t)} 지능(조사) 판정값 (0 = 기본값)|${leLkDC(G)}}`)} ${G.done ? `— ${esc(G.done.who)} 맞춤${G.done.txt ? ': ' + esc(G.done.txt) : ''}` : G.hs.length >= 2 ? smallBtn('맞춰 보기 다시 알림', '!여가 연결알림 ' + G.id) : ''}`; }).join('<br>') || 'GM 메모에 [연결:이름]이 있는 자료를 아직 기록하지 않았어요.'), LE_C))); }
+    if (sub === '연결DC') { if (!gm) return; const v = Math.max(0, Math.min(30, parseInt(w[2], 10) || 0));
+      if (w[1] === '기본') { if (v) LE.lk.dc = v; } else { const G = Object.values(LE.lk.g).find(x => x.id === +w[1]); if (G) G.dc = v || 0; }
+      return toGM(line('', `판정값을 바꿨어요. ${smallBtn('단서 연결 보기', '!여가 연결')}`, LE_C)); }
+    if (sub === '연결시험') { if (!gm) return; const T = LE.lk.test = LE.lk.test || [];
+      if (w[1] === '끝') { T.forEach(h => { const ho = getObj('handout', h); try { if (ho) ho.remove(); } catch (e) {} delete LE.clue[h]; }); delete LE.lk.g['시험']; LE.lk.test = [];
+        return toGM(line('', '시험 자료와 기록을 지웠어요.', LE_C)); }
+      const pc = lePcs()[0]; if (!pc) return toGM(line('', 'PC가 없어요.', '#777'));
+      ['A', 'B'].forEach(k => { try { const ho = createObj('handout', { name: `[시험] 단서 ${k}`, inplayerjournals: '', archived: false }); ho.set('gmnotes', `[연결:시험:${parseInt(w[1], 10) || 10}]`); ho.set('notes', `<p>시험용 자료 ${k}</p>`); T.push(ho.id);
+        LE.clue[ho.id] = { how: '노트', who: pc.get('name'), d: leToday() }; } catch (e) { log(SCRIPT + ' 연결시험: ' + e); } });
+      toGM(line('', `시험 자료 2개를 만들고 ${esc(pc.get('name'))}이(가) 노트로 남긴 걸로 했어요. (PL에게는 안 보여요) ${smallBtn('끝내기', '!여가 연결시험 끝')}`, LE_C));
+      return void setTimeout(() => { leLkAnnounce().catch(e => log(SCRIPT + ' 연결: ' + e)); }, 1500); }
+    if (sub === '연결알림') { if (!gm) return; const G = Object.values(LE.lk.g).find(x => x.id === +w[1]); if (!G || G.done) return; const t = Object.keys(LE.lk.g).find(k => LE.lk.g[k] === G); return leLkOut(t, line('', `<b>단서 맞춰 보기</b> — ${leLkNames(G)}<br>지능(조사) ${leLkDC(G)}.<br>${lePcs().map(c => btn(`${c.get('name')} 맞춰 보기`, `!여가 맞춰보기 ${c.id} ${G.id}`, LE_C)).join('')}`, LE_C)); }
+    if (sub === '분류') { if (!gm) return; const k = w[1], c = w[2]; if (!LE_CAT0[k] || !LE_CATN[c]) return; let v = leCat(k); v = v.includes(c) ? v.replace(c, '') : v + c; LE.cat[k] = 'otc'.split('').filter(x => v.includes(x)).join(''); return toGM(leSet()); }
+    if (sub === '도시') { if (!gm) return; const n = w.slice(1).join(' ') || lePlace(); if (!n) return; const i = LE.city.findIndex(c => n.includes(c) || c === n);
+      if (i >= 0) LE.city = LE.city.filter(c => !(n.includes(c) || c === n)); else LE.city.push(n); return toGM(leSet()); }
+    if (sub === '소문') { const ch = chOf(w[1]); if (!ch || !LE.on.rumor) return; return void leRumor(msg, ch).catch(e => log(SCRIPT + ' 소문: ' + e)); }
+    if (raw.startsWith('!여가 소문추가|')) { if (!gm) return; const q = raw.split('|'), tx = q.slice(3).join('|').trim(); if (!tx) return; const pl = String(q[1] || '').trim();
+      LE.rm.L.push({ id: ++LE.rm.n, pl: /^(어디나|)$/.test(pl) ? '' : pl, k: LE_RMK[q[2]] ? q[2] : 'T', tx }); return toGM(leRmCard()); }
+    if (sub === '소문표') { if (!gm) return; return toGM(leRmCard()); }
+    if (sub === '소문삭제') { if (!gm) return; LE.rm.L = LE.rm.L.filter(x => w[1] === '들은것' ? !x.h : x.id !== +w[1]); return toGM(leRmCard()); }
+    if (sub === '소문줘') { if (!gm) return; const ch = getObj('character', w[1] || ''), tx = raw.replace(/^!\S+\s+\S+\s+\S+\s*/, '').trim(); if (!ch || !tx) return; const x = { id: ++LE.rm.n, pl: lePlace(), k: 'T', tx }; LE.rm.L.push(x);
+      return toAll(leCard(ch, `술집 구석에서 들은 이야기:<br>${leRmGive(ch, x, 'GM')}`)); }
+    if (sub === '평판') { const n = w.length > 2 ? parseInt(w[w.length - 1], 10) : NaN;
+      if (gm && w.length > 2 && !isNaN(n)) { const town = w.slice(1, -1).join(' '); leRepSet(town, (LE.rep[town] || 0) + n); return toGM(line('', leRepTxt(town), LE_C)); }
+      const T = Object.keys(LE.rep); return toWho(msg, line('', `<b>마을 평판</b><br>${T.length ? T.map(leRepTxt).join('<br>') : '아직 알려진 곳이 없어요.'}${gm ? `<br>${smallBtn('평판 조정', `!여가 평판 ?{마을|${lePlace()}} ?{더하거나 뺄 점수|1}`)}` : ''}`, LE_C)); }
+    if (sub === '기념품') { const ch = chOf(w[1]); if (!ch || !LE.on.sv) return; return leSvBuy(msg, ch); }
+    if (sub === '기념품함') { const ch = getObj('character', w[1] || ''); if (!ch) return; return toWho(msg, leSvList(ch)); }
+    if (raw.startsWith('!여가 기념품설정|')) { if (!gm) return; const q = raw.split('|'), town = String(q[1] || '').trim(), it = String(q[2] || '').trim(), p = Math.max(1, parseInt(q[3], 10) || 1); if (!town) return;
+      if (it) LE.svSet[town] = { it, p }; else delete LE.svSet[town]; return toGM(line('', `${esc(town)} 기념품: ${esc(leSvFor(town).it)} (${leSvFor(town).p} sp)`, LE_C)); }
+    if (sub === '기록판') return toWho(msg, leTopCard());
+    if (sub === '요리법') return toWho(msg, line('', `<b>요리법</b><br>${leRecList()}`, LE_C));
+    if (sub === '요리이름') { const R = leRecById(+w[1]), t = w.slice(2).join(' ').trim(); if (!R || !t || R.bad) return; R.nm = t; return toAll(line('', `요리법 이름이 「${esc(t)}」(으)로 바뀌었어요.`, LE_C)); }
     if (sub === '규칙') return toWho(msg, line('', '<b>여가 활동</b>' + leHelp(), LE_C));
-    const ch = chOf(sub); if (ch) return toWho(msg, leCardFor([ch]));
+    const ch = chOf(sub); if (ch) return toWho(msg, leCardFor([ch], w[1] === '전부'));
   } catch (e) { log(SCRIPT + ' 여가: ' + e); } });
 
   // ===== v2.10.82 (474): 전진 시계를 맵 토큰으로 (면 바꾸기로 칸 채우기) · 공용 가방 돈 → 팀 토큰 시트 =====
@@ -9535,6 +9706,110 @@ on('ready', () => {
     const r = ckPlace(c0, msg.playerid); if (!r) return toGM(line('', '시계 토큰을 못 만들었어요 (맵이나 그림을 못 찾음).', T.red));
     toGM(line('', `「${esc(c0.nm)}」 시계를 <b>${esc(r.pg.get('name'))}</b> 가운데에 놓았어요 (${c0.pub ? '토큰 층' : 'GM 층, 숨긴 시계'}). 토큰 오른쪽 클릭 → <b>면 바꾸기</b>로 칸을 채우면 시계·핸드아웃도 같이 바뀌어요.`, CK_WAX));
   } catch (e) { log(SCRIPT + ' 시계맵: ' + e); } });
+
+  // ===== v2.10.83 (475): 저널 연동 더하기 — 파티 위치 · 다음 세션 · 세션 정리 한 장 · 약속/질문 · 세션 시작 브리핑 =====
+  //  · 파티 위치: 날짜 카드의 장소(!시간 장소)나 워터딥 구역이 바뀌면 저널 지도 파티 토큰을 그 자리로 (!저널연동 위치 켬|끔)
+  //  · 다음 세션: 확장이 저널 구글 캘린더에서 읽어 자 연결 캐릭터 jl_info에 적어 주면, !세션정리 카드 끝에 모두에게
+  //  · 세션 정리: !세션정리 내용(전투·쓰러짐·발견·소모품…)을 저널로 보내 저널 '세션 정리' 한 장에 합쳐요
+  //  · !약속 내용 · !질문 내용 (GM): 저널 GM 보드의 약속·질문 목록에 바로 (누가 했는지는 '이름: 내용')
+  //  · !세션시작: GM에게만 브리핑 — 못 끝낸 약속·질문, 마감 가까운 퀘스트, 오늘 날씨, 떠돌이 상인 준비
+  if (JL.at == null) JL.at = JL.st !== false;
+  const JB_C = '#2f4a5a';
+  const jlInfo = () => { try { const c = extCh(); if (!c) return null; let v = null;
+    findObjs({ type: 'attribute', characterid: c.id, name: 'jl_info' }).forEach(a => { try { let y = a.get('current'); if (typeof y === 'string') y = JSON.parse(y); if (y && (!v || (+y.t || 0) > (+v.t || 0))) v = y; } catch (e) {} });
+    return v; } catch (e) { return null; } };
+  // 장소: 날짜 카드의 장소 + (워터딥이면) 구역 이름
+  const jlWard = () => { try { const W = S.wdT; if (!W || !W.on || typeof WD_WARD === 'undefined') return ''; const w = WD_WARD[W.at]; return w ? String(w[0] || '') : ''; } catch (e) { return ''; } };
+  let jlAtSig = JL.atSig || '', jlAtSeen = '', jlAtN = 0;
+  setInterval(() => { try { if (JL.at === false) return; const p = String(CAL.place || '').trim().slice(0, 60), ward = jlWard(), sig = p + '|' + ward; if (!p && !ward) return;
+    if (sig !== jlAtSeen) { jlAtSeen = sig; jlAtN = 0; return; } if (sig === jlAtSig || ++jlAtN < 2) return;
+    jlAtSig = JL.atSig = sig; extQ({ op: 'jr', t: 'at', d: { p, ward } }); } catch (e) {} }, 5000);
+  // 다음 세션 (한국 시간으로 적어요)
+  const JL_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  const jlNextTxt = () => { const I = jlInfo(), n = I && I.next; if (!n || !n.start) return '';
+    if (n.allDay) { const d = new Date(String(n.start).slice(0, 10) + 'T00:00:00Z'); if (isNaN(d) || d.getTime() < Date.now() - 86400000) return ''; return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(${JL_DOW[d.getUTCDay()]})`; }
+    const t = new Date(n.start); if (isNaN(t) || t.getTime() < Date.now() - 3600000) return ''; const k = new Date(t.getTime() + 9 * 3600000), h = k.getUTCHours(), mi = k.getUTCMinutes();
+    return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일(${JL_DOW[k.getUTCDay()]}) ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${mi ? ' ' + mi + '분' : ''}`; };
+  globalThis.__jlNext = () => { try { const s = jlNextTxt(); if (!s) return ''; return box(head('다음 세션', JB_C) + body(`<div style="font-size:13px;"><b>${esc(s)}</b></div>`)); } catch (e) { return ''; } };
+  // 세션 정리 → 저널 (HTML을 줄 글로 바꿔서)
+  const jlTxt = h => String(h || '').replace(/<br\s*\/?>/gi, ' · ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  globalThis.__jlSess = () => { try { if (JL.st === false) return; const s = S.sess || { ev: [] }, G = {}; (s.ev || []).forEach(e => { if (e && e.k) (G[e.k] = G[e.k] || []).push(jlTxt(e.h).slice(0, 200)); });
+    const used = []; Object.keys(S.ammoUsed || {}).forEach(n => Object.keys(S.ammoUsed[n] || {}).forEach(a => { const d = (S.ammoUsed[n][a] || 0) - ((((s.ammo || {})[n]) || {})[a] || 0); if (d > 0) used.push(`${n} ${a} −${d}`); }));
+    if (used.length) G['소모품'] = [used.join(' · ')]; Object.keys(G).forEach(k => { G[k] = G[k].slice(0, 40); });
+    const now = typeof calText === 'function' ? calText(CAL.year, CAL.month, CAL.day, CAL.tod, CAL.name) : '';
+    extQ({ op: 'jr', t: 'sess', d: { id: 's' + Date.now().toString(36), start: jlTxt(s.start || ''), end: jlTxt(now), g: G, next: jlNextTxt() } }); } catch (e) { log(SCRIPT + ' 세션 정리 → 저널: ' + e); } };
+  // 세션 시작 브리핑 (GM만)
+  globalThis.__jlBrief = () => { try { const I = jlInfo() || {}, L = [], E = esc;
+    const asks = (Array.isArray(I.asks) ? I.asks : []).slice(0, 12); L.push(`<div style="font-weight:bold;margin-top:4px;">못 끝낸 약속·질문</div>` + (asks.length ? asks.map(a => `<div style="font-size:12px;padding-left:6px;">[${a.k === 'p' ? '약속' : '질문'}] ${E(a.t)}${a.who ? ` <span style="color:${T.muted};">· ${E(a.who)}</span>` : ''}</div>`).join('') : `<div style="font-size:12px;color:${T.muted};padding-left:6px;">${I.asks ? '없어요.' : '저널 GM 화면을 한 번 열면 들어와요.'}</div>`));
+    let due = ''; try { due = typeof nxDueCard === 'function' ? nxDueCard(false) : ''; } catch (e) {} L.push(`<div style="font-weight:bold;margin-top:4px;">마감 가까운 퀘스트</div>` + (due ? `<div style="font-size:12px;padding-left:6px;">${jlTxt(due)}</div>` : `<div style="font-size:12px;color:${T.muted};padding-left:6px;">3일 안쪽 마감이 없어요.</div>`));
+    L.push(`<div style="font-weight:bold;margin-top:4px;">오늘</div><div style="font-size:12px;padding-left:6px;">${E(typeof calText === 'function' ? calText(CAL.year, CAL.month, CAL.day, CAL.tod, CAL.name) : '')}${CAL.place ? ' · ' + E(CAL.place) : ''}${CAL.weather ? ' · 날씨 ' + E(CAL.weather) : ' · 날씨 아직 안 정함'}</div>`);
+    const wd = Array.isArray(I.wander) ? I.wander : null; L.push(`<div style="font-weight:bold;margin-top:4px;">떠돌이 상인</div><div style="font-size:12px;padding-left:6px;">${wd ? (wd.length ? '준비됨: ' + wd.slice(0, 4).map(E).join(', ') : '<span style="color:' + T.red + ';">준비된 상인이 없어요</span> (저널 상점 → 떠돌이 상인)') : `<span style="color:${T.muted};">아직 모름 (확장 0.8.83+)</span>`}</div>`);
+    const nx = jlNextTxt(); if (nx) L.push(`<div style="font-size:11px;color:${T.muted};margin-top:4px;">다음 세션: ${E(nx)}</div>`);
+    toGM(box(head('세션 시작 브리핑 (GM만)', JB_C) + body(L.join('')))); } catch (e) { log(SCRIPT + ' 브리핑: ' + e); } };
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api') return; const c = String(msg.content || '').trim(); const m = c.match(/^!(약속|질문)(?:\s+([\s\S]+))?$/); if (!m || !playerIsGM(msg.playerid)) return;
+    const raw = String(m[2] || '').trim(); if (!raw) return toGM(line('', `!${m[1]} 내용 — 저널 GM 보드의 약속·질문 목록에 들어가요. 누가 했는지는 '이름: 내용'처럼.`, '#777'));
+    const sp = raw.match(/^([^:：]{1,20})[:：]\s*([\s\S]+)$/), who = sp ? sp[1].trim() : '', t = (sp ? sp[2] : raw).trim().slice(0, 200);
+    extQ({ op: 'jr', t: 'ask', d: { id: 'a' + Date.now().toString(36), k: m[1] === '약속' ? 'p' : 'q', t, who } });
+    toGM(line('', `${m[1]}을 저널 GM 보드로 보냈어요: ${esc(t)}${who ? ' · ' + esc(who) : ''}`, JB_C));
+  } catch (e) { log(SCRIPT + ' 약속/질문: ' + e); } });
+
+  // ===== v2.10.84 (476): 저널 연동 더하기 — 공개 대기 · 장착 확인 · 주문 서비스 효과 · Mod 상태 백업/복원 =====
+  //  !공개대기 (GM): 저널 GM 보드의 공개 전 자료·퀘스트 → [공개] 누르면 저널에 공개 (확장 0.8.83+가 jl_info.pend로 알려 줘요)
+  //  !장착확인 (GM): Roll20 시트에서 장착한 물건을 저널로 보내 저널 가방 장착 표시와 맞춰 봐요 (다른 것만 GM 저널에 창)
+  //  상점 주문 서비스: 저널 상점에서 '주문: …'을 사면(!상점반영) 시트 할 일에 넣지 않고 효과로 — 치유·소생 [HP 회복], 감정 → 미확인 물건 식별 요청, 나머지 GM 알림
+  //  백업: !세션정리 때 Mod 상태를 저널 GM 저장소(gm/modbak)로. 저널 GM 화면 '도구 → Mod 백업'에서 고르면 Roll20에 [복원할까요?] 카드 (!상태복원)
+  const PB_C = '#3a5a2f';
+  globalThis.__jlPendCard = () => { const I = jlInfo() || {}, P = Array.isArray(I.pend) ? I.pend : null;
+    if (!P) return box(head('공개 대기 (GM)', PB_C) + body(`<div style="font-size:12px;color:${T.muted};">아직 목록이 없어요. 확장 0.8.83+와 저널 GM 화면이 켜져 있으면 몇 분 안에 들어와요.</div>`));
+    return box(head('공개 대기 (GM)', PB_C) + body((P.length ? P.slice(0, 25).map(x => `<div style="font-size:12px;padding:1px 0;">[${esc(x.k)}] ${esc(x.t)} ${smallBtn('공개', `!공개 ${x.id}`)}</div>`).join('') : `<div style="font-size:12px;color:${T.muted};">GM 보드 지금 보드에 공개 전 자료·퀘스트가 없어요.</div>`) +
+      `<div style="font-size:11px;color:${T.muted};margin-top:4px;">[공개] → 저널 자료판·퀘스트에 올라가고 GM 보드에도 '공개함'으로 표시돼요.</div>`)); };
+  // 장착 확인: 2024 시트 store에서 장착한 물건 이름
+  const jlEq = ch => { try { const v = storeOf(ch); if (!v) return null; const M = ((v.integrants || {}).integrants) || {}, L = [];
+      Object.values(M).forEach(x => { if (x && x.type === 'Item' && x._enabled !== false && (x.equipData || {}).equipped && x.name) L.push(String(x.name).slice(0, 60)); }); return L.slice(0, 40); } catch (e) { return null; } };
+  // 주문 서비스 (저널 상점 '주문: 한글 (English)')
+  const SVC_HEAL = { 'cure wounds': ['1d8+3', '치유'], 'revivify': ['=1', '소생'], 'raise dead': ['=1', '사자 소생'], 'resurrection': ['=max', '부활'] };
+  const svcPend = S.svcPend = S.svcPend || {};
+  globalThis.__jlSvc = (ch, x) => { try { const m = /^주문\s*[:：]\s*(.+?)(?:\s*\(([^()]+)\))?\s*$/.exec(String((x && x.item) || '')); if (!m || !ch || x.act !== '추가') return false;
+      const ko = m[1].trim(), en = String(m[2] || m[1]).trim(), k = en.toLowerCase(), nm = ch.get('name'), id = Date.now().toString(36).slice(-5) + randomInteger(999).toString(36);
+      if (SVC_HEAL[k]) { svcPend[id] = { cid: ch.id, k, t: Date.now() };
+        toGM(box(head(`${esc(nm)} — 주문 서비스: ${esc(ko)}`, PB_C) + body(`<div style="font-size:12px;">저널 상점에서 샀어요.${k === 'cure wounds' ? ' 신전 사제가 1d8+3만큼 치료해요.' : ' HP 1(부활은 최대치)로 되살려요. 다이아몬드는 값에 들어 있어요.'}</div><div style="margin-top:4px;">${btn('HP 회복', `!서비스 ${id}`, PB_C)}${smallBtn('안 함', `!서비스 ${id} 취소`)}</div>`)));
+      } else if (k === 'identify') { const sent = jlOffer(ch, '신전 감정', true); toGM(line('', `<b>${esc(nm)}</b> — 주문 서비스 감정: ${sent ? '미확인 물건 고르기 카드를 그 PL에게 보냈어요.' : '저널 가방에 미확인 물건이 없어요.'}`, PB_C));
+      } else { toGM(box(head(`${esc(nm)} — 주문 서비스: ${esc(ko)}`, PB_C) + body(`<div style="font-size:12px;">저널 상점에서 샀어요. 효과(${esc(en)})를 직접 적용해 주세요${/restoration|poison|curse/i.test(en) ? ' — 상태·저주를 하나 지워요' : /death ward/i.test(en) ? ' — 8시간 동안 처음 HP 0이 될 때 1로 버텨요' : ''}.</div>`))); }
+      try { sessLog('상점', `${esc(nm)} 주문 서비스: ${esc(ko)}`); } catch (e) {} return true; } catch (e) { log(SCRIPT + ' 주문 서비스: ' + e); return false; } };
+  const svcHeal = async (p) => { const ch = getObj('character', p.cid); if (!ch) return; const nm = ch.get('name'), [f, lab] = SVC_HEAL[p.k];
+    const TO = p => Promise.race([Promise.resolve(p), new Promise(r => setTimeout(() => r(null), 6000))]);
+    let hp = +(await TO(getComputed({ characterId: ch.id, property: 'hp' }))) || 0, mx = +(await TO(getComputed({ characterId: ch.id, property: 'hp_max' }))) || 0, add = 0, to;
+    if (f === '=1') to = Math.max(hp, 1); else if (f === '=max') to = mx || hp; else { add = randomInteger(8) + 3; to = mx ? Math.min(mx, hp + add) : hp + add; }
+    await setSheetItem(ch.id, 'hp', to); toAll(line('', `<b>${esc(nm)}</b> — 신전의 ${esc(lab)}: HP ${hp} → <b>${to}</b>${mx ? ' / ' + mx : ''}${add ? ` (1d8+3 = ${add})` : ''}`, PB_C)); };
+  // Mod 상태 백업 (큰 캐시는 빼요)
+  const BAK_SKIP = /^(shopSeen|midiUndo|gcCache|GC_CACHE|log|logs|chatLog|fxq|undo)$/i;
+  globalThis.__jlBak = why => { try { const o = {}; Object.keys(S).forEach(k => { if (!BAK_SKIP.test(k)) o[k] = S[k]; }); let s = JSON.stringify(o);
+      if (s.length > 900000) { const big = Object.keys(o).map(k => [k, JSON.stringify(o[k]).length]).sort((a, b) => b[1] - a[1]); while (s.length > 900000 && big.length) { delete o[big.shift()[0]]; s = JSON.stringify(o); } }
+      extQ({ op: 'jr', t: 'bak', d: { id: 'b' + Date.now().toString(36), at: Date.now(), why: String(why || '').slice(0, 40), game: String(SCRIPT), n: s.length, s } }); return s.length; } catch (e) { log(SCRIPT + ' 백업: ' + e); return 0; } };
+  // 복원: 확장이 자 연결 캐릭터 jl_restore 속성에 백업 JSON을 적으면 GM에게 확인 카드
+  let rsPend = null; const rsDrop = () => setTimeout(() => { try { const c = extCh(); if (c) findObjs({ type: 'attribute', characterid: c.id, name: 'jl_restore' }).forEach(a => a.set('current', '')); } catch (e) {} }, 3000);   // jl477b: 카드를 띄운 뒤 속성을 지워서 같은 백업을 다시 골라도 카드가 와요
+  const rsRead = () => { try { const c = extCh(); if (!c) return null; const a = findObjs({ type: 'attribute', characterid: c.id, name: 'jl_restore' })[0]; if (!a) return null; let v = a.get('current'); if (typeof v === 'string') v = JSON.parse(v); return v && v.s ? v : null; } catch (e) { return null; } };
+  const jlRsOn = a => { try { if (a.get('name') !== 'jl_restore') return; const v = rsRead(); if (!v || (rsPend && rsPend.id === v.id)) return; rsPend = v; let keys = []; try { keys = Object.keys(JSON.parse(v.s)); } catch (e) {}
+    toGM(box(head('Mod 상태 복원할까요? (GM)', T.red) + body(`<div style="font-size:12px;">저널에 백업해 둔 ${esc(new Date(+v.at || 0).toISOString().slice(0, 16).replace('T', ' '))} (UTC) 상태 · 항목 ${keys.length}개${v.why ? ' · ' + esc(v.why) : ''}.<br>지금 상태 위에 덮어써요. 복원 직전 상태도 저널에 백업해 둬요.</div><div style="margin-top:4px;">${btn('복원', '!상태복원 ' + v.id, T.red)}${smallBtn('그만두기', '!상태복원 취소')}</div>`))); rsDrop(); } catch (e) {} };
+  ['change:attribute', 'add:attribute'].forEach(ev => on(ev, jlRsOn)); setInterval(() => jlRsOn({ get: () => 'jl_restore' }), 10000);   // jl477c: 브라우저가 처음 만든 속성은 Mod에 이벤트가 안 와서 10초마다도 봐요
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api') return; const c = String(msg.content || '').trim(), gm = playerIsGM(msg.playerid); let m;
+    if (/^!공개대기\s*$/.test(c)) { if (gm) toGM(globalThis.__jlPendCard()); return; }
+    if ((m = c.match(/^!공개\s+(\S+)$/))) { if (!gm) return; extQ({ op: 'jr', t: 'pub', d: { id: m[1].slice(0, 24) } }); return toGM(line('', '저널에 공개하라고 보냈어요. 저널 GM 화면이 열려 있으면 바로, 아니면 다음에 열 때 공개돼요.', PB_C)); }
+    if (/^!장착확인\s*$/.test(c)) { if (!gm) return; const pcs = {}; let n = 0; partyChars().forEach(ch => { const L = jlEq(ch); if (L) { pcs[ch.get('name')] = L; n++; } });
+      if (!n) return toGM(line('', '장착 정보를 읽을 수 있는 2024 시트 PC가 없어요.', '#777')); extQ({ op: 'jr', t: 'eq', d: { pcs } });
+      return toGM(line('', `PC ${n}명의 시트 장착 목록을 저널로 보냈어요. 저널 가방과 다른 것만 GM 저널에 창으로 떠요.`, PB_C)); }
+    if ((m = c.match(/^!서비스\s+(\S+)(?:\s+(취소))?$/))) { if (!gm) return; const p = svcPend[m[1]]; if (!p) return toGM(line('', '이미 처리했어요.', '#777')); delete svcPend[m[1]];
+      if (m[2]) return toGM(line('', '주문 서비스 효과를 넘겼어요.', '#777')); svcHeal(p).catch(e => toGM(line('', 'HP를 바꾸지 못했어요: ' + esc(String(e)), T.red))); return; }
+    if ((m = c.match(/^!백업\s*$/))) { if (!gm) return; const n = globalThis.__jlBak('손으로'); return toGM(line('', n ? `Mod 상태(${Math.round(n / 1024)} KB)를 저널 GM 저장소로 보냈어요.` : '백업하지 못했어요.', PB_C)); }
+    if ((m = c.match(/^!상태복원(?:\s+(\S+))?$/))) { if (!gm) return; const v = rsRead() || rsPend;
+      if (!m[1] || m[1] === '취소') { rsPend = null; return toGM(line('', m[1] ? '복원을 그만뒀어요.' : (v ? '복원 카드는 저널에서 백업을 고르면 와요. 지금 받은 백업: ' + esc(v.id) : '저널 GM 화면 → 도구 → Mod 백업에서 고르면 여기로 와요.'), '#777')); }
+      if (!v || v.id !== m[1]) return toGM(line('', '그 백업을 못 찾았어요. 저널에서 다시 골라 주세요.', T.red));
+      let o; try { o = JSON.parse(v.s); } catch (e) { return toGM(line('', '백업 내용을 읽지 못했어요.', T.red)); }
+      globalThis.__jlBak('복원 직전'); Object.keys(o).forEach(k => { S[k] = o[k]; }); rsPend = null;
+      return toGM(line('', `복원했어요 (항목 ${Object.keys(o).length}개). <b>Mod 페이지에서 샌드박스를 다시 시작</b>해야 모든 기능이 새 상태를 읽어요.`, T.red)); }
+  } catch (e) { log(SCRIPT + ' 476: ' + e); } });
 
   // ===== v2.10.82 (474): 전투 난이도 · 전술 메모 · !규칙 빠른 찾기 =====
   //  난이도: 맵에 몬스터(NPC) 토큰이 오르내리면 4초 뒤 한 번 계산해서, 구성이 바뀌었을 때만 GM에게 한 줄 (DMG 2024 XP 예산).
@@ -9625,6 +9900,21 @@ on('ready', () => {
       rows.push(`<div style="margin-top:4px;"><b>${esc(I.nm)}</b> <span style="font-size:11px;color:${T.muted};">CR ${I.cr == null ? '?' : cbCrTxt(I.cr)}${I.int != null ? ' · 지능 ' + I.int : ''}</span><br>` +
         (memo ? esc(memo) : `<span style="color:${T.muted};">(메모 없음) ${esc(cbHint(I))}</span>`) + ` ${smallBtn(memo ? '고치기' : '메모 적기', `!전술 메모 ${cid} ?{${esc(I.nm)} 전술 한 줄|${esc(memo || cbHint(I)).replace(/[|}]/g, '/')}}`)}</div>`); }
     return rows.length ? box(head('전술 메모', CB_C) + body(rows.join('') + `<div style="font-size:11px;margin-top:4px;"><a href="${CB_MAN}" style="color:${T.blue};">GM 설명서 · 몬스터 전술 탭</a> · 캐릭터 GM 메모에 「전술: …」 줄을 적어 두면 그 줄이 나와요.</div>`)) : ''; };
+  // 날씨·시간대가 전투에 주는 영향 (DMG 2014 날씨 규칙 · 테이블 규칙 기준). 전투 시작 카드 맨 위 한 줄.
+  if (S.cbt.wx == null) S.cbt.wx = true;
+  const CB_WXF = { fog: '안개: 옅으면 가볍게 가림(시각 지각 불리), 짙으면 그 너머는 짙게 가림(안 보임 = 실명처럼)',
+    rain: '폭우: 가볍게 가림 · 시각 지각 불리 · 노출된 불꽃(횃불·랜턴 불) 꺼짐',
+    snow: '폭설: 가볍게 가림 · 시각 지각 불리 · 쌓인 눈은 험한 지형',
+    wind: '강풍: 원거리 무기 공격 불리 · 청각 지각 불리 · 노출된 불꽃 꺼짐 · 안개 흩어짐 · 마법 아닌 비행은 차례 끝에 내려앉지 않으면 떨어짐',
+    cold: '혹한: 전투엔 직접 영향 없음 (시간마다 내성은 !극한)', heat: '폭염: 전투엔 직접 영향 없음 (시간마다 내성은 !극한)' };
+  const cbWx = () => { let w = ''; try { w = String((typeof CAL !== 'undefined' && CAL.weather) || ''); } catch (e) {}
+    const k = [], L = []; if (/안개/.test(w)) k.push('fog'); if (/폭우|뇌우/.test(w)) k.push('rain'); if (/폭설|눈보라/.test(w)) k.push('snow'); if (/강풍|뇌우|눈보라/.test(w)) k.push('wind'); if (/혹한/.test(w)) k.push('cold'); if (/폭염/.test(w)) k.push('heat');
+    k.forEach(x => L.push(CB_WXF[x]));
+    let tod = ''; try { tod = TODS[CAL.tod] || ''; } catch (e) {}
+    if (/^(새벽|어스름|일몰)$/.test(tod)) L.push(`${tod}: 바깥은 희미한 빛 (가볍게 가림 · 시각 지각 불리)`);
+    else if (/^(저녁|한밤중|밤의 끄트머리|어둠달|밤)$/.test(tod)) L.push(`${tod}: 바깥은 어둠 — 빛이 없으면 짙게 가림 (암시야는 희미한 빛처럼)`);
+    if (!L.length) return '';
+    return `<b>날씨·시간</b> ${esc(w || '맑음')}${tod ? ' · ' + esc(tod) : ''}<br><span style="font-size:11px;">${L.map(esc).join('<br>')}<br><span style="color:#888;">실내·지하 맵이면 무시하세요.</span></span>`; };
   // 전투 시작: 턴 순서에 몬스터가 처음 들어올 때 (빈 순서 → 몬스터 있음). 전투 중에 새 몬스터가 들어오면 그 몬스터만.
   S.cbt.seen = S.cbt.seen || [];
   let cbTacTm = null;
@@ -9637,6 +9927,7 @@ on('ready', () => {
     clearTimeout(cbTacTm); cbTacTm = setTimeout(async () => { try { const all = S.cbt.seen.slice(), pid = (getObj('graphic', String((o.find(x => getObj('graphic', String(x.id || ''))) || {}).id)) || { get: () => Campaign().get('playerpageid') }).get('pageid');
       let html = ''; if (S.cbt.tac) html += await cbTacCard(first ? all : all.filter(id => fresh.includes(id)));
       if (first && S.cbt.map !== false) { const R = await cbCalc(pid); if (R.n) html = line('', cbLine(R), CB_C) + html; }
+      if (first && S.cbt.wx !== false) { const wl = cbWx(); if (wl) html = line('', wl, '#3d5a6b') + html; }
       S.cbt.sent = Date.now(); if (html) toGM(html); else log(SCRIPT + ' 전술: 보낼 내용 없음'); } catch (e) { log(SCRIPT + ' 전술: ' + e); } }, 2500);
   } catch (e) { log(SCRIPT + ' 전술: ' + e); } });
 
@@ -9708,6 +9999,7 @@ on('ready', () => {
     m = c.match(/^!전술(?:\s+([\s\S]*))?$/);
     if (m) { if (!gm) return; const r = (m[1] || '').trim();
       if (r === '상태') return toGM(line('', `전술 메모 ${S.cbt.tac ? '켬' : '끔'} · 이번 전투에서 알린 몬스터 ${S.cbt.seen.length} · 마지막 턴 순서 변화 ${S.cbt.ev ? Math.round((Date.now() - S.cbt.ev) / 1000) + '초 전' : '없음'} · 마지막 카드 ${S.cbt.sent ? Math.round((Date.now() - S.cbt.sent) / 1000) + '초 전' : '없음'}`, CB_C));
+      const wm = r.match(/^날씨(?:\s+(켬|끔))?$/); if (wm) { if (wm[1]) S.cbt.wx = wm[1] === '켬'; const wl = cbWx(); return toGM(line('', (wl || `<b>날씨·시간</b> 지금은 전투에 영향 없음`) + `<br><span style="font-size:11px;">전투 시작 때 알림 ${S.cbt.wx !== false ? '켬' : '끔'}</span>`, '#3d5a6b')); }
       if (/^(켬|끔)$/.test(r)) { S.cbt.tac = r === '켬'; return toGM(line('', `전투 시작 전술 메모 ${S.cbt.tac ? '켬' : '끔'}`, CB_C)); }
       const mm = r.match(/^메모\s+(\S+)\s*([\s\S]*)$/);
       if (mm) { const ch = getObj('character', mm[1]), tx = String(mm[2] || '').replace(/[<>]/g, '').trim(); if (!ch) return toGM(line('', '그 캐릭터를 못 찾았어요.', '#777'));
@@ -9720,109 +10012,6 @@ on('ready', () => {
       if (!ids.length) return toGM(line('', '턴 순서에도 맵에도 몬스터가 없어요. 토큰을 골라 !전술 해도 돼요.', '#777'));
       return void cbTacCard(ids).then(toGM).catch(e => log(SCRIPT + ' 전술: ' + e)); }
   } catch (e) { log(SCRIPT + ' 전투 보조: ' + e); } });
-  // ===== v2.10.83 (475): 저널 연동 더하기 — 파티 위치 · 다음 세션 · 세션 정리 한 장 · 약속/질문 · 세션 시작 브리핑 =====
-  //  · 파티 위치: 날짜 카드의 장소(!시간 장소)나 워터딥 구역이 바뀌면 저널 지도 파티 토큰을 그 자리로 (!저널연동 위치 켬|끔)
-  //  · 다음 세션: 확장이 저널 구글 캘린더에서 읽어 자 연결 캐릭터 jl_info에 적어 주면, !세션정리 카드 끝에 모두에게
-  //  · 세션 정리: !세션정리 내용(전투·쓰러짐·발견·소모품…)을 저널로 보내 저널 '세션 정리' 한 장에 합쳐요
-  //  · !약속 내용 · !질문 내용 (GM): 저널 GM 보드의 약속·질문 목록에 바로 (누가 했는지는 '이름: 내용')
-  //  · !세션시작: GM에게만 브리핑 — 못 끝낸 약속·질문, 마감 가까운 퀘스트, 오늘 날씨, 떠돌이 상인 준비
-  if (JL.at == null) JL.at = JL.st !== false;
-  const JB_C = '#2f4a5a';
-  const jlInfo = () => { try { const c = extCh(); if (!c) return null; let v = null;
-    findObjs({ type: 'attribute', characterid: c.id, name: 'jl_info' }).forEach(a => { try { let y = a.get('current'); if (typeof y === 'string') y = JSON.parse(y); if (y && (!v || (+y.t || 0) > (+v.t || 0))) v = y; } catch (e) {} });
-    return v; } catch (e) { return null; } };
-  // 장소: 날짜 카드의 장소 + (워터딥이면) 구역 이름
-  const jlWard = () => { try { const W = S.wdT; if (!W || !W.on || typeof WD_WARD === 'undefined') return ''; const w = WD_WARD[W.at]; return w ? String(w[0] || '') : ''; } catch (e) { return ''; } };
-  let jlAtSig = JL.atSig || '', jlAtSeen = '', jlAtN = 0;
-  setInterval(() => { try { if (JL.at === false) return; const p = String(CAL.place || '').trim().slice(0, 60), ward = jlWard(), sig = p + '|' + ward; if (!p && !ward) return;
-    if (sig !== jlAtSeen) { jlAtSeen = sig; jlAtN = 0; return; } if (sig === jlAtSig || ++jlAtN < 2) return;
-    jlAtSig = JL.atSig = sig; extQ({ op: 'jr', t: 'at', d: { p, ward } }); } catch (e) {} }, 5000);
-  // 다음 세션 (한국 시간으로 적어요)
-  const JL_DOW = ['일', '월', '화', '수', '목', '금', '토'];
-  const jlNextTxt = () => { const I = jlInfo(), n = I && I.next; if (!n || !n.start) return '';
-    if (n.allDay) { const d = new Date(String(n.start).slice(0, 10) + 'T00:00:00Z'); if (isNaN(d) || d.getTime() < Date.now() - 86400000) return ''; return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(${JL_DOW[d.getUTCDay()]})`; }
-    const t = new Date(n.start); if (isNaN(t) || t.getTime() < Date.now() - 3600000) return ''; const k = new Date(t.getTime() + 9 * 3600000), h = k.getUTCHours(), mi = k.getUTCMinutes();
-    return `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일(${JL_DOW[k.getUTCDay()]}) ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${mi ? ' ' + mi + '분' : ''}`; };
-  globalThis.__jlNext = () => { try { const s = jlNextTxt(); if (!s) return ''; return box(head('다음 세션', JB_C) + body(`<div style="font-size:13px;"><b>${esc(s)}</b></div>`)); } catch (e) { return ''; } };
-  // 세션 정리 → 저널 (HTML을 줄 글로 바꿔서)
-  const jlTxt = h => String(h || '').replace(/<br\s*\/?>/gi, ' · ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-  globalThis.__jlSess = () => { try { if (JL.st === false) return; const s = S.sess || { ev: [] }, G = {}; (s.ev || []).forEach(e => { if (e && e.k) (G[e.k] = G[e.k] || []).push(jlTxt(e.h).slice(0, 200)); });
-    const used = []; Object.keys(S.ammoUsed || {}).forEach(n => Object.keys(S.ammoUsed[n] || {}).forEach(a => { const d = (S.ammoUsed[n][a] || 0) - ((((s.ammo || {})[n]) || {})[a] || 0); if (d > 0) used.push(`${n} ${a} −${d}`); }));
-    if (used.length) G['소모품'] = [used.join(' · ')]; Object.keys(G).forEach(k => { G[k] = G[k].slice(0, 40); });
-    const now = typeof calText === 'function' ? calText(CAL.year, CAL.month, CAL.day, CAL.tod, CAL.name) : '';
-    extQ({ op: 'jr', t: 'sess', d: { id: 's' + Date.now().toString(36), start: jlTxt(s.start || ''), end: jlTxt(now), g: G, next: jlNextTxt() } }); } catch (e) { log(SCRIPT + ' 세션 정리 → 저널: ' + e); } };
-  // 세션 시작 브리핑 (GM만)
-  globalThis.__jlBrief = () => { try { const I = jlInfo() || {}, L = [], E = esc;
-    const asks = (Array.isArray(I.asks) ? I.asks : []).slice(0, 12); L.push(`<div style="font-weight:bold;margin-top:4px;">못 끝낸 약속·질문</div>` + (asks.length ? asks.map(a => `<div style="font-size:12px;padding-left:6px;">[${a.k === 'p' ? '약속' : '질문'}] ${E(a.t)}${a.who ? ` <span style="color:${T.muted};">· ${E(a.who)}</span>` : ''}</div>`).join('') : `<div style="font-size:12px;color:${T.muted};padding-left:6px;">${I.asks ? '없어요.' : '저널 GM 화면을 한 번 열면 들어와요.'}</div>`));
-    let due = ''; try { due = typeof nxDueCard === 'function' ? nxDueCard(false) : ''; } catch (e) {} L.push(`<div style="font-weight:bold;margin-top:4px;">마감 가까운 퀘스트</div>` + (due ? `<div style="font-size:12px;padding-left:6px;">${jlTxt(due)}</div>` : `<div style="font-size:12px;color:${T.muted};padding-left:6px;">3일 안쪽 마감이 없어요.</div>`));
-    L.push(`<div style="font-weight:bold;margin-top:4px;">오늘</div><div style="font-size:12px;padding-left:6px;">${E(typeof calText === 'function' ? calText(CAL.year, CAL.month, CAL.day, CAL.tod, CAL.name) : '')}${CAL.place ? ' · ' + E(CAL.place) : ''}${CAL.weather ? ' · 날씨 ' + E(CAL.weather) : ' · 날씨 아직 안 정함'}</div>`);
-    const wd = Array.isArray(I.wander) ? I.wander : null; L.push(`<div style="font-weight:bold;margin-top:4px;">떠돌이 상인</div><div style="font-size:12px;padding-left:6px;">${wd ? (wd.length ? '준비됨: ' + wd.slice(0, 4).map(E).join(', ') : '<span style="color:' + T.red + ';">준비된 상인이 없어요</span> (저널 상점 → 떠돌이 상인)') : `<span style="color:${T.muted};">아직 모름 (확장 0.8.83+)</span>`}</div>`);
-    const nx = jlNextTxt(); if (nx) L.push(`<div style="font-size:11px;color:${T.muted};margin-top:4px;">다음 세션: ${E(nx)}</div>`);
-    toGM(box(head('세션 시작 브리핑 (GM만)', JB_C) + body(L.join('')))); } catch (e) { log(SCRIPT + ' 브리핑: ' + e); } };
-  on('chat:message', msg => { try {
-    if (msg.type !== 'api') return; const c = String(msg.content || '').trim(); const m = c.match(/^!(약속|질문)(?:\s+([\s\S]+))?$/); if (!m || !playerIsGM(msg.playerid)) return;
-    const raw = String(m[2] || '').trim(); if (!raw) return toGM(line('', `!${m[1]} 내용 — 저널 GM 보드의 약속·질문 목록에 들어가요. 누가 했는지는 '이름: 내용'처럼.`, '#777'));
-    const sp = raw.match(/^([^:：]{1,20})[:：]\s*([\s\S]+)$/), who = sp ? sp[1].trim() : '', t = (sp ? sp[2] : raw).trim().slice(0, 200);
-    extQ({ op: 'jr', t: 'ask', d: { id: 'a' + Date.now().toString(36), k: m[1] === '약속' ? 'p' : 'q', t, who } });
-    toGM(line('', `${m[1]}을 저널 GM 보드로 보냈어요: ${esc(t)}${who ? ' · ' + esc(who) : ''}`, JB_C));
-  } catch (e) { log(SCRIPT + ' 약속/질문: ' + e); } });
-
-  // ===== v2.10.84 (476): 저널 연동 더하기 — 공개 대기 · 장착 확인 · 주문 서비스 효과 · Mod 상태 백업/복원 =====
-  //  !공개대기 (GM): 저널 GM 보드의 공개 전 자료·퀘스트 → [공개] 누르면 저널에 공개 (확장 0.8.83+가 jl_info.pend로 알려 줘요)
-  //  !장착확인 (GM): Roll20 시트에서 장착한 물건을 저널로 보내 저널 가방 장착 표시와 맞춰 봐요 (다른 것만 GM 저널에 창)
-  //  상점 주문 서비스: 저널 상점에서 '주문: …'을 사면(!상점반영) 시트 할 일에 넣지 않고 효과로 — 치유·소생 [HP 회복], 감정 → 미확인 물건 식별 요청, 나머지 GM 알림
-  //  백업: !세션정리 때 Mod 상태를 저널 GM 저장소(gm/modbak)로. 저널 GM 화면 '도구 → Mod 백업'에서 고르면 Roll20에 [복원할까요?] 카드 (!상태복원)
-  const PB_C = '#3a5a2f';
-  globalThis.__jlPendCard = () => { const I = jlInfo() || {}, P = Array.isArray(I.pend) ? I.pend : null;
-    if (!P) return box(head('공개 대기 (GM)', PB_C) + body(`<div style="font-size:12px;color:${T.muted};">아직 목록이 없어요. 확장 0.8.83+와 저널 GM 화면이 켜져 있으면 몇 분 안에 들어와요.</div>`));
-    return box(head('공개 대기 (GM)', PB_C) + body((P.length ? P.slice(0, 25).map(x => `<div style="font-size:12px;padding:1px 0;">[${esc(x.k)}] ${esc(x.t)} ${smallBtn('공개', `!공개 ${x.id}`)}</div>`).join('') : `<div style="font-size:12px;color:${T.muted};">GM 보드 지금 보드에 공개 전 자료·퀘스트가 없어요.</div>`) +
-      `<div style="font-size:11px;color:${T.muted};margin-top:4px;">[공개] → 저널 자료판·퀘스트에 올라가고 GM 보드에도 '공개함'으로 표시돼요.</div>`)); };
-  // 장착 확인: 2024 시트 store에서 장착한 물건 이름
-  const jlEq = ch => { try { const v = storeOf(ch); if (!v) return null; const M = ((v.integrants || {}).integrants) || {}, L = [];
-      Object.values(M).forEach(x => { if (x && x.type === 'Item' && x._enabled !== false && (x.equipData || {}).equipped && x.name) L.push(String(x.name).slice(0, 60)); }); return L.slice(0, 40); } catch (e) { return null; } };
-  // 주문 서비스 (저널 상점 '주문: 한글 (English)')
-  const SVC_HEAL = { 'cure wounds': ['1d8+3', '치유'], 'revivify': ['=1', '소생'], 'raise dead': ['=1', '사자 소생'], 'resurrection': ['=max', '부활'] };
-  const svcPend = S.svcPend = S.svcPend || {};
-  globalThis.__jlSvc = (ch, x) => { try { const m = /^주문\s*[:：]\s*(.+?)(?:\s*\(([^()]+)\))?\s*$/.exec(String((x && x.item) || '')); if (!m || !ch || x.act !== '추가') return false;
-      const ko = m[1].trim(), en = String(m[2] || m[1]).trim(), k = en.toLowerCase(), nm = ch.get('name'), id = Date.now().toString(36).slice(-5) + randomInteger(999).toString(36);
-      if (SVC_HEAL[k]) { svcPend[id] = { cid: ch.id, k, t: Date.now() };
-        toGM(box(head(`${esc(nm)} — 주문 서비스: ${esc(ko)}`, PB_C) + body(`<div style="font-size:12px;">저널 상점에서 샀어요.${k === 'cure wounds' ? ' 신전 사제가 1d8+3만큼 치료해요.' : ' HP 1(부활은 최대치)로 되살려요. 다이아몬드는 값에 들어 있어요.'}</div><div style="margin-top:4px;">${btn('HP 회복', `!서비스 ${id}`, PB_C)}${smallBtn('안 함', `!서비스 ${id} 취소`)}</div>`)));
-      } else if (k === 'identify') { const sent = jlOffer(ch, '신전 감정', true); toGM(line('', `<b>${esc(nm)}</b> — 주문 서비스 감정: ${sent ? '미확인 물건 고르기 카드를 그 PL에게 보냈어요.' : '저널 가방에 미확인 물건이 없어요.'}`, PB_C));
-      } else { toGM(box(head(`${esc(nm)} — 주문 서비스: ${esc(ko)}`, PB_C) + body(`<div style="font-size:12px;">저널 상점에서 샀어요. 효과(${esc(en)})를 직접 적용해 주세요${/restoration|poison|curse/i.test(en) ? ' — 상태·저주를 하나 지워요' : /death ward/i.test(en) ? ' — 8시간 동안 처음 HP 0이 될 때 1로 버텨요' : ''}.</div>`))); }
-      try { sessLog('상점', `${esc(nm)} 주문 서비스: ${esc(ko)}`); } catch (e) {} return true; } catch (e) { log(SCRIPT + ' 주문 서비스: ' + e); return false; } };
-  const svcHeal = async (p) => { const ch = getObj('character', p.cid); if (!ch) return; const nm = ch.get('name'), [f, lab] = SVC_HEAL[p.k];
-    const TO = p => Promise.race([Promise.resolve(p), new Promise(r => setTimeout(() => r(null), 6000))]);
-    let hp = +(await TO(getComputed({ characterId: ch.id, property: 'hp' }))) || 0, mx = +(await TO(getComputed({ characterId: ch.id, property: 'hp_max' }))) || 0, add = 0, to;
-    if (f === '=1') to = Math.max(hp, 1); else if (f === '=max') to = mx || hp; else { add = randomInteger(8) + 3; to = mx ? Math.min(mx, hp + add) : hp + add; }
-    await setSheetItem(ch.id, 'hp', to); toAll(line('', `<b>${esc(nm)}</b> — 신전의 ${esc(lab)}: HP ${hp} → <b>${to}</b>${mx ? ' / ' + mx : ''}${add ? ` (1d8+3 = ${add})` : ''}`, PB_C)); };
-  // Mod 상태 백업 (큰 캐시는 빼요)
-  const BAK_SKIP = /^(shopSeen|midiUndo|gcCache|GC_CACHE|log|logs|chatLog|fxq|undo)$/i;
-  globalThis.__jlBak = why => { try { const o = {}; Object.keys(S).forEach(k => { if (!BAK_SKIP.test(k)) o[k] = S[k]; }); let s = JSON.stringify(o);
-      if (s.length > 900000) { const big = Object.keys(o).map(k => [k, JSON.stringify(o[k]).length]).sort((a, b) => b[1] - a[1]); while (s.length > 900000 && big.length) { delete o[big.shift()[0]]; s = JSON.stringify(o); } }
-      extQ({ op: 'jr', t: 'bak', d: { id: 'b' + Date.now().toString(36), at: Date.now(), why: String(why || '').slice(0, 40), game: String(SCRIPT), n: s.length, s } }); return s.length; } catch (e) { log(SCRIPT + ' 백업: ' + e); return 0; } };
-  // 복원: 확장이 자 연결 캐릭터 jl_restore 속성에 백업 JSON을 적으면 GM에게 확인 카드
-  let rsPend = null;
-  const rsRead = () => { try { const c = extCh(); if (!c) return null; const a = findObjs({ type: 'attribute', characterid: c.id, name: 'jl_restore' })[0]; if (!a) return null; let v = a.get('current'); if (typeof v === 'string') v = JSON.parse(v); return v && v.s ? v : null; } catch (e) { return null; } };
-  on('change:attribute', a => { try { if (a.get('name') !== 'jl_restore') return; const v = rsRead(); if (!v || (rsPend && rsPend.id === v.id)) return; rsPend = v; let keys = []; try { keys = Object.keys(JSON.parse(v.s)); } catch (e) {}
-    toGM(box(head('Mod 상태 복원할까요? (GM)', T.red) + body(`<div style="font-size:12px;">저널에 백업해 둔 ${esc(new Date(+v.at || 0).toISOString().slice(0, 16).replace('T', ' '))} (UTC) 상태 · 항목 ${keys.length}개${v.why ? ' · ' + esc(v.why) : ''}.<br>지금 상태 위에 덮어써요. 복원 직전 상태도 저널에 백업해 둬요.</div><div style="margin-top:4px;">${btn('복원', '!상태복원 ' + v.id, T.red)}${smallBtn('그만두기', '!상태복원 취소')}</div>`))); } catch (e) {} });
-  on('chat:message', msg => { try {
-    if (msg.type !== 'api') return; const c = String(msg.content || '').trim(), gm = playerIsGM(msg.playerid); let m;
-    if (/^!공개대기\s*$/.test(c)) { if (gm) toGM(globalThis.__jlPendCard()); return; }
-    if ((m = c.match(/^!공개\s+(\S+)$/))) { if (!gm) return; extQ({ op: 'jr', t: 'pub', d: { id: m[1].slice(0, 24) } }); return toGM(line('', '저널에 공개하라고 보냈어요. 저널 GM 화면이 열려 있으면 바로, 아니면 다음에 열 때 공개돼요.', PB_C)); }
-    if (/^!장착확인\s*$/.test(c)) { if (!gm) return; const pcs = {}; let n = 0; partyChars().forEach(ch => { const L = jlEq(ch); if (L) { pcs[ch.get('name')] = L; n++; } });
-      if (!n) return toGM(line('', '장착 정보를 읽을 수 있는 2024 시트 PC가 없어요.', '#777')); extQ({ op: 'jr', t: 'eq', d: { pcs } });
-      return toGM(line('', `PC ${n}명의 시트 장착 목록을 저널로 보냈어요. 저널 가방과 다른 것만 GM 저널에 창으로 떠요.`, PB_C)); }
-    if ((m = c.match(/^!서비스\s+(\S+)(?:\s+(취소))?$/))) { if (!gm) return; const p = svcPend[m[1]]; if (!p) return toGM(line('', '이미 처리했어요.', '#777')); delete svcPend[m[1]];
-      if (m[2]) return toGM(line('', '주문 서비스 효과를 넘겼어요.', '#777')); svcHeal(p).catch(e => toGM(line('', 'HP를 바꾸지 못했어요: ' + esc(String(e)), T.red))); return; }
-    if ((m = c.match(/^!백업\s*$/))) { if (!gm) return; const n = globalThis.__jlBak('손으로'); return toGM(line('', n ? `Mod 상태(${Math.round(n / 1024)} KB)를 저널 GM 저장소로 보냈어요.` : '백업하지 못했어요.', PB_C)); }
-    if ((m = c.match(/^!상태복원(?:\s+(\S+))?$/))) { if (!gm) return; const v = rsRead();
-      if (!m[1] || m[1] === '취소') { rsPend = null; return toGM(line('', m[1] ? '복원을 그만뒀어요.' : (v ? '복원 카드는 저널에서 백업을 고르면 와요. 지금 받은 백업: ' + esc(v.id) : '저널 GM 화면 → 도구 → Mod 백업에서 고르면 여기로 와요.'), '#777')); }
-      if (!v || v.id !== m[1]) return toGM(line('', '그 백업을 못 찾았어요. 저널에서 다시 골라 주세요.', T.red));
-      let o; try { o = JSON.parse(v.s); } catch (e) { return toGM(line('', '백업 내용을 읽지 못했어요.', T.red)); }
-      globalThis.__jlBak('복원 직전'); Object.keys(o).forEach(k => { S[k] = o[k]; }); rsPend = null;
-      return toGM(line('', `복원했어요 (항목 ${Object.keys(o).length}개). <b>Mod 페이지에서 샌드박스를 다시 시작</b>해야 모든 기능이 새 상태를 읽어요.`, T.red)); }
-  } catch (e) { log(SCRIPT + ' 476: ' + e); } });
-
   // ===== v2.10.85 (477): PL 도움 카드 · 매크로 바 버튼 · 즉석 NPC =====
   //  !도움 → 친 사람에게만 버튼 카드 (PL이 하루 처음 접속할 때도 한 번). !매크로바 (GM) → 모두가 쓰는 매크로 4개를 GM 이름으로 만들어요.
   //  !즉석 경비병 CR1 (GM) → 간이 수치 NPC 캐릭터 + GM 레이어 토큰 + GM 카드. 모두 서버 쪽만 돌아요.
@@ -9842,7 +10031,7 @@ on('ready', () => {
   on('change:player:_online', p => { try { if (!S.help.auto || !p.get('_online') || playerIsGM(p.id)) return; const t = S.help.seen[p.id] || 0; if (Date.now() - t < 12 * 3600000) return;
     S.help.seen[p.id] = Date.now(); const nm = p.get('_displayname'); setTimeout(() => hlTell(nm, hlCard(false)), 6000); } catch (e) { log(SCRIPT + ' 도움: ' + e); } });
   // 매크로 바에 넣을 버튼: GM이 주인인 공유 매크로 (모두 보임). 바에 꽂는 건 플레이어 설정이라 GM 화면에서 한 번 해 줘요.
-  const MB_L = [['도움', '!도움']];   // Foundry판: 미니 시트·규칙·영감 빼기
+  const MB_L = [['도움', '!도움']];   // Foundry판: 미니 시트 빼기   /* v2.10.87: 사용자 요청으로 규칙·영감 뺌 */
   const mbMake = gmId => MB_L.map(([nm, act]) => { let m = findObjs({ type: 'macro', name: nm })[0];
     if (m && m.get('_playerid') !== gmId) m = null;
     if (!m) m = createObj('macro', { _playerid: gmId, name: nm, action: act, visibleto: 'all', istokenaction: false });
@@ -9905,6 +10094,934 @@ on('ready', () => {
         S.inst.img = t.get('imgsrc'); return toGM(line('', `즉석 NPC 기본 토큰 그림을 정했어요. <img src="${esc(S.inst.img)}" style="width:28px;height:28px;vertical-align:middle;">`, HL_C)); }
       return inMake(msg, r); }
   } catch (e) { log(SCRIPT + ' 도움·즉석: ' + e); } });
+  // ===== v2.10.86 (478): 날씨 배경음 · [드하] 경비대 출동 시계 · [판델버] 야영지 고르기 =====
+  //  날씨 배경음: 5초마다 Mod 날씨(CAL.weather)만 비교 → 바뀌면 주크박스 '날씨 …' 폴더에서 한 곡 반복 재생, 그치면 끔. 장면 환경음(S.ambTrack)이 울리는 동안은 건드리지 않아요.
+  //  경비대 시계: GM `!경비대` → 지금 구역(S.wdT.at)의 도착 라운드로 시계 시작, 새 라운드마다 한 칸. `!경비대 +|-|공개|숨김|끝|N`.
+  //  야영지: GM이 `!야영지`를 칠 때만 (자동 없음). PL이 [자리 고르기] → 생존 판정 → 그날 밤 `!불침번 조우` 확률 ±.
+  const W8_DH = () => /dragon/i.test(String(S.journalUrl || ''));
+  // ---- 날씨 배경음 ----
+  if (!S.wxAmb || typeof S.wxAmb !== 'object') S.wxAmb = { on: true, last: null, track: '' };
+  const WA = S.wxAmb;
+  const WA_MAP = [[/뇌우/, ['폭풍', '비']], [/눈보라/, ['눈보라', '바람', '눈']], [/폭설|^눈$|눈 /, ['눈']], [/폭우|소나기|^비$|비 |이슬비/, ['비']], [/강풍|바람/, ['바람']], [/안개/, ['안개']]];
+  const waFolders = () => { let f = []; try { f = JSON.parse(Campaign().get('jukeboxfolder') || Campaign().get('_jukeboxfolder') || '[]'); } catch (e) { f = []; }
+    const out = [], walk = L => (L || []).forEach(x => { if (x && typeof x === 'object' && x.id) { out.push(x); walk(x.i); } }); walk(f); return out; };
+  const waFind = w => { const hit = WA_MAP.find(([re]) => re.test(w)); if (!hit) return null; const F = waFolders();
+    for (const k of hit[1]) { const f = F.find(x => new RegExp('^\\s*날씨\\s*[·:\\-]?\\s*' + k + '\\s*$').test(String(x.n || ''))); if (f && (f.i || []).some(y => typeof y === 'string')) return f; }
+    return null; };
+  const waStop = () => { const o = WA.track && getObj('jukeboxtrack', WA.track); if (o && o.get('playing')) o.set({ playing: false, softstop: false }); WA.track = ''; };
+  const waSceneBusy = () => { const o = S.ambTrack && getObj('jukeboxtrack', S.ambTrack); return !!(o && o.get('playing')); };
+  const waTick = force => { try { if (!WA.on) { if (WA.track) waStop(); return; } let w = ''; try { w = String(CAL.weather || ''); } catch (e) {}
+    if (!force && w === WA.last) return; WA.last = w;
+    const f = waFind(w), cur = WA.track && getObj('jukeboxtrack', WA.track);
+    if (!f) { if (cur) { waStop(); toGM(line('', `날씨가 <b>${esc(w || '맑음')}</b>(으)로 바뀌어 날씨 배경음을 껐어요.`, '#3d5a6b')); } return; }
+    if (cur && cur.get('playing') && (f.i || []).includes(cur.id)) return;   // 같은 폴더 곡이 이미 울려요
+    if (waSceneBusy()) return toGM(line('', `날씨 <b>${esc(w)}</b> — 장면 환경음이 울리는 중이라 날씨 배경음(「${esc(f.n)}」)은 틀지 않았어요. ${smallBtn('그래도 틀기', '!날씨소리 지금')}`, '#3d5a6b'));
+    if (cur) waStop(); const ids = (f.i || []).filter(y => typeof y === 'string'), tr = getObj('jukeboxtrack', ids[randomInteger(ids.length) - 1]); if (!tr) return;
+    tr.set({ playing: true, softstop: false, loop: true }); WA.track = tr.id;
+    toGM(line('', `날씨 <b>${esc(w)}</b> → 배경음 「${esc(tr.get('title'))}」 ${smallBtn('끄기', '!날씨소리 멈춤')}`, '#3d5a6b'));
+  } catch (e) { log(SCRIPT + ' 날씨 배경음: ' + e); } };
+  setInterval(() => waTick(false), 5000);
+  // ---- [드하] 경비대 출동 시계 (1라운드 = 6초) ----
+  //  초안: 경비대가 많은 성채·바다·북부는 빠르고, 부두·들판·남부·절벽 아래는 느려요. 값은 !경비대 기준 <구역> N 으로 바꿀 수 있어요.
+  if (!S.guard || typeof S.guard !== 'object') S.guard = { on: null, base: {}, cur: null };
+  const GD = S.guard; GD.base = GD.base || {};
+  const GD_DEF = { castle: 3, sea: 4, north: 5, trades: 4, dead: 6, south: 7, field: 7, dock: 8, under: 8, harbor: 6 };
+  const GD_NM = { castle: '성채 구역', sea: '바다 구역', north: '북부 구역', trades: '무역 구역', dead: '망자의 도시', south: '남부 구역', field: '들판 구역', dock: '부두 구역', under: '절벽 아래 구역', harbor: '깊은물 항구' };
+  const gdOn = () => GD.on != null ? !!GD.on : W8_DH();
+  const gdAt = () => { const T0 = S.wdT || {}; return (T0.city && T0.city !== 'waterdeep') ? '' : (T0.at || ''); };
+  const gdRounds = k => GD.base[k] != null ? GD.base[k] : (GD_DEF[k] != null ? GD_DEF[k] : 6);
+  const gdImg = c => { const N = [4, 6, 8, 10, 12], n = N.reduce((a, b) => Math.abs(b - c.n) < Math.abs(a - c.n) ? b : a, 4), f = Math.min(n, Math.round(c.f / c.n * n));
+    return `${(S.clk && S.clk.img) || 'https://arcadelt123-hash.github.io/Phandelverdelver/img/clock/'}${n}_${f}.png`; };
+  const gdCard = (c, gm) => { const left = Math.max(0, c.n - c.f), done = left <= 0;
+    return `<div style="margin:4px -4px;padding:8px 10px;background-color:#e8e2d0;border:1px solid #6b7a8a;border-left:5px solid #2f4f6b;border-radius:3px;color:#1f2a36;font-family:${T.font};">` +
+      `<table style="border-collapse:collapse;border:none;background-color:transparent;width:100%;"><tr><td style="border:none;background-color:transparent;padding:0 8px 0 0;width:58px;"><img src="${esc(gdImg(c))}" style="display:block;width:54px;height:54px;"></td>` +
+      `<td style="border:none;background-color:transparent;padding:0;"><div style="font-weight:bold;font-size:14px;">경비대 출동${c.ward ? ' · ' + esc(GD_NM[c.ward] || c.ward) : ''}</div>` +
+      `<div style="font-size:12px;margin-top:2px;">${done ? '<b style="color:#8b1e1e;">경비대가 도착했어요!</b>' : `도착까지 <b>${left}</b>라운드 (${c.f} / ${c.n})`}</div>` +
+      (gm ? `<div style="margin-top:3px;">${smallBtn('+1', '!경비대 +')}${smallBtn('−1', '!경비대 -')}${smallBtn(c.pub ? '숨기기' : '모두에게', c.pub ? '!경비대 숨김' : '!경비대 공개')}${smallBtn('끝', '!경비대 끝')}</div>` : '') + '</td></tr></table></div>'; };
+  const gdShow = () => { const c = GD.cur; if (!c) return; toGM(gdCard(c, true)); if (c.pub) toAll(gdCard(c, false));
+    try { if (S.clk && Array.isArray(S.clk.list)) { let k = S.clk.list.find(x => x.id === 'kguard'); if (!k) { k = { id: 'kguard', nm: '경비대 출동', n: 4, f: 0, pub: false }; S.clk.list.push(k); }
+      const N = [4, 6, 8, 10, 12]; k.n = N.reduce((a, b) => Math.abs(b - c.n) < Math.abs(a - c.n) ? b : a, 4); k.f = Math.min(k.n, Math.round(c.f / c.n * k.n)); k.pub = !!c.pub; } } catch (e) {} };
+  let gdRound = null;
+  on('change:campaign:turnorder', () => { try { const c = GD.cur; if (!c || c.f >= c.n) return; const r = (S.tmk && S.tmk.round) || 1;
+    if (gdRound == null) { gdRound = r; return; } if (r > gdRound) { gdRound = r; c.f += 1; gdShow(); } else gdRound = r; } catch (e) {} });
+  // ---- [판델버] 야영지 고르기 (GM이 부를 때만) ----
+  if (!S.camp || typeof S.camp !== 'object') S.camp = { adj: 0, t: 0, who: '', tot: null };
+  const CP = S.camp, CP_C = '#3f5a2a';
+  const cpTier = t => t >= 20 ? [-10, '숨겨진 좋은 자리 (바람 막이·물가·시야 좋음)'] : t >= 15 ? [-5, '좋은 자리'] : t >= 10 ? [0, '무난한 자리'] : [10, '나쁜 자리 (짐승 길목이거나 멀리서 불빛이 보임)'];
+  globalThis.__campAdj = use => { if (!CP.t || Date.now() - CP.t > 14 * 3600000) return 0; const a = CP.adj || 0; if (use) CP.t = 0; return a; };
+  const cpCard = () => { let L = typeof navPCs === 'function' ? navPCs() : []; if (!L.length) L = partyChars(); const g = typeof navGuide === 'function' ? navGuide() : null;
+    return box(head('야영지 고르기', CP_C) + body(`<div style="font-size:12px;">오늘 밤 묵을 자리를 한 명이 골라요. 생존 판정 (지혜).</div>` +
+      `<div style="margin-top:3px;">${L.map(ch => btn((g && g.id === ch.id ? '★ ' : '') + esc(ch.get('name')), `!야영지 고름 ${ch.id}`, CP_C)).join('')}</div>` +
+      `<div style="font-size:11px;color:${T.muted};margin-top:3px;">9 이하 나쁜 자리 · 10–14 무난 · 15–19 좋은 자리 · 20+ 숨겨진 자리 → 오늘 밤 조우 확률이 달라져요.</div>`)); };
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api') return; const c = String(msg.content || '').trim(), gm = playerIsGM(msg.playerid);
+    let m = c.match(/^!날씨소리(?:\s+(\S+))?$/);
+    if (m) { if (!gm) return; const a = m[1] || '';
+      if (a === '켬' || a === '끔') { WA.on = a === '켬'; if (!WA.on) waStop(); else waTick(true); }
+      else if (a === '멈춤') { waStop(); return toGM(line('', '날씨 배경음을 껐어요. 날씨가 바뀌면 다시 골라요.', '#3d5a6b')); }
+      else if (a === '지금') { const f = waFind(String(CAL.weather || '')); if (f) { const sv = S.ambTrack; S.ambTrack = null; WA.last = null; waTick(true); S.ambTrack = sv; } else toGM(line('', '지금 날씨에 맞는 폴더가 없어요.', '#777')); return; }
+      const F = waFolders(), names = ['비', '폭풍', '바람', '눈', '눈보라', '안개'].map(k => { const f = F.find(x => new RegExp('^\\s*날씨\\s*[·:\\-]?\\s*' + k + '\\s*$').test(String(x.n || ''))); return `${k} ${f ? `✓ (${(f.i || []).filter(y => typeof y === 'string').length}곡)` : '—'}`; });
+      return toGM(line('', `<b>날씨 배경음</b> ${WA.on ? '켜짐' : '꺼짐'} · 지금 날씨 ${esc(String(CAL.weather || '맑음'))}${WA.track ? ' · 재생 중' : ''}<br><span style="font-size:11px;">주크박스 폴더 이름: 「날씨 비」「날씨 폭풍」「날씨 바람」「날씨 눈」「날씨 눈보라」「날씨 안개」<br>${names.join(' · ')}<br>뇌우 → 폭풍(없으면 비) · 눈보라 → 눈보라·바람·눈 순 · 장면 환경음이 울리면 양보해요.</span><br>${smallBtn(WA.on ? '끄기' : '켜기', '!날씨소리 ' + (WA.on ? '끔' : '켬'))}${smallBtn('지금 멈춤', '!날씨소리 멈춤')}`, '#3d5a6b')); }
+    m = c.match(/^!경비대(?:\s+(.*))?$/);
+    if (m) { if (!gm) return; const w = (m[1] || '').trim().split(/\s+/).filter(Boolean), cur = GD.cur;
+      if (w[0] === '켬' || w[0] === '끔') { GD.on = w[0] === '켬'; return toGM(line('', `경비대 출동 시계 ${GD.on ? '켬' : '끔'}`, '#2f4f6b')); }
+      if (!gdOn() && w[0] !== '기준') return toGM(line('', `이 게임에서는 경비대 시계가 꺼져 있어요. ${smallBtn('켜기', '!경비대 켬')}`, '#777'));
+      if (w[0] === '기준') { const k = Object.keys(GD_NM).find(x => x === w[1] || GD_NM[x].replace(/\s/g, '') === String(w[1] || '').replace(/\s/g, '') || GD_NM[x].startsWith(w[1] || '?')), n = parseInt(w[2], 10);
+        if (k && n >= 1 && n <= 30) GD.base[k] = n;
+        return toGM(line('', `<b>경비대 도착 (라운드, 초안)</b><br>${Object.keys(GD_NM).map(x => `${GD_NM[x]} <b>${gdRounds(x)}</b>`).join(' · ')}<br><span style="font-size:11px;">바꾸기: !경비대 기준 부두 10</span>`, '#2f4f6b')); }
+      if (w[0] === '+' || w[0] === '-') { if (!cur) return; cur.f = Math.max(0, Math.min(cur.n, cur.f + (w[0] === '+' ? 1 : -1))); return gdShow(); }
+      if (w[0] === '공개' || w[0] === '숨김') { if (!cur) return; cur.pub = w[0] === '공개'; return gdShow(); }
+      if (w[0] === '끝') { GD.cur = null; try { if (S.clk && S.clk.list) S.clk.list = S.clk.list.filter(x => x.id !== 'kguard'); } catch (e) {} return toGM(line('', '경비대 시계를 치웠어요.', '#777')); }
+      if (!w[0] && cur && cur.f < cur.n) return gdShow();
+      const at = gdAt(), n = parseInt(w[0], 10) >= 1 ? Math.min(30, parseInt(w[0], 10)) : gdRounds(at);
+      GD.cur = { ward: at, n, f: 0, pub: false, t: Date.now() }; gdRound = (S.tmk && S.tmk.round) || null; if (!(Campaign().get('turnorder') || '').replace(/[\[\]\s]/g, '')) gdRound = null;
+      toGM(line('', `거리 소란 — 경비대가 <b>${n}</b>라운드 뒤 도착해요${at ? ` (${esc(GD_NM[at] || at)} 기준)` : ' (지금 구역 모름 · 기본값)'}. 전투 라운드가 넘어갈 때마다 한 칸씩 차요.`, '#2f4f6b'));
+      return gdShow(); }
+    m = c.match(/^!야영지(?:\s+(\S+))?(?:\s+(\S+))?$/);
+    if (m) { const a = m[1] || '';
+      if (!a) { if (!gm) return; return toAll(cpCard()); }
+      if (a === '고름') { const ch = getObj('character', m[2] || ''); if (!ch) return; if (!gm && !String(ch.get('controlledby') || '').split(',').some(x => x === 'all' || x === msg.playerid)) return toWho(msg, line('', '내 캐릭터로만 고를 수 있어요.', '#777'));
+        if (CP.t && Date.now() - CP.t < 60000) return;   // 두 명이 동시에 누르면 먼저 누른 사람만
+        CP.t = Date.now();
+        (async () => { const b = (await rrBonus({ id: 'cp', get: k => k === 'represents' ? ch.id : '' }, { kind: 'skill', sk: 'survival', ab: '지혜', label: '생존' })).b || 0, d = randomInteger(20), tot = d + b, [adj, tx] = cpTier(tot);
+          CP.adj = adj; CP.who = ch.get('name'); CP.tot = tot; CP.t = Date.now();
+          toAll(line('', `<b>${esc(ch.get('name'))}</b> 야영지 고르기 · 생존 <b>${d}</b> ${b >= 0 ? '+' : '−'}${Math.abs(b)} = <b style="font-size:15px;">${tot}</b> → ${esc(tx)}`, CP_C));
+          toGM(line('', `오늘 밤 조우 확률 ${adj > 0 ? '+' : adj < 0 ? '−' : '±'}${Math.abs(adj)}%p (기본 ${S.encPct}%) · 다음 <b>!불침번 조우</b> 한 번에 적용`, CP_C)); })().catch(e => log(SCRIPT + ' 야영지: ' + e));
+        return; }
+      if (a === '취소' && gm) { CP.t = 0; return toGM(line('', '야영지 결과를 지웠어요.', '#777')); } }
+  } catch (e) { log(SCRIPT + ' 478: ' + e); } });
+  // ===== v2.10.87 (루팅): 몬스터 루팅 · 전리품 분배 핸드아웃 · 숨긴 물건 (지각 DC 토큰) · !수색 =====
+  //  쓰러진 적(NPC) → 전투가 끝나면(그 맵 턴 순서가 비면) GM에게만 '쓰러진 적' 카드. 공개는 GM이 골라요:
+  //    [보기](내용 미리 보고 빼기·더하기) · [바로 공개](모두에게 + 공용 가방) · [눈에 띄게…](PL에게 단서 한 줄 + [살펴보기]) · [손질 공개](판델버 짐승·괴물) · [넘김]
+  //    PL이 말로 뒤진다고 하면 GM이 !루팅 → 같은 카드. PL이 !루팅 을 치면 GM에게 알려만 줘요.
+  //  내용: 캐릭터(또는 토큰) GM 메모 '전리품: 단검, 2d6 sp, 천 조각 2' → 없으면 유형별 기본(인간형: 돈·무기·잡동사니 재료, 언데드: 뼈, 구조물: 고철).
+  //    '전리품: 없음' = 아무것도 없음, '전리품 추가: …' = 기본에 더함. 한 몸에 한 번만 굴려서 저장해요.
+  //  공개된 전리품은 아직 아무 가방에도 안 넣고 목록(LT.pool)에 → 핸드아웃 '발견'(모두 · 아이템 그림 = FVTT 기본 아이콘) · '전리품 분배 (GM)'(PC 얼굴 버튼 · 기타(NPC) · 공용 가방 · 버림).
+  //    !분배 <물건id> <캐릭터id|공용|버림> [개수] · !분배 아리아 단검 2, 20 gp / 보린 화살 · !분배 돈나눔 → 그때 저널 가방 +n (jbagPush 같은 길)
+  //  숨긴 물건: GM 레이어 토큰 '숨긴 물건 지각13 단검, 20 gp' (범위N ft, 기본 10 · 「단서 문구」 · 토큰 GM 메모 '전리품:'·'단서:' 줄).
+  //    수동 지각 ≥ DC → 단서 카드(반짝/풀 냄새/바스락…, 문구는 !루팅 설정에서 바꿈) + [살펴보기] → 공개 + 전리품 목록. GM 먼저 확인이면 GM이 문구를 골라 보내요.
+  //    !수색 = PL 지각 판정(시트 굴림) → 30 ft 안 숨긴 물건(바로 찾음)·비밀문·함정 비교.
+  //  S.loot = { on, gm, q[{k,tid,pg,cid,nm,ty,img,t,hid,shown,hk,items,pub,done,hint}], n, hid{토큰id:{by,t,pub,hint,took}}, pool[{id,name,n|coin,src[]}], pn, log[], hint{}, ho{pub,gm} }
+  if (!S.loot || typeof S.loot !== 'object') S.loot = { on: true, gm: false, q: [], n: 0, hid: {} };
+  const LT = S.loot; LT.q = LT.q || []; LT.hid = LT.hid || {}; LT.n = LT.n || 0; LT.pool = LT.pool || []; LT.pn = LT.pn || 0; LT.log = LT.log || []; LT.hint = LT.hint || {}; LT.ho = LT.ho || {};
+  const LT_C = '#6b4a1f';
+  const ltId = () => 'L' + (++LT.n).toString(36);
+  const ltRoll = f => { const m = String(f).replace(/\s+/g, '').match(/^(\d*)d(\d+)(?:([x×*])(\d+))?([+-]\d+)?$/i); if (!m) { const n = parseInt(f, 10); return isNaN(n) ? 1 : n; }
+    let s = 0; for (let i = 0; i < (parseInt(m[1], 10) || 1); i++) s += randomInteger(+m[2]); if (m[4]) s *= +m[4]; if (m[5]) s += +m[5]; return Math.max(0, s); };
+  const LT_CU = { gp: 'gp', sp: 'sp', cp: 'cp', pp: 'pp', ep: 'ep', '금화': 'gp', '은화': 'sp', '동화': 'cp', '백금화': 'pp', '호박금화': 'ep' };
+  // '단검' · '단검 2' · '화살 1d6' · '천 조각 ×2' · '2d6 sp' · '15 gp' → {name, n} 또는 {coin:[n, 단위]}
+  const ltItem = raw => { let s = String(raw || '').replace(/[\[\]]/g, '').trim(); if (!s || /^(없음|none)$/i.test(s)) return null;
+    let m = s.match(/^(\d*d\d+(?:\s*[x×*]\s*\d+)?(?:\s*[+-]\s*\d+)?|\d+)\s*(gp|sp|cp|pp|ep|금화|은화|동화|백금화|호박금화)$/i);
+    if (m) { const n = ltRoll(m[1]); return n > 0 ? { coin: [n, LT_CU[m[2].toLowerCase()] || 'gp'] } : null; }
+    let n = 1; m = s.match(/^(.*?[^+\-\s])(?:\s*[×*]\s*|\s+x\s*)(\d*d\d+|\d+)$/i) || s.match(/^(.*?[^+\-\s])\s+(\d*d\d+|\d+)\s*(개|자루|병|발|줌|덩이|조각)?$/i); if (m && m[1]) { s = m[1].trim(); n = ltRoll(m[2]); }
+    return n > 0 && s ? { name: s, n } : null; };
+  // '롱소드 +1 (미확인)' · '물약 2 (미확인: 탁한 물약)' → { name: 진짜, n, unid: true, vague: 보이는 이름 }
+  const ltVague = real => { const b = String(real).replace(/\s*[+＋]\d+$/, '').trim(); if (b && b !== real) return '수상한 ' + b;
+    return /물약|포션/.test(real) ? '정체 모를 물약' : /반지/.test(real) ? '수상한 반지' : /두루마리|스크롤/.test(real) ? '알 수 없는 두루마리' : /목걸이|부적|아뮬렛/.test(real) ? '수상한 목걸이' : '수상한 물건'; };
+  const ltUnid = it => { if (!it || it.coin) return it; const m = String(it.name).match(/\s*[(（]\s*미확인\s*(?:[:：]\s*([^)）]*))?[)）]\s*$/); if (!m) return it;
+    const raw = String(it.name).slice(0, m.index).trim(), b = ltItem(raw) || { name: raw, n: 1 }; return b.coin ? b : { name: b.name, n: b.n, unid: true, vague: (m[1] || '').trim() || ltVague(b.name) }; };
+  const ltList = txt => String(txt || '').split(/\s*[,،·;]\s*|\s+\/\s+/).map(ltItem).filter(Boolean).map(ltUnid);
+  const ltNote = s => { try { s = decodeURIComponent(String(s || '')); } catch (e) { s = String(s || ''); } return s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&'); };
+  const ltNoteLoot = txt => { const t = ltNote(txt); const r = { set: null, add: [] };
+    t.split(/\n/).forEach(l => { const m = l.match(/^\s*전리품\s*(추가)?\s*[:：]\s*(.*)$/); if (!m) return; if (m[1]) r.add = r.add.concat(ltList(m[2])); else { r.set = r.set || []; if (!/^\s*(없음|none)\s*$/i.test(m[2])) r.set = r.set.concat(ltList(m[2])); } });
+    return r; };
+  // 무기·갑옷 (시트 공격 이름 → 우리말)
+  const LT_W = [[/dagger|단검/i, '단검'], [/scimitar|시미터/i, '시미터'], [/shortsword|short sword|소검/i, '숏소드'], [/longsword|long sword|장검/i, '롱소드'], [/greatsword|그레이트소드|대검/i, '그레이트소드'],
+    [/greataxe|그레이트액스/i, '그레이트액스'], [/handaxe|hand axe|핸드액스|손도끼/i, '핸드액스'], [/battleaxe|battle axe|배틀액스|전투도끼/i, '배틀액스'], [/greatclub|그레이트클럽/i, '그레이트클럽'], [/\bmace|메이스/i, '메이스'], [/\bclub\b|곤봉/i, '곤봉'],
+    [/quarterstaff|쿼터스태프/i, '쿼터스태프'], [/\bspear|창\b/i, '창'], [/javelin|자벨린|투창/i, '자벨린'], [/\bpike|파이크/i, '파이크'], [/halberd|할버드/i, '할버드'], [/glaive|글레이브/i, '글레이브'], [/morningstar|모닝스타/i, '모닝스타'],
+    [/flail|플레일/i, '플레일'], [/warhammer|war hammer|워해머/i, '워해머'], [/war pick|워픽/i, '워픽'], [/\bmaul|몰\b/i, '몰'], [/rapier|레이피어/i, '레이피어'], [/\bwhip|채찍/i, '채찍'], [/trident|삼지창/i, '삼지창'], [/sickle|낫/i, '낫'],
+    [/light hammer|라이트 해머/i, '라이트 해머'], [/\bsling\b|슬링|투석구/i, '슬링'], [/\bdarts?\b|다트/i, '다트'], [/shortbow|short bow|숏보우|단궁/i, '숏보우'], [/longbow|long bow|롱보우|장궁/i, '롱보우'],
+    [/hand crossbow|핸드 크로스보우/i, '핸드 크로스보우'], [/heavy crossbow|헤비 크로스보우/i, '헤비 크로스보우'], [/crossbow|크로스보우|석궁/i, '라이트 크로스보우'], [/blowgun|블로우건|취관/i, '블로우건'], [/\bnet\b|그물/i, '그물']];
+  const LT_A = [[/studded leather|스터디드/i, '스터디드 레더 아머'], [/\bleather|레더|가죽 갑옷/i, '레더 아머'], [/\bhide\b|하이드/i, '하이드 아머'], [/chain shirt|체인 셔츠/i, '체인 셔츠'], [/scale mail|스케일/i, '스케일 메일'],
+    [/breastplate|브레스트플레이트/i, '브레스트플레이트'], [/half plate|하프 플레이트/i, '하프 플레이트'], [/ring mail|링 메일/i, '링 메일'], [/chain mail|체인 메일/i, '체인 메일'], [/splint|스플린트/i, '스플린트 아머'], [/\bplate\b|플레이트 아머/i, '플레이트 아머']];
+  const ltGear = ch => { const out = [], seen = {}; const add = nm => { if (!nm || seen[nm]) return; seen[nm] = 1; out.push({ name: nm, n: 1 }); };
+    const names = []; let ac = '';
+    try { findObjs({ type: 'attribute', characterid: ch.id }).forEach(a => { const k = a.get('name') || ''; if (/^repeating_(npcaction|npcaction-l|attack)_[^_]+_(name|atkname)$/i.test(k)) names.push(String(a.get('current') || '')); if (/^npc_actype$/i.test(k)) ac = String(a.get('current') || ''); }); } catch (e) {}
+    try { const v = storeOf(ch); if (v) Object.values(((v.integrants || {}).integrants) || {}).forEach(x => { if (x && x._enabled !== false && /attack|weapon|item|armor/i.test(String(x.type || ''))) names.push(String(x.name || '')); }); } catch (e) {}
+    names.forEach(n => { if (/bite|claw|slam|multiattack|tentacle|gore|tail|talon|fist|unarmed|hoof|sting|beak|tusk|horn|touch|breath|spit|engulf|물기|할퀴|발톱|주먹|꼬리|뿔|촉수/i.test(n)) return;
+      const w = LT_W.find(x => x[0].test(n)); if (w) add(w[1]); });
+    if (out.some(x => /(숏|롱)보우$/.test(x.name))) out.push({ name: '화살', n: ltRoll('1d6') }); if (out.some(x => /크로스보우$/.test(x.name))) out.push({ name: '석궁 볼트', n: ltRoll('1d6') });
+    if (ac) { const a = LT_A.find(x => x[0].test(ac)); if (a) add(a[1]); if (/shield|방패/i.test(ac)) add('방패'); }
+    return out; };
+  // 인간형 돈 (DMG 2014 개인 보물 표를 줄여서) · 재료 한 줌
+  const ltCoins = cr => { const d = randomInteger(100);
+    if (cr <= 4) return d <= 30 ? [ltRoll('5d6'), 'cp'] : d <= 60 ? [ltRoll('4d6'), 'sp'] : d <= 70 ? [ltRoll('3d6') * 5, 'sp'] : d <= 95 ? [ltRoll('3d6'), 'gp'] : [ltRoll('1d6') * 10, 'gp'];
+    if (cr <= 10) return d <= 30 ? [ltRoll('4d6') * 100, 'cp'] : d <= 60 ? [ltRoll('6d6') * 10, 'sp'] : d <= 70 ? [ltRoll('3d6') * 50, 'sp'] : d <= 95 ? [ltRoll('4d6') * 10, 'gp'] : [ltRoll('2d6') * 100, 'gp'];
+    return d <= 20 ? [ltRoll('4d6') * 100, 'sp'] : [ltRoll('4d6') * 100, 'gp']; };
+  const LT_JUNK = [['쇳조각', '1d2'], ['천 조각', '1d2'], ['끈', '1'], ['양초 토막', '1'], ['빈 병', '1'], ['부싯돌', '1'], ['단추', '1d3']];
+  const ltDefault = (c, ch) => { const L = []; const ty = c.ty;
+    if (ty === 'humanoid' || ty === 'giant' || (!ty && !XP_DC[ty])) { const co = ltCoins(c.cr || 0); if (co[0] > 0) L.push({ coin: co }); ltGear(ch).forEach(x => L.push(x));
+      if (randomInteger(100) <= 60) { const j = LT_JUNK[randomInteger(LT_JUNK.length) - 1]; L.push({ name: j[0], n: ltRoll(j[1]) }); } }
+    else if (ty === 'undead') { L.push({ name: '뼈 조각', n: ltRoll('1d3') }); if (randomInteger(2) === 1) { const co = ltCoins(c.cr || 0); if (co[0] > 0) L.push({ coin: co }); } ltGear(ch).forEach(x => L.push(x)); }
+    else if (ty === 'construct') L.push({ name: '고철', n: ltRoll('1d3') });
+    else if (ty === 'fiend' || ty === 'celestial' || ty === 'fey') { ltGear(ch).forEach(x => L.push(x)); }
+    else if (!XP_PV && (XP_DC[ty])) { try { xpLoot(c).forEach(x => L.push({ name: x.name, n: x.n })); } catch (e) {} }   // 드래곤 하이스트: 손질 판정 없이 부산물 그대로
+    return L; };
+  const ltGmNotes = ch => new Promise(res => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res(''); } }, 3000); try { ch.get('gmnotes', v => { if (!done) { done = true; clearTimeout(t); res(v || ''); } }); } catch (e) { done = true; clearTimeout(t); res(''); } });
+  const ltBuild = async e => { const ch = getObj('character', e.cid), tok = getObj('graphic', e.tid); if (!ch) return [];
+    const a = ltNoteLoot(await ltGmNotes(ch)), b = ltNoteLoot(tok ? tok.get('gmnotes') : ''); const set = b.set || a.set;
+    const c = { ty: e.ty, cr: e.cr || 0, nm: e.nm, sz: e.sz };
+    return (set || ltDefault(c, ch)).concat(a.add, b.add); };
+  const ltTxt = it => it.coin ? `${it.coin[0]} ${it.coin[1]}` : `${it.name}${it.n > 1 ? ' ×' + it.n : ''}${it.unid ? ' (미확인)' : ''}`;
+  const ltPage = msg => { try { const pids = navPCs().filter(ch => navMine(ch, msg)).map(ch => ch.id), c = Campaign(), sp = c.get('playerspecificpages') || {};
+      if (!playerIsGM(msg.playerid) && sp[msg.playerid]) return sp[msg.playerid];
+      const t = pids.length && findObjs({ type: 'graphic', subtype: 'token', layer: 'objects' }).find(x => pids.includes(x.get('represents')) && (x.get('pageid') === c.get('playerpageid') || Object.values(sp).includes(x.get('pageid'))));
+      return t ? t.get('pageid') : c.get('playerpageid'); } catch (e) { return ''; } };
+  // 누구 가방에: 내 캐릭터가 하나면 그 캐릭터, 여럿(GM 포함)이면 고르는 버튼
+  const ltWho = (msg, cid, cmd) => { const mine = navPCs().filter(ch => navMine(ch, msg)); let ch = cid ? getObj('character', cid) : null; if (ch && !navMine(ch, msg)) return null;
+    if (!ch && mine.length === 1) ch = mine[0]; if (ch) return ch;
+    if (!mine.length) { toWho(msg, line('', '내 캐릭터가 없어요.', '#777')); return null; }
+    toWho(msg, line('', `누구 가방에 넣을까요? ${mine.map(x => smallBtn(x.get('name'), `${cmd} ${x.id}`)).join('')}`, LT_C)); return null; };
+
+  // ---- 단서 문구 (아이템 종류별 · !루팅 설정에서 바꿈) ----
+  const LT_HK = [['찰랑', '어디선가 찰랑, 하는 소리가 들려요.', /물약|포션|병|기름|술|potion|vial|flask/i], ['풀', '풀 냄새가 납니다.', /약초|풀|잎|꽃|버섯|뿌리|이끼|열매|씨앗|herb/i],
+    ['바스락', '바스락바스락 소리가 나요.', /두루마리|쪽지|편지|지도|책|종이|양피지|천|주머니|자루|가방|옷|scroll|map|note|book/i], ['냄새', '어디선가 맛있는 냄새가 나요.', /빵|고기|식량|치즈|육포|음식|ration/i],
+    ['반짝', '뭔가가 반짝이고 있어요.', /\b(gp|sp|cp|pp|ep)$|금|은|동전|보석|반지|목걸이|열쇠|검|도끼|창|단검|칼|쇠|금속|갑옷|방패|해머|메이스|ring|key|gem|coin/i], ['기타', '뭔가가 눈길을 끌어요.', null]];
+  const ltHint = items => { const s = (items || []).map(ltTxt); const k = (s.length && LT_HK.find(x => x[2] && s.some(t => x[2].test(t)))) || LT_HK[LT_HK.length - 1];
+    return LT.hint[k[0]] || k[1]; };
+  const ltHq = s => String(s || '').replace(/[|}{]/g, ' ').replace(/,/g, '，');
+
+  const LT_IMG = {"주판":"commodities/currency/coins-engraved-hole-gold.webp","산 (약병)":"consumables/potions/bottle-bulb-corked-green.webp","아다만틴 반물질 소총":"weapons/guns/gun-topbarrel.webp","아다만틴 화살":"weapons/ammunition/arrow-broadhead.webp","아다만틴 자동 권총":"weapons/guns/gun-pistol-flintlock-metal.webp","아다만틴 자동 소총":"weapons/guns/gun-topbarrel.webp","아다만틴 배틀액스":"weapons/axes/axe-double-simple-brown.webp","아다만틴 취관":"weapons/guns/gun-worn-gold.webp","아다만틴 곤봉":"weapons/clubs/club-simple-black.webp","아다만틴 단검":"weapons/daggers/dagger-black.webp","아다만틴 다트":"weapons/ammunition/arrows-bodkin-yellow-red.webp","아다만틴 쌍날 시미터":"weapons/daggers/dagger-simple-blue.webp","아다만틴 플레일":"weapons/maces/flail-triple-grey.webp","아다만틴 글레이브":"weapons/polearms/glaive-simple.webp","아다만틴 그레이트액스":"weapons/axes/axe-double.webp","아다만틴 그레이트클럽":"weapons/clubs/club-heavy-barbed-grey.webp","아다만틴 그레이트소드":"weapons/swords/greatsword-guard-gold-worn.webp","아다만틴 할버드":"weapons/polearms/halberd-crescent-small-spiked.webp","아다만틴 핸드 크로스보우":"weapons/crossbows/handcrossbow-green.webp","아다만틴 핸드액스":"weapons/axes/axe-broad-black.webp","아다만틴 헤비 크로스보우":"weapons/crossbows/crossbow-blue.webp","아다만틴 사냥용 소총":"weapons/guns/gun-topbarrel.webp","아다만틴 재블린":"weapons/polearms/javelin-flared.webp","아다만틴 랜스":"weapons/polearms/spear-simple-engraved.webp","아다만틴 레이저 권총":"weapons/guns/gun-topbarrel.webp","아다만틴 레이저 소총":"weapons/guns/gun-topbarrel.webp","아다만틴 라이트 크로스보우":"weapons/crossbows/crossbow-simple-brown.webp","아다만틴 라이트 해머":"weapons/hammers/shorthammer-double-simple.webp","아다만틴 롱보우":"weapons/bows/longbow-leather-green.webp","아다만틴 롱소드":"weapons/swords/greatsword-crossguard-steel.webp","아다만틴 메이스":"weapons/maces/mace-flanged-steel.webp","아다만틴 몰":"weapons/hammers/hammer-simple-iron.webp","아다만틴 모닝스타":"weapons/maces/mace-round-spiked-black.webp","아다만틴 머스킷":"weapons/guns/gun-blunderbuss-steel.webp","아다만틴 파이크":"weapons/polearms/pike-flared-red.webp","아다만틴 권총":"weapons/guns/gun-pistol-brass.webp","아다만틴 쿼터스태프":"weapons/staves/staff-simple-gold.webp","아다만틴 레이피어":"weapons/swords/greatsword-crossguard-steel.webp","아다만틴 리볼버":"weapons/guns/gun-brown.webp","아다만틴 시미터":"weapons/swords/scimitar-guard-brown.webp","아다만틴 숏보우":"weapons/bows/shortbow-leather.webp","아다만틴 숏소드":"weapons/swords/sword-guard-brown.webp","아다만틴 산탄총":"weapons/guns/gun-purple.webp","아다만틴 낫":"weapons/sickles/sickle-curved.webp","아다만틴 슬링":"weapons/slings/slingshot-wood.webp","아다만틴 슬링 탄환":"skills/ranged/bullets-triple-ball-yellow.webp","아다만틴 창":"weapons/polearms/spear-flared-worn-grey.webp","아다만틴 삼지창":"weapons/polearms/trident-ornate-red.webp","아다만틴 워 픽":"weapons/axes/pickaxe-double-brown.webp","아다만틴 워해머":"weapons/hammers/hammer-double-stone.webp","아다만틴 채찍":"weapons/misc/whip-red-yellow.webp","아다만틴 이클와":"weapons/polearms/glaive-simple.webp","비행선":"environment/settlement/ship.webp","연금술사의 불 (플라스크)":"consumables/potions/potion-flask-corked-orange.webp","연금술사 도구":"tools/laboratory/vials-blue-pink.webp","알렉산드라이트":"commodities/gems/gem-rough-tapered-purple.webp","헌금함":"commodities/treasure/box-jade-tassel.webp","호박":"commodities/gems/gem-amber-insect-orange.webp","자수정":"commodities/stone/geode-raw-purple.webp","부적":"equipment/neck/pendant-bronze-gem-blue.webp","반물질 소총":"weapons/guns/gun-topbarrel.webp","해독제 (약병)":"consumables/potions/potion-tube-corked-blue.webp","아쿠아마린":"commodities/stone/ore-chunk-blue.webp","비전 매개체":"sundries/books/book-purple-glyph.webp","화살":"weapons/ammunition/arrow-broadhead.webp","화살 (20개)":"weapons/ammunition/arrow-broadhead.webp","암살자의 피 (섭취)":"consumables/potions/potion-tube-corked-red.webp","자동 권총":"weapons/guns/gun-pistol-flintlock-metal.webp","자동 소총":"weapons/guns/gun-topbarrel.webp","아주라이트":"commodities/stone/geode-raw-purple.webp","배낭":"containers/bags/pack-rounded-leather-brown.webp","백파이프":"tools/instruments/chimes-wood-brown.webp","볼 베어링":"weapons/ammunition/shot-round-brown.webp","볼 베어링 (1,000개 주머니)":"containers/bags/coinpouch-cloth-purple.webp","줄무늬 마노":"commodities/gems/gem-rough-can-orange-red.webp","말갑옷":"environment/people/cavalry-heavy.webp","통":"containers/barrels/barrel-walnut-steel-brown.webp","기본 독 (약병)":"consumables/potions/potion-tube-corked-bubbling-green.webp","바구니":"containers/misc/basket-handle-woven-gold.webp","배틀액스":"weapons/axes/axe-double-simple-brown.webp","침낭":"sundries/survival/bedroll-pink.webp","종":"tools/instruments/bell-brass-brown.webp","재갈과 고삐":"environment/creatures/horse-brown.webp","검은 오팔":"commodities/stone/geode-raw-black.webp","흑진주":"commodities/gems/pearl-purple-dark.webp","검은 사파이어":"commodities/gems/gem-faceted-round-black.webp","담요":"commodities/cloth/cloth-bolt-gold-orange.webp","도르래":"sundries/survival/climbing-anchor-steel-grey.webp","향 덩어리":"commodities/treasure/puzzle-cube.webp","혈석":"commodities/stone/geode-raw-red.webp","취관":"weapons/guns/gun-worn-gold.webp","취관 바늘":"weapons/thrown/dart-feathered.webp","취관 바늘 (50개)":"weapons/thrown/dart-feathered.webp","푸른 석영":"commodities/stone/ore-chunk-blue.webp","푸른 사파이어":"commodities/gems/gem-faceted-diamond-blue.webp","푸른 스피넬":"commodities/stone/ore-chunk-blue.webp","폭탄":"weapons/thrown/bomb-fuse-black-pink.webp","책":"sundries/books/book-worn-brown.webp","장화":"equipment/feet/boots-collared-simple-brown.webp","유리병":"consumables/potions/bottle-bulb-empty-glass.webp","브레스트플레이트":"equipment/chest/breastplate-banded-steel-grey.webp","브레스트플레이트 말갑옷":"environment/people/cavalry-heavy.webp","양조사 도구":"commodities/materials/pottery-jug.webp","양동이":"containers/misc/bucket-wooden-brown.webp","현대식 탄환":"containers/ammunition/bullets-belt.webp","르네상스 탄환":"skills/ranged/bullets-triple-ball-yellow.webp","불스아이 랜턴":"sundries/lights/lantern-bullseye-signal-copper.webp","도둑 꾸러미":"containers/bags/duffel-simple-leather.webp","불탄 오투르 연기 (흡입)":"consumables/potions/bottle-bulb-empty-glass.webp","서예가 도구":"sundries/documents/document-official-capital.webp","마름쇠":"weapons/thrown/bomb-spiked-purple.webp","마름쇠 (20개 주머니)":"weapons/thrown/bomb-spiked-purple.webp","낙타":"commodities/treasure/figurine-camel.webp","양초":"sundries/lights/candle-unlit-white.webp","캔버스 천 (1평방야드)":"sundries/flags/banner-worn-red.webp","홍옥수":"commodities/gems/gem-faceted-radiant-red.webp","목수 도구":"tools/hand/saw-steel-grey.webp","마차":"environment/settlement/wagon-black.webp","수레":"environment/settlement/wagon-black.webp","지도 제작자 도구":"tools/navigation/map-marked-red.webp","크로스보우 볼트 통":"containers/ammunition/arrows-quiver-brown.webp","지도·두루마리 통":"containers/bags/case-scroll-leather-tan.webp","향로":"equipment/neck/necklace-carved-lantern-gold.webp","쇠사슬 (10피트)":"tools/fasteners/chain-steel-grey.webp","체인 메일":"commodities/metal/mail-chain-steel.webp","체인 메일 말갑옷":"environment/people/cavalry-heavy.webp","체인 셔츠":"commodities/metal/mail-chain-steel.webp","체인 셔츠 말갑옷":"environment/people/cavalry-heavy.webp","옥수":"commodities/gems/gem-cluster-blue-white.webp","분필 (1개)":"commodities/stone/rock-chunk-pumice-white.webp","전차":"commodities/tech/wheel.webp","궤짝":"containers/chest/chest-elm-steel-brown.webp","닭":"commodities/bones/beak-orange-green.webp","금록석":"commodities/gems/gem-rough-brilliant-green.webp","녹옥수":"commodities/gems/gem-fragments-rough-green.webp","계피":"commodities/materials/powder-red-green-yellow.webp","황수정":"commodities/gems/gem-amber-insect-orange.webp","등반가 도구":"sundries/survival/rope-wrapped-loops-grey.webp","평민 옷":"equipment/leg/pants-brown-leather-pants.webp","의상":"equipment/head/mask-carved-wood-pink.webp","고급 옷":"equipment/hand/glove-frayed-cloth-white.webp","여행자 옷":"equipment/head/hood-cloth-brown.webp","정향":"consumables/food/berries-ration-round-red.webp","곤봉":"weapons/clubs/club-simple-black.webp","구두장이 도구":"tools/hand/hammer-cobbler-steel.webp","구성요소 주머니":"containers/bags/pouch-leather-silver-white.webp","취사 도구":"tools/cooking/pot-camping-iron-black.webp","구리":"commodities/metal/ingot-stamped-bronze.webp","산호":"commodities/stone/rock-chunk-pumice-white.webp","소":"consumables/food/short-ribs-cooked-meat-brown.webp","크롤러 점액 (접촉)":"commodities/materials/slime-brown.webp","크로스보우 볼트":"weapons/ammunition/arrow-head-war-flight.webp","크로스보우 볼트 (20개)":"weapons/ammunition/arrow-head-war-flight.webp","쇠지렛대":"sundries/lights/candle-unlit-bone-white.webp","수정":"commodities/gems/gem-rough-cushion-purple-pink.webp","단검":"weapons/daggers/dagger-black.webp","다트":"weapons/ammunition/arrows-bodkin-yellow-red.webp","다이아몬드":"commodities/gems/gem-faceted-round-white.webp","주사위 세트":"sundries/gaming/dice-runed-brown.webp","외교관 꾸러미":"containers/bags/satchel-worn-leather-teal.webp","변장 도구":"equipment/head/mask-carved-scream-tan.webp","당나귀 (또는 노새)":"commodities/bones/hooves-cloven-brown.webp","짐말":"environment/creatures/horse-brown.webp","드래곤체스 세트":"sundries/gaming/chess-knight-white.webp","드로우 독 (상처)":"consumables/potions/potion-tube-corked-bubbling-green.webp","드루이드 매개체":"commodities/wood/kindling-stick-tan.webp","북":"tools/instruments/drum-brown-red.webp","덜시머":"tools/instruments/lute-gold-brown.webp","던전 탐험가 꾸러미":"containers/bags/pack-leather-ridged-brown.webp","다이너마이트 (1개)":"weapons/thrown/dynamite-red.webp","코끼리":"commodities/biological/foot-black-grey.webp","문장":"commodities/treasure/token-gold-cross.webp","에메랄드":"commodities/gems/gem-faceted-diamond-green.webp","에너지 셀":"commodities/tech/electrode-copper.webp","연예인 꾸러미":"containers/bags/pack-silver-purple.webp","에테르 정수 (흡입)":"commodities/materials/bowl-powder-grey.webp","특수 안장":"containers/bags/pouch-rounded-leather-gold-tan.webp","탐험가 꾸러미":"containers/bags/satchel-worn-leather-tan.webp","눈 마노":"commodities/gems/gem-rough-oval-orange.webp","사료 (하루)":"containers/bags/sack-open-grain-tan.webp","불 오팔":"commodities/gems/pearl-fire-swirl.webp","낚시 도구":"tools/fishing/reel-brown-white.webp","플레일":"weapons/maces/flail-triple-grey.webp","플라스크":"consumables/drinks/alcohol-jar-spirits-gray.webp","플라스크 또는 탱커드":"containers/kitchenware/mug-steel-wood-brown.webp","밀가루":"consumables/food/soup-broth-bowl-wooden-yellow.webp","플루트":"tools/instruments/flute-simple-wood.webp","위조 도구":"commodities/materials/parchment-secrets.webp","파편 수류탄":"weapons/thrown/grenade-round.webp","갤리선":"environment/settlement/ship.webp","석류석":"commodities/gems/gem-cluster-red.webp","생강":"commodities/biological/tentacle-thorned-green.webp","글레이브":"weapons/polearms/glaive-simple.webp","유리공 도구":"tools/smithing/pincers.webp","염소":"commodities/bones/hooves-cloven-brown.webp","금":"commodities/metal/ingot-gold.webp","갈고리 밧줄":"tools/fishing/hook-multi-steel-brown.webp","그레이트액스":"weapons/axes/axe-double.webp","그레이트클럽":"weapons/clubs/club-heavy-barbed-grey.webp","그레이트소드":"weapons/swords/greatsword-guard-gold-worn.webp","유탄 발사기":"weapons/guns/gun-blunderbuss-gold.webp","연막 수류탄":"weapons/thrown/grenade-round.webp","화약통(큰 통)":"containers/ammunition/shot-barrel.webp","화약통":"containers/ammunition/powder-horn-simple.webp","할버드":"weapons/polearms/halberd-crescent-small-spiked.webp","하프 플레이트 아머":"equipment/chest/breastplate-cuirass-steel-grey.webp","하프 플레이트 말갑옷":"environment/people/cavalry-heavy.webp","망치":"tools/smithing/hammer-sledge-steel-grey.webp","큰 망치":"tools/smithing/hammer-sledge-steel-grey.webp","핸드 크로스보우":"weapons/crossbows/handcrossbow-green.webp","핸드액스":"weapons/axes/axe-broad-black.webp","헤비 크로스보우":"weapons/crossbows/crossbow-blue.webp","투구":"equipment/head/greathelm-shemagh.webp","적철석":"commodities/gems/pearl-brown.webp","삼밧줄 (50피트)":"sundries/survival/rope-coiled-wrapped-brown.webp","약초 도구":"containers/bags/pouch-leather-green.webp","가죽 갑옷(하이드)":"equipment/chest/vest-cloth-tattered-tan.webp","가죽(하이드) 말갑옷":"environment/people/cavalry-heavy.webp","성표":"commodities/treasure/token-gold-cross.webp","성수 (플라스크)":"consumables/potions/potion-bottle-skull-label-poison-teal.webp","후드 랜턴":"sundries/lights/lantern-steel.webp","뿔피리":"tools/instruments/flute-simple-wood.webp","모래시계":"tools/navigation/hourglass-yellow.webp","사냥용 소총":"weapons/guns/gun-topbarrel.webp","사냥 덫":"environment/traps/trap-jaw-green.webp","잉크 (1온스 병)":"consumables/potions/bottle-bulb-empty-glass.webp","잉크 펜":"tools/scribal/ink-quill-red.webp","철":"commodities/metal/ingot-stamped-silver.webp","쇠 냄비":"containers/kitchenware/vase-clay-etched-brown.webp","쇠못":"tools/fasteners/nails-steel-brown.webp","쇠못 (10개)":"tools/fasteners/nails-steel-brown.webp","히아신스석":"commodities/gems/gem-shattered-orange.webp","옥":"commodities/stone/geode-raw-green.webp","벽옥":"commodities/gems/gem-oval-red.webp","재블린":"weapons/polearms/javelin-flared.webp","흑옥":"commodities/stone/geode-raw-black.webp","보석 세공사 도구":"tools/scribal/magnifying-glass.webp","단지":"containers/kitchenware/vase-clay-cracked-white.webp","단지 또는 주전자":"containers/kitchenware/jug-terracotta-orange.webp","용골선":"environment/settlement/ship.webp","사다리 (10피트)":"sundries/misc/ladder.webp","램프":"commodities/treasure/lantern-stone-grey.webp","랜스":"weapons/polearms/spear-simple-engraved.webp","청금석":"commodities/gems/gem-rough-pendeloque-blue.webp","레이저 권총":"weapons/guns/gun-topbarrel.webp","레이저 소총":"weapons/guns/gun-topbarrel.webp","가죽 갑옷":"equipment/chest/breastplate-scale-leather.webp","가죽 말갑옷":"environment/people/cavalry-heavy.webp","가죽 세공사 도구":"commodities/leather/leather-patch-brown.webp","라이트 크로스보우":"weapons/crossbows/crossbow-simple-brown.webp","라이트 해머":"weapons/hammers/shorthammer-double-simple.webp","리넨 (1평방야드)":"sundries/flags/banner-worn-blue.webp","작은 모래 주머니":"containers/bags/coinpouch-leather-grey.webp","자물쇠":"sundries/misc/lock-steel-blue.webp","롱보우":"weapons/bows/longbow-leather-green.webp","롱십":"environment/settlement/ship.webp","롱소드":"weapons/swords/greatsword-crossguard-steel.webp","류트":"tools/instruments/lute-gold-brown.webp","리라":"tools/instruments/harp-lap-brown.webp","메이스":"weapons/maces/mace-flanged-steel.webp","확대경":"tools/scribal/magnifying-glass.webp","공작석":"commodities/gems/gem-raw-rough-green-yellow.webp","악의 (흡입)":"tools/laboratory/mortar-powder-green.webp","수갑":"sundries/survival/cuffs-shackles-steel.webp","석공 도구":"commodities/stone/masonry-bricks-brown.webp","마스티프":"commodities/treasure/figurine-dog.webp","몰":"weapons/hammers/hammer-simple-iron.webp","상인의 저울":"tools/hand/scale-balances-merchant-brown.webp","식기 세트":"containers/kitchenware/bowl-clay-brown.webp","자정의 눈물 (섭취)":"consumables/potions/potion-bottle-skull-label-poison-teal.webp","군용 안장":"containers/bags/pouch-rounded-leather-gold-tan.webp","곡괭이":"tools/hand/pickaxe-steel-white.webp","강철 거울":"sundries/survival/mirror-plain.webp","현대식 탄환 (10개)":"containers/ammunition/bullets-belt.webp","월장석":"commodities/gems/pearl-swirl-blue.webp","모닝스타":"weapons/maces/mace-round-spiked-black.webp","이끼 마노":"commodities/materials/glass-orb-green.webp","머스킷":"weapons/guns/gun-blunderbuss-steel.webp","항해사 도구":"tools/navigation/sextant-brass-brown.webp","그물":"tools/fishing/net-simple-brown.webp","흑요석":"commodities/stone/geode-raw-black.webp","기름 (플라스크)":"sundries/survival/waterskin-leather-brown.webp","타깃 기름 (접촉)":"consumables/drinks/tea-jug-gourd-brown.webp","오닉스":"commodities/gems/gem-faceted-round-black.webp","오팔":"commodities/stone/clay-orange.webp","오브":"commodities/materials/glass-orb-blue.webp","황소":"commodities/bones/horn-simple-grey.webp","짐 안장":"containers/bags/pouch-rounded-leather-gold-tan.webp","누비 갑옷":"equipment/chest/breastplate-quilted-brown.webp","누비 말갑옷":"environment/people/cavalry-heavy.webp","화가 도구":"tools/hand/brush-paint-pink.webp","창백한 약액 (섭취)":"consumables/potions/bottle-bulb-empty-glass.webp","팬플루트":"tools/instruments/flute-simple-wood.webp","종이 (한 장)":"sundries/documents/document-bound-white.webp","양피지 (한 장)":"sundries/documents/document-symbol-circle-gold-red.webp","진주":"commodities/gems/pearl-natural.webp","후추":"commodities/materials/powder-red-green-yellow.webp","향수 (약병)":"consumables/potions/potion-vial-corked-labeled-purple.webp","감람석":"commodities/gems/gem-cut-table-green.webp","돼지":"consumables/meat/hock-leg-pink-brown.webp","파이크":"weapons/polearms/pike-flared-red.webp","권총":"weapons/guns/gun-pistol-brass.webp","주전자":"containers/kitchenware/jug-terracotta-orange.webp","피톤":"tools/fasteners/pin-spiked.webp","플레이트 아머":"equipment/chest/breastplate-collared-steel.webp","플레이트 말갑옷":"environment/people/cavalry-heavy.webp","백금":"commodities/stone/ore-chunk-grey.webp","카드 세트":"sundries/gaming/playing-cards.webp","독술사 도구":"tools/laboratory/bowl-liquid-black.webp","장대 (10피트)":"commodities/wood/wood-pole.webp","조랑말":"environment/creatures/horse-tan.webp","휴대용 파성추":"weapons/maces/mace-skull-ram.webp","도공 도구":"commodities/materials/pottery-jug.webp","주머니":"containers/bags/pouch-simple-leather-tan.webp","성직자 꾸러미":"containers/bags/pack-leather-gold-pink.webp","보라색 벌레 독 (상처)":"consumables/potions/bottle-bulb-corked-labeled-blue.webp","쿼터스태프":"weapons/staves/staff-simple-gold.webp","석영":"commodities/stone/ore-chunk-white.webp","화살통":"containers/ammunition/arrows-quiver-green-brown.webp","레이피어":"weapons/swords/greatsword-crossguard-steel.webp","휴대식량 (1일)":"consumables/grains/bread-loaf-boule-rustic-brown.webp","성물함":"commodities/treasure/box-jade-tassel.webp","르네상스 탄환 (10개)":"skills/ranged/bullets-triple-ball-yellow.webp","리볼버":"weapons/guns/gun-brown.webp","로도크로사이트":"commodities/gems/gem-fragments-pink.webp","승마용 말":"environment/creatures/horse-white.webp","승마 안장":"containers/bags/pouch-rounded-leather-gold-tan.webp","링 메일":"commodities/leather/ring-leather.webp","링 메일 말갑옷":"environment/people/cavalry-heavy.webp","로브":"equipment/chest/robe-layered-teal.webp","막대":"weapons/polearms/spear-hooked-blue.webp","비단 밧줄 (50피트)":"sundries/survival/rope-wrapped-purple.webp","노 젓는 배":"environment/settlement/ship.webp","루비":"commodities/gems/gem-cluster-red.webp","자루":"containers/bags/sack-cloth-orange.webp","안장 주머니":"containers/bags/satchel-leather-brown.webp","사프란":"commodities/materials/powder-red-green-yellow.webp","범선":"environment/settlement/ship.webp","소금":"consumables/food/bowl-stew-brown.webp","붉은줄마노":"commodities/gems/gem-rough-pendeloque-blue.webp","스케일 메일":"equipment/chest/breastplate-scale-grey.webp","스케일 메일 말갑옷":"environment/people/cavalry-heavy.webp","학자 꾸러미":"containers/bags/pack-engraved-leather-blue.webp","시미터":"weapons/swords/scimitar-guard-brown.webp","봉랍":"sundries/scrolls/scroll-bound-sealed-red.webp","뱀독 (상처)":"consumables/potions/potion-tube-corked-blue.webp","쇼름":"tools/instruments/flute-simple-wood.webp","양":"commodities/bones/hooves-cloven-brown.webp","방패":"equipment/shield/oval-wooden-boss-steel.webp","숏보우":"weapons/bows/shortbow-leather.webp","숏소드":"weapons/swords/sword-guard-brown.webp","산탄총":"weapons/guns/gun-purple.webp","삽":"tools/hand/shovel-spade-steel-grey.webp","낫":"weapons/sickles/sickle-curved.webp","신호 호루라기":"tools/instruments/flute-simple-wood.webp","인장 반지":"equipment/finger/ring-crown-crystal.webp","비단 (1평방야드)":"equipment/back/cloak-hooded-pink.webp","은":"commodities/metal/ingot-stamped-silver.webp","은도금 반물질 소총":"weapons/guns/gun-topbarrel.webp","은도금 화살":"weapons/ammunition/arrow-broadhead.webp","은도금 자동 권총":"weapons/guns/gun-pistol-flintlock-metal.webp","은도금 자동 소총":"weapons/guns/gun-topbarrel.webp","은도금 배틀액스":"weapons/axes/axe-double-simple-brown.webp","은도금 취관":"weapons/guns/gun-worn-gold.webp","은도금 곤봉":"weapons/clubs/club-simple-black.webp","은도금 단검":"weapons/daggers/dagger-black.webp","은도금 다트":"weapons/ammunition/arrows-bodkin-yellow-red.webp","은도금 쌍날 시미터":"weapons/daggers/dagger-simple-blue.webp","은도금 플레일":"weapons/maces/flail-triple-grey.webp","은도금 글레이브":"weapons/polearms/glaive-simple.webp","은도금 그레이트액스":"weapons/axes/axe-double.webp","은도금 그레이트클럽":"weapons/clubs/club-heavy-barbed-grey.webp","은도금 그레이트소드":"weapons/swords/greatsword-guard-gold-worn.webp","은도금 할버드":"weapons/polearms/halberd-crescent-small-spiked.webp","은도금 핸드 크로스보우":"weapons/crossbows/handcrossbow-green.webp","은도금 핸드액스":"weapons/axes/axe-broad-black.webp","은도금 헤비 크로스보우":"weapons/crossbows/crossbow-blue.webp","은도금 사냥용 소총":"weapons/guns/gun-topbarrel.webp","은도금 재블린":"weapons/polearms/javelin-flared.webp","은도금 랜스":"weapons/polearms/spear-simple-engraved.webp","은도금 레이저 권총":"weapons/guns/gun-topbarrel.webp","은도금 레이저 소총":"weapons/guns/gun-topbarrel.webp","은도금 라이트 크로스보우":"weapons/crossbows/crossbow-simple-brown.webp","은도금 라이트 해머":"weapons/hammers/shorthammer-double-simple.webp","은도금 롱보우":"weapons/bows/longbow-leather-green.webp","은도금 롱소드":"weapons/swords/greatsword-crossguard-steel.webp","은도금 메이스":"weapons/maces/mace-flanged-steel.webp","은도금 몰":"weapons/hammers/hammer-simple-iron.webp","은도금 모닝스타":"weapons/maces/mace-round-spiked-black.webp","은도금 머스킷":"weapons/guns/gun-blunderbuss-steel.webp","은도금 파이크":"weapons/polearms/pike-flared-red.webp","은도금 권총":"weapons/guns/gun-pistol-brass.webp","은도금 쿼터스태프":"weapons/staves/staff-simple-gold.webp","은도금 레이피어":"weapons/swords/greatsword-crossguard-steel.webp","은도금 리볼버":"weapons/guns/gun-brown.webp","은도금 시미터":"weapons/swords/scimitar-guard-brown.webp","은도금 숏보우":"weapons/bows/shortbow-leather.webp","은도금 숏소드":"weapons/swords/sword-guard-brown.webp","은도금 산탄총":"weapons/guns/gun-purple.webp","은도금 낫":"weapons/sickles/sickle-curved.webp","은도금 슬링":"weapons/slings/slingshot-wood.webp","은도금 슬링 탄환":"skills/ranged/bullets-triple-ball-yellow.webp","은도금 창":"weapons/polearms/spear-flared-worn-grey.webp","은도금 삼지창":"weapons/polearms/trident-ornate-red.webp","은도금 워 픽":"weapons/axes/pickaxe-double-brown.webp","은도금 워해머":"weapons/hammers/hammer-double-stone.webp","은도금 채찍":"weapons/misc/whip-red-yellow.webp","은도금 이클와":"weapons/polearms/glaive-simple.webp","썰매":"sundries/flags/banner-white.webp","슬링":"weapons/slings/slingshot-wood.webp","슬링 탄환":"skills/ranged/bullets-triple-ball-yellow.webp","슬링 탄환 (20개)":"skills/ranged/bullets-triple-ball-yellow.webp","작은 칼":"weapons/daggers/knife-engraved-black.webp","대장장이 도구":"tools/smithing/anvil.webp","비누":"sundries/survival/soap.webp","창":"weapons/polearms/spear-flared-worn-grey.webp","주문서":"sundries/books/book-embossed-jewel-gold-purple.webp","가시 말갑옷":"environment/people/cavalry-heavy.webp","스피넬":"commodities/gems/gem-cut-faceted-princess-purple.webp","스플린트 아머":"equipment/chest/breastplate-layered-steel.webp","스플린트 말갑옷":"environment/people/cavalry-heavy.webp","겨우살이 가지":"commodities/materials/plant-branch-brown-green.webp","망원경":"tools/navigation/spyglass-telescope-brass.webp","지팡이":"weapons/staves/staff-engraved-wood.webp","말뚝 (나무)":"sundries/survival/stake-rough-simple-brown.webp","별 장미 석영":"commodities/gems/pearl-natural.webp","별 루비":"commodities/gems/gem-rough-square-red.webp","별 사파이어":"commodities/gems/gem-rough-cushion-purple.webp","끈":"tools/fishing/reel-simple-string-tan.webp","징 박은 가죽 갑옷":"equipment/chest/breastplate-rivited-red.webp","징 박은 가죽 말갑옷":"environment/people/cavalry-heavy.webp","탱커드":"containers/kitchenware/stein-empty.webp","2인용 텐트":"environment/settlement/tent.webp","쓰리 드래곤 앤티 세트":"sundries/gaming/rune-card.webp","호안석":"commodities/gems/gem-faceted-trillion-orange.webp","부싯깃통":"containers/boxes/crate-worn-brown.webp","땜장이 도구":"tools/smithing/pincers.webp","토파즈":"commodities/gems/gem-faceted-round-black.webp","횃불":"sundries/lights/torch-white.webp","혼수 (섭취)":"tools/laboratory/bowl-mixing.webp","토템":"weapons/wands/wand-totem.webp","전기석":"commodities/gems/gem-faceted-radiant-teal.webp","삼지창":"weapons/polearms/trident-ornate-red.webp","진실의 혈청":"consumables/potions/bottle-bulb-corked-labeled-blue.webp","진실의 혈청 (섭취)":"consumables/potions/potion-flask-corked-blue.webp","터키석":"commodities/gems/gem-fragments-turquoise.webp","제의":"equipment/chest/robe-layered-white.webp","약병":"equipment/neck/amulet-carved-stone-bottle.webp","비올":"tools/instruments/lute-gold-brown.webp","짐마차":"environment/settlement/wagon.webp","마법봉":"weapons/wands/wand-gem-blue.webp","워 픽":"weapons/axes/pickaxe-double-brown.webp","워해머":"weapons/hammers/hammer-double-stone.webp","군마":"environment/people/cavalry-heavy.webp","전함":"environment/settlement/ship.webp","물주머니":"sundries/survival/wetskin-leather-purple.webp","직조공 도구":"commodities/cloth/yarn-skein-orange.webp","밀":"consumables/grains/sack-oats-glowing-white.webp","숫돌":"commodities/stone/geode-raw-tan.webp","채찍":"weapons/misc/whip-red-yellow.webp","목공예가 도구":"tools/hand/chisel-steel-brown.webp","나무 지팡이":"weapons/staves/staff-animal-skull-horn-brown.webp","와이번 독 (상처)":"consumables/potions/potion-vial-corked-labeled-purple.webp","노란 사파이어":"commodities/gems/gem-faceted-octagon-yellow.webp","주목 마법봉":"commodities/claws/claw-insect-tan.webp","지르콘":"commodities/gems/gem-faceted-diamond-blue.webp"};
+  // ---- 아이템 그림: FVTT 기본 아이콘 (상점 카탈로그 shop_data/items.json 의 기본 아이템 이름 → 그림) · 없으면 낱말로 ----
+  const LT_IP = 'https://assets.forge-vtt.com/bazaar/core/icons/';
+  const LT_IA = { '자벨린': '재블린', '워픽': '워 픽', '블로우건': '취관', '스터디드 레더 아머': '징 박은 가죽 갑옷', '레더 아머': '가죽 갑옷', '하이드 아머': '가죽 갑옷(하이드)', '하프 플레이트': '하프 플레이트 아머', '석궁 볼트': '크로스보우 볼트' };
+  const LT_IK = [[/^(gp|pp|ep)$|금화|백금화|호박금화/, 'commodities/currency/coins-engraved-hole-gold.webp'], [/^(sp|cp)$|은화|동화|동전/, 'commodities/currency/coin-embossed-sword-copper.webp'],
+    [/열쇠/, 'sundries/misc/key-jeweled-gold-purple.webp'], [/뼈/, 'commodities/bones/bone-fragments-white.webp'], [/고철|쇳조각|쇠|금속|철/, 'commodities/metal/ingot-iron.webp'], [/천 조각|천$|헝겊|옷감/, 'commodities/cloth/cloth-worn-blue.webp'], [/끈|실$|노끈/, 'commodities/cloth/yarn-skein-orange.webp'],
+    [/물약|포션|해독/, 'consumables/potions/bottle-round-corked-red.webp'], [/병/, 'consumables/potions/bottle-bulb-empty-glass.webp'], [/단추|토큰|메달|패/, 'commodities/treasure/token-brass-round.webp'], [/진주/, 'commodities/gems/pearl-natural.webp'],
+    [/보석|반지|목걸이|루비|사파이어|에메랄드|다이아/, 'commodities/gems/gem-faceted-radiant-red.webp'], [/약초|풀|잎|꽃|버섯|이끼|뿌리|씨앗|열매/, 'commodities/materials/plant-sprout-teal.webp'], [/가지|나무|막대|장작/, 'commodities/wood/kindling-stick-tan.webp'],
+    [/가죽|모피|털/, 'commodities/leather/fur-simple-brown.webp'], [/비늘/, 'commodities/leather/scales-green.webp'], [/깃털/, 'commodities/materials/feather-colored-blue.webp'], [/뿔/, 'commodities/bones/horn-simple-grey.webp'], [/이빨|송곳니|이$/, 'commodities/bones/tooth-shark-brown-white.webp'],
+    [/발톱/, 'commodities/claws/talon-brown.webp'], [/고기|살점/, 'consumables/meat/hock-leg-pink-brown.webp'], [/빵|식량|음식|육포|치즈/, 'consumables/food/berries-ration-round-red.webp'], 
+    [/지도/, 'tools/navigation/map-marked-red.webp'], [/두루마리|쪽지|편지|양피지|종이|문서/, 'commodities/materials/parchment-secrets.webp'], [/돌|광석|원석/, 'commodities/stone/ore-chunk-grey.webp'], [/점액|독/, 'commodities/materials/slime-green.webp'],
+    [/가루|재$/, 'commodities/materials/powder-grey.webp'], [/양초|초$/, 'sundries/lights/candle-unlit-white.webp'], [/항아리|단지/, 'commodities/materials/pottery-jug.webp'], [/톱니|부품/, 'commodities/tech/cog-bronze.webp']];
+  const ltImg = it => { if (it && it.img) return it.img; const n = it ? (it.coin ? it.coin[1] : String(it.name || '')) : ''; const b = n.replace(/\s*[+＋]\d+$/, '').replace(/\s*\(.*\)$/, '').trim(), k = LT_IA[b] || b;
+    let p = LT_IMG[k] || LT_IMG[b]; if (!p) { const w = LT_IK.find(x => x[0].test(k)); if (w) p = w[1]; }
+    if (!p && k.length >= 2) { const c = Object.keys(LT_IMG).filter(x => x.indexOf(k) >= 0).sort((x, y) => x.length - y.length)[0]; if (c) p = LT_IMG[c]; }
+    return LT_IP + (p || 'containers/bags/pouch-leather-silver-white.webp'); };
+  const ltIco = (it, px) => `<img src="${esc(ltImg(it))}" style="width:${px || 26}px;height:${px || 26}px;object-fit:contain;vertical-align:middle;border-radius:3px;margin-right:4px;">`;
+  // ---- 공용 가방 풀 · 핸드아웃 ----
+  let hoT = null;
+  const ltG = { g: 0 }; LT.ud = LT.ud || []; LT.ug = LT.ug || 0;
+  const poolTxt = (p, gm) => p.coin ? `${p.coin[0]} ${p.coin[1]}` : `${p.unid && !gm ? p.vague : p.name}${p.n > 1 ? ' ×' + p.n : ''}${p.unid && gm ? ' (미확인: ' + p.vague + ')' : ''}`;
+  const ltPoolIt = it => it.coin ? { coin: it.coin.slice() } : { name: it.name, n: it.n, unid: it.unid, vague: it.vague };
+  const poolAdd = (items, src) => { (items || []).forEach(it => {
+      let p = it.coin ? LT.pool.find(x => x.coin && x.coin[1] === it.coin[1]) : (!it.unid && LT.pool.find(x => !x.coin && !x.unid && x.name === it.name));
+      if (p) { if (it.coin) p.coin[0] += it.coin[0]; else p.n += it.n; } else { p = it.coin ? { id: 'p' + (++LT.pn), coin: [it.coin[0], it.coin[1]], src: [] } : { id: 'p' + (++LT.pn), name: it.name, n: it.n, unid: !!it.unid, vague: it.vague || '', src: [] }; if (!p.unid) { delete p.unid; delete p.vague; } LT.pool.push(p); }
+      if (src && p.src.indexOf(src) < 0) { p.src.push(src); if (p.src.length > 4) p.src.shift(); } });
+    clearTimeout(hoT); hoSync(); };
+  // 발견 목록 → 누구에게 (kind: pc·npc·pub(공용 가방)·drop(버림)). n 없으면 전부. 되돌리기 기록(LT.ud, 묶음 ltG.g). 돌려줌: 모두에게 보일 글
+  const poolTo = (p, who, n, kind, ch) => { const have = p.coin ? p.coin[0] : p.n; n = Math.min(have, n > 0 ? Math.floor(n) : have); if (!(n > 0)) return '';
+    const it = p.coin ? { coin: [0, p.coin[1]], src: (p.src || []).slice() } : { name: p.name, unid: p.unid, vague: p.vague, src: (p.src || []).slice() }, keys = [];
+    const shown = p.unid && kind !== 'npc' ? p.vague : p.name;
+    if (kind !== 'drop') { if (p.coin) jbagPush(who, `${n} ${p.coin[1]}`, 1, '전리품', true);
+      else if (p.unid && kind === 'pc' && ch && typeof JL === 'object' && JL.unid) { for (let i = 0; i < n; i++) { const k = jlKey(); JL.unid[k] = { cid: ch.id, pc: who, v: p.vague, r: p.name, t: Date.now() }; keys.push(k);
+          jlPush({ pc: jlSite(who), item: p.vague, n: 1, why: '전리품', unid: { k, real: { name: p.name, note: '' }, vague: { name: p.vague, note: '' } } }); } }
+      else jbagPush(who, shown, n, '전리품', true); }
+    if (p.coin) p.coin[0] -= n; else p.n -= n; if ((p.coin ? p.coin[0] : p.n) <= 0) LT.pool = LT.pool.filter(x => x !== p);
+    const txt = p.coin ? `${n} ${p.coin[1]}` : `${shown}${n > 1 ? ' ×' + n : ''}`;
+    LT.ud.push({ g: ltG.g, kind, to: who, it, n, keys, txt, nm: shown }); LT.ud = LT.ud.slice(-80);
+    if (kind !== 'drop') { LT.log.unshift({ to: who, txt, t: Date.now(), g: ltG.g }); LT.log = LT.log.slice(0, 30); sessLog('분배', `${esc(who)} ← ${esc(txt)}${p.unid ? ' (미확인: ' + esc(p.name) + ')' : ''}`); }
+    if (kind === 'pc') try { setTimeout(() => { try { if (typeof xpCrScan === 'function') xpCrScan(); } catch (e) {} }, 15000); } catch (e) {}
+    hoSoon(); return txt; };
+  const poolGive = (p, ch, n) => poolTo(p, ch.get('name'), n, 'pc', ch);
+  // 마지막 분배 묶음 되돌리기: 저널 가방에서 빼고 발견 목록으로
+  const ltUndo = () => { const last = LT.ud[LT.ud.length - 1]; if (!last) return null; const g = last.g, R = LT.ud.filter(r => r.g === g); LT.ud = LT.ud.filter(r => r.g !== g);
+    R.forEach(r => { if (r.kind !== 'drop') { if (r.it.coin) jbagPush(r.to, `${r.n} ${r.it.coin[1]}`, -1, '되돌림', true); else jbagPush(r.to, r.nm, -r.n, '되돌림', true); (r.keys || []).forEach(k => { try { delete JL.unid[k]; } catch (e) {} }); }
+      poolAdd([r.it.coin ? { coin: [r.n, r.it.coin[1]] } : { name: r.it.name, n: r.n, unid: r.it.unid, vague: r.it.vague }], (r.it.src || [])[0]); });
+    LT.log = LT.log.filter(l => l.g !== g); hoSoon(); return R; };
+  const poolPCs = () => navPCs().filter(c => c.get('name') !== ((S.jl || {}).team || '우리무리얌'));
+  const hoGet = (k, name, pub, old) => { let ho = LT.ho[k] && getObj('handout', LT.ho[k]); if (!ho) ho = findObjs({ type: 'handout', name })[0] || (old && findObjs({ type: 'handout', name: old })[0]); if (ho && ho.get('name') !== name) ho.set('name', name);
+    if (!ho) ho = createObj('handout', { name, inplayerjournals: pub ? 'all' : '', archived: false }); if (ho) LT.ho[k] = ho.id; return ho; };
+  const ltLook = () => LT.ho.pub ? btn('발견', `http://journal.roll20.net/handout/${LT.ho.pub}`, LT_C) : line('', '발견', LT_C);
+  const hoLink = () => { const id = LT.ho.pub; return id ? ` ${smallBtn('발견', `http://journal.roll20.net/handout/${id}`)}` : ''; };
+  const HS = 'font-family:Georgia,serif;color:#2b2214;font-size:13px;line-height:1.5;', HB = `padding:6px 10px;border:1px solid #c9b88f;border-left:5px solid ${LT_C};border-radius:4px;background-color:#f6efdd;`;
+  const hoB = (label, cmd, bg) => `<a href="${cmd}" style="display:inline-block;margin:1px 2px;padding:0 7px;border:1px solid #8a7a5a;border-radius:3px;background-color:${bg || '#6b5a3a'};text-decoration:none;"><span style="color:#fff;font-size:11px;">${esc(label)}</span></a>`;
+  const hoPc = (c, cmd) => { const av = String(c.get('avatar') || '').replace(/\/(med|max|original)\.(png|jpe?g|webp|gif)/i, '/thumb.$2');
+    return av ? `<a href="${cmd}" title="${esc(c.get('name'))}" style="display:inline-block;margin:1px 2px;border:2px solid #3d6b3d;border-radius:50%;width:30px;height:30px;overflow:hidden;vertical-align:middle;background-color:#3d6b3d;"><img src="${esc(av)}" alt="${esc(c.get('name'))}" style="width:30px;height:30px;object-fit:cover;"></a>` : hoB(c.get('name'), cmd, '#3d6b3d'); };
+  const TD = 'border:none;background-color:transparent;padding:2px 6px 2px 0;vertical-align:top;';
+  const hoPub = () => { const rows = LT.pool.map(p => `<tr style="border:none;background-color:transparent;"><td style="${TD}">${ltIco(p, 30)}<b>${esc(poolTxt(p))}</b></td><td style="${TD}font-size:11px;color:#6b5a3a;">${esc((p.src || []).join(', '))}</td></tr>`).join('');
+    const lg = LT.log.slice(0, 12).map(l => `<div style="font-size:12px;">${esc(l.to)} ← ${esc(l.txt)}</div>`).join('');
+    return `<div style="${HS}"><div style="${HB}"><div style="font-size:15px;font-weight:bold;">발견</div>` +
+      (rows ? `<table style="border:none;background-color:transparent;border-collapse:collapse;width:100%;margin-top:4px;">${rows}</table>` : `<div style="margin-top:4px;color:#777;">비어 있어요.</div>`) +
+      (lg ? `<div style="margin-top:6px;font-weight:bold;">최근 나눈 것</div>${lg}` : '') + `</div></div>`; };
+  const hoGm = () => { const P = poolPCs(), opts = P.map(c => `${qsafe(c.get('name'))},${c.id}`).join('|');
+    const rows = LT.pool.map(p => `<tr style="border:none;background-color:transparent;"><td style="${TD}white-space:nowrap;">${ltIco(p, 26)}<b>${esc(poolTxt(p, true))}</b><br><span style="font-size:10px;color:#6b5a3a;">${esc((p.src || []).join(', '))}</span></td><td style="${TD}">` +
+      P.map(c => hoPc(c, `!분배 ${p.id} ${c.id}`)).join('') + '<br>' + hoB('기타', `!분배 ${p.id} 기타 ?{누구에게 (NPC 이름 등)|}`, '#555') + ((p.coin || p.n > 1) && P.length ? hoB('일부', `!분배 ${p.id} ?{누구에게|${opts}} ?{몇 개 (돈은 액수)|1}`) : '') +
+      hoB('공용', `!분배 ${p.id} 공용`, '#7a6a4a') + hoB('버림', `!분배 ${p.id} 버림`, '#8a3a2a') + `</td></tr>`).join('');
+    return `<div style="${HS}"><div style="${HB}"><div style="font-size:15px;font-weight:bold;">전리품 분배 (GM)</div>` +
+      `<div style="font-size:11px;color:#6b5a3a;">얼굴 = 그 PC 가방에 전부 · 기타 = NPC 등 다른 사람에게 · 일부 = 몇 개만 · 공용 = 저널 공용 가방에 · 버림 = 목록에서 빼기 · 미확인 물건은 PC에게 미확인으로 (저널은 도우미 확장이 켜져 있으면 자동)</div>` +
+      (rows ? `<table style="border:none;background-color:transparent;border-collapse:collapse;width:100%;margin-top:4px;">${rows}</table>` : `<div style="margin-top:4px;color:#777;">나눌 게 없어요.</div>`) +
+      `<div style="margin-top:6px;">${LT.pool.some(p => p.coin) ? hoB('돈 똑같이 나누기', '!분배 돈나눔', '#3d6b3d') : ''}${hoB('채팅으로 나누기…', '!분배 ?{예) 아리아 단검 2, 20 gp / 보린 화살|}')}${LT.log.length ? hoB('최근 기록 지우기', '!분배 기록지움', '#7a6a4a') : ''}${(() => { const l = LT.ud[LT.ud.length - 1]; if (!l) return ''; const c = LT.ud.filter(r => r.g === l.g).length; return hoB(`되돌리기: ${l.kind === 'drop' ? '버림' : l.to} ← ${l.txt}${c > 1 ? ' 외 ' + (c - 1) : ''}`, '!분배 되돌리기', '#8a3a2a'); })()}</div>` +
+      `<div style="font-size:11px;color:#6b5a3a;margin-top:4px;">채팅: !분배 아리아 단검 2, 20 gp / 보린 화살 (개수를 안 쓰면 전부)</div></div></div>`; };
+  const hoSync = () => { try { const a = hoGet('pub', '발견', true, '전리품 목록'), b = hoGet('gm', '전리품 분배 (GM)', false); if (a) a.set('notes', hoPub()); if (b) b.set('notes', hoGm()); } catch (e) { log(SCRIPT + ' 전리품 핸드아웃: ' + e); } };
+  const hoSoon = () => { clearTimeout(hoT); hoT = setTimeout(hoSync, 1200); };
+  setTimeout(() => { if (LT.pool.length || LT.ho.pub) hoSync(); }, 14000);
+  const poolFind = s => { s = String(s || '').trim(); const it = ltItem(s); if (!it) return null;
+    if (it.coin) { const p = LT.pool.find(x => x.coin && x.coin[1] === it.coin[1]); return p ? { p, n: it.coin[0] } : null; }
+    const cnt = /(\d+)\s*(개|자루|병|발|줌|덩이|조각)?$/.test(s) && it.name !== s ? it.n : 0;
+    const p = LT.pool.find(x => !x.coin && (x.name === it.name || x.vague === it.name)) || LT.pool.find(x => !x.coin && (x.name.indexOf(it.name) >= 0 || it.name.indexOf(x.name) >= 0)); return p ? { p, n: cnt } : null; };
+  const poolText = (msg, txt) => { const P = poolPCs().sort((a, b) => b.get('name').length - a.get('name').length), done = [], miss = [];
+    String(txt).split(/\s*(?:\/|;|\n)\s*/).filter(Boolean).forEach(seg => { const ch = P.find(c => seg.indexOf(c.get('name')) === 0) || P.find(c => seg.split(/\s+/)[0] && c.get('name').indexOf(seg.split(/\s+/)[0]) === 0);
+      if (!ch) return miss.push(seg); const rest = seg.indexOf(ch.get('name')) === 0 ? seg.slice(ch.get('name').length) : seg.split(/\s+/).slice(1).join(' ');
+      const got = []; rest.split(/\s*[,，、·]\s*/).filter(x => x.trim()).forEach(s => { const f = poolFind(s); if (!f) return miss.push(`${ch.get('name')}: ${s}`); const t = poolGive(f.p, ch, f.n); if (t) got.push(t); });
+      if (got.length) done.push(`<b>${esc(ch.get('name'))}</b> ← ${got.map(esc).join(', ')}`); });
+    if (done.length) toAll(line('', `전리품을 나눴어요<br>${done.join('<br>')}${hoLink()}`, LT_C));
+    if (miss.length) toGM(line('', `못 찾았어요: ${miss.map(esc).join(' · ')} <span style="font-size:11px;color:${T.muted};">(전리품 분배 핸드아웃 이름 그대로)</span>`, T.red)); };
+
+  // ---- 쓰러진 적 (기존 __xpDown 을 감싸요: 판델버 손질·몬스터 도감은 그대로) ----
+  const ltItems = async e => { if (!e.items) e.items = (await ltBuild(e)).map((it, i) => Object.assign(it, { i })); return e.items; };
+  const ltDown = tok => { if (LT.on === false || !tok || isPcTok(tok) || !tok.get('represents')) return; if (S.ally && S.ally[tok.get('represents')]) return;
+    if (LT.q.some(e => e.tid === tok.id && !e.done)) return; let c = null; try { c = xpCre(tok); } catch (e) {} if (!c) return;
+    const e = { k: ltId(), tid: tok.id, pg: tok.get('pageid'), cid: c.cid, nm: tokName(tok) || c.nm, ty: c.ty, sz: c.sz, cr: c.cr, img: c.img, t: Date.now(), hid: tokHidden(tok), shown: false };
+    const h = XP.hq && XP.hq.find(x => x.tid === tok.id); if (h) { e.hk = h.k; h.shown = true; }   // 손질 카드도 GM 카드에서 공개
+    LT.q.push(e); ltItems(e).catch(x => log(SCRIPT + ' 루팅 굴림: ' + x)); return e; };
+  { const _xd = globalThis.__xpDown; globalThis.__xpDown = tok => { let r; try { r = _xd && _xd(tok); } catch (e) { log(SCRIPT + ' xpDown: ' + e); } try { ltDown(tok); } catch (e) { log(SCRIPT + ' 루팅: ' + e); } return r; }; }
+  const ltRow = e => { const h = e.hk && XP.hq && XP.hq.find(x => x.k === e.hk), I = e.items;
+    const what = !I ? '<i>굴리는 중…</i>' : I.length ? esc(I.map(ltTxt).join(', ')) : '<span style="color:#777;">가진 것 없음</span>';
+    return `<div style="margin:4px 0;">${e.img ? `<img src="${esc(e.img)}" style="width:22px;height:22px;object-fit:contain;vertical-align:middle;">` : ''} <b>${esc(e.nm)}</b>` +
+      (e.ty ? ` <span style="font-size:11px;color:${T.muted};">${XP_TYKO[e.ty] || ''}${e.hid ? ' · 숨김' : ''}</span>` : '') + `<br><span style="font-size:12px;">${what}</span><br>` +
+      (e.pub ? `<span style="font-size:11px;color:#777;">공개함</span>` : e.done ? `<span style="font-size:11px;color:#777;">넘김</span>` :
+        ((!I || I.length) ? btn('공개', `!루팅 공개 ${e.k}`, LT_C) + smallBtn('눈에 띄게…', `!루팅 눈길 ${e.k} ?{PL에게 보여 줄 말|${ltHq(e.hint || ltHint(I))}}`) + smallBtn('고치기', `!루팅 열기 ${e.k}`) : '') +
+        (h && !h.busy && !h.pubd ? smallBtn(`손질 공개 · DC ${XP_DC[h.ty] || 10}`, `!루팅 손질 ${e.k}`) : '') + smallBtn('넘김', `!루팅 넘김 ${e.k}`)) + '</div>'; };
+  const ltCard = L => { const open = L.filter(e => !e.done);
+    return toGM(box(head('<span style="font-size:12px;">쓰러진 적 · 전리품 (GM)</span>', LT_C) + body(L.map(ltRow).join('') +
+      (open.length > 1 ? `<div style="margin-top:3px;">${btn('모두 공개', `!루팅 공개 ${open.map(e => e.k).join(',')}`, LT_C)}</div>` : '') +
+      `<div style="font-size:11px;color:${T.muted};margin-top:3px;">공개 = 모두에게 보이고 '발견' 핸드아웃으로 · 눈에 띄게 = PL에게 한 줄 + [살펴보기] · 다시 보기 !루팅</div>`, 'padding:5px 10px;'))); };
+  setInterval(() => { try { if (LT.on === false) return; LT.q = LT.q.filter(e => Date.now() - e.t < 36 * 3600000 && !(e.done && Date.now() - e.t > 3600000));
+    const O = readOrder(), pgs = {};
+    LT.q.filter(e => !e.shown).forEach(e => { if (O.some(o => o._pageid ? o._pageid === e.pg : true)) return; (pgs[e.pg] = pgs[e.pg] || []).push(e); });
+    Object.keys(pgs).forEach(pg => { const L = pgs[pg]; if (L.some(e => Date.now() - e.t < 4000 || !e.items)) return; L.forEach(e => { e.shown = true; }); ltCard(L); }); } catch (e) { log(SCRIPT + ' 루팅 카드: ' + e); } }, 5000);
+  const ltBox = e => { const I = e.items || [];
+    const rows = I.length ? I.map(it => `<div style="margin:1px 0;">${it.i}. <b>${esc(ltTxt(it))}</b> ${smallBtn('빼기', `!루팅 뺌 ${e.k} ${it.i}`)}</div>`).join('') : `<div style="color:#777;">가진 것 없음</div>`;
+    return box(head(`<span style="font-size:12px;">${esc(e.nm)} · 가진 것 (GM)</span>`, LT_C) + body(rows +
+      `<div style="margin-top:4px;">${btn('공개', `!루팅 공개 ${e.k}`, LT_C)}${smallBtn('눈에 띄게…', `!루팅 눈길 ${e.k} ?{PL에게 보여 줄 말|${ltHq(e.hint || ltHint(I))}}`)}${smallBtn('더하기…', `!루팅 더함 ${e.k} ?{아이템 (돈은 20 gp · 여럿은 쉼표)|}`)}${smallBtn('넘김', `!루팅 넘김 ${e.k}`)}</div>`, 'padding:5px 10px;')); };
+  const ltReveal = async (e, by, quiet) => { if (!e || e.pub) return 0; const I = await ltItems(e); e.pub = e.done = true;
+    if (!I.length) return quiet ? 0 : toAll(line('', `${by ? `<b>${esc(by)}</b> · ` : ''}<b>${esc(e.nm)}</b>에게서는 쓸 만한 게 나오지 않았어요.`, '#777'));
+    poolAdd(I.map(ltPoolIt), e.nm);
+    sessLog('루팅', `${esc(e.nm)} — ${I.map(it => esc(ltTxt(it))).join(', ')}`);
+    if (!quiet) toAll(ltLook()); return I.length; };
+  const ltBy = msg => { const mine = navPCs().filter(ch => navMine(ch, msg)); return mine.length === 1 ? mine[0].get('name') : (playerIsGM(msg.playerid) ? '' : (mine[0] ? mine[0].get('name') : String(msg.who || '').replace(/ \(GM\)$/, ''))); };
+
+  // ---- 숨긴 물건 ----
+  const HID_RE = /^\s*숨긴\s*물건/;
+  const hidParse = t => { const n = String(t.get('name') || ''); const det = n.match(/(?:지각|DC)\s*(\d+)/i), rg = n.match(/범위\s*(\d+)/), q = n.match(/[「“"]([^」”"]+)[」”"]/);
+    const rest = n.replace(HID_RE, '').replace(/[「“"][^」”"]*[」”"]/g, '').replace(/(?:지각|DC)\s*\d+/gi, '').replace(/범위\s*\d+/g, '').trim();
+    const gn = ltNote(t.get('gmnotes')), nl = ltNoteLoot(gn), dm = gn.match(/^\s*단서\s*[:：]\s*(.+)$/m); const items = (nl.set || ltList(rest)).concat(nl.add);
+    return { dc: det ? +det[1] : 10, range: rg ? +rg[1] : 10, items, label: rest || '숨긴 물건', hint: (q && q[1].trim()) || (dm && dm[1].trim()) || '' }; };
+  const hidOnPage = pg => findObjs({ type: 'graphic', pageid: pg, layer: 'gmlayer' }).filter(t => HID_RE.test(t.get('name') || ''));
+  const hidHintOf = h => { const H = hidParse(h); return H.hint || ltHint(H.items); };
+  // search = !수색(적극적으로 찾음 → 바로 공개) · 아니면 수동 지각(단서 카드)
+  const hidFound = (h, pcName, how, search) => { if (LT.hid[h.id]) return; const H = hidParse(h); LT.hid[h.id] = { by: pcName, t: Date.now(), how };
+    sessLog('발견', `${esc(pcName)} — 숨긴 물건 (${esc(H.items.map(ltTxt).join(', '))})`); const hint = hidHintOf(h);
+    if (LT.gm) return toGM(line('', `<b>${esc(pcName)}</b> (${esc(how)}) — <b>숨긴 물건</b> 근처: ${esc(H.items.map(ltTxt).join(', ') || '(비어 있음)')}<br>` +
+      (search ? '' : btn(`「${esc(hint)}」 보내기`, `!줍기 단서 ${h.id}`, LT_C) + smallBtn('다른 말…', `!줍기 단서 ${h.id} ?{PL에게 보여 줄 말|${ltHq(hint)}}`)) +
+      smallBtn('바로 공개', `!줍기 공개 ${h.id}`) + smallBtn('무시', `!줍기 무시 ${h.id}`), LT_C));
+    return search ? hidShow(h) : hidHintSend(h, hint); };
+  const hidHintSend = (h, text) => { const R = LT.hid[h.id] || (LT.hid[h.id] = { t: Date.now() }); if (R.pub) return; R.hint = text;
+    toAll(line('', `${R.by ? `<b>${esc(R.by)}</b> · ` : ''}${esc(text)} ${btn('살펴보기', `!줍기 살핌 ${h.id}`, LT_C)}`, LT_C)); };
+  const hidShow = (h, by) => { const R = LT.hid[h.id] || (LT.hid[h.id] = { t: Date.now() }); if (R.pub) return; const H = hidParse(h); R.pub = true; R.took = by || R.by || '';
+    h.set('name', String(h.get('name') || '').replace(HID_RE, '주운 물건').replace(/(?:지각|DC)\s*\d+/gi, '').replace(/\s+/g, ' ').trim());
+    if (!H.items.length) return toAll(line('', `<b>${esc(xpJ(by || R.by || '누군가', '이', '가'))}</b> 살펴봤지만 빈 자리예요.`, '#777'));
+    poolAdd(H.items.map(ltPoolIt), '숨긴 물건');
+    toAll(ltLook()); };
+  on('change:graphic', (tok, prev) => { try {
+    if (LT.on === false || tok.get('left') === prev.left && tok.get('top') === prev.top) return;
+    if (tok.get('layer') !== 'objects' || tok.get('subtype') !== 'token' || !isPcTok(tok)) return;
+    const L = hidOnPage(tok.get('pageid')).filter(h => !LT.hid[h.id]); if (!L.length) return;
+    (async () => { let pp; for (const h of L) { const H = hidParse(h); if (edgeDistFt(tok, h) > H.range) continue; if (pp === undefined) pp = await passive(tok);
+      if (pp != null && pp >= H.dc) hidFound(h, tokName(tok), `수동 지각 ${pp}`); } })().catch(e => log(SCRIPT + ' 숨긴 물건: ' + e));
+  } catch (e) { log(SCRIPT + ' 숨긴 물건: ' + e); } });
+
+  // ---- !수색: PL 지각 판정 → 30 ft 안 숨긴 것과 비교 (xp 판정 대기를 같이 써요: handleSheetRoll → __xpSheet) ----
+  if (!XP_SK.perception) XP_SK.perception = ['지각', '지혜', /perception|지각/i];
+  if (!XP_SK.investigation) XP_SK.investigation = ['조사', '지능', /investigation|조사/i];
+  globalThis.__xpK = globalThis.__xpK || {};
+  globalThis.__xpK.search = (P, nm, total, nat, how) => { const tok = getObj('graphic', P.tok); if (!tok) return; const near = h => edgeDistFt(tok, h) <= Math.max(30, (parseHidden(h).range || 10));
+    const got = [];
+    hidOnPage(tok.get('pageid')).filter(h => !LT.hid[h.id] && near(h)).forEach(h => { if (total >= hidParse(h).dc) { hidFound(h, nm, how, true); got.push('물건'); } });
+    hiddenOnPage(tok.get('pageid')).filter(h => !S.found[h.id] && near(h)).forEach(h => { const H = parseHidden(h); if (H.dc == null || total < H.dc) return; S.found[h.id] = nm; got.push(H.label);
+      toGM(line('', `<b>${esc(nm)}</b> (${esc(how)}) — <b>${esc(H.label)}</b> 발견 (DC ${H.dc}) ` + btn('알리기', `!발견 알림 ${h.id} ${tok.id}`, T.blue).replace('padding:2px 8px', 'padding:0 6px') + smallBtn('맵에 꺼내기', `!발견 꺼내기 ${h.id}`), T.blue));
+      sessLog('발견', `${esc(nm)} — ${esc(H.label)}`); });
+    if (!got.length) { const pl = (getObj('character', P.cid) || { get: () => '' }); rrOwners(pl, line('', `<b>${esc(nm)}</b> ${esc(how)} · 둘러봤지만 눈에 띄는 게 없어요.`, '#777')); toGM(line('', `${esc(nm)} 수색 ${esc(how)} · 30 ft 안에 찾을 것 없음`, '#777')); } };
+  const ltSearch = (msg, cid) => { const ch = ltWho(msg, cid, '!수색'); if (!ch) return; const pg = ltPage(msg);
+    const tok = findObjs({ type: 'graphic', subtype: 'token', represents: ch.id, layer: 'objects' }).sort((a, b) => (b.get('pageid') === pg) - (a.get('pageid') === pg))[0];
+    if (!tok) return toWho(msg, line('', `${esc(ch.get('name'))}의 토큰이 맵에 없어요.`, '#777'));
+    const pid = xpWait({ k: 'search', cid: ch.id, sk: ['perception'], tok: tok.id });
+    xpDo(msg, pid, 'perception').catch(e => log(SCRIPT + ' 수색: ' + e)); };
+
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api') return; const c = String(msg.content || '').trim(), gm = playerIsGM(msg.playerid);
+    let m = c.match(/^!(루팅|loot)(?:\s+([\s\S]*))?$/i);
+    if (m) { const a = (m[2] || '').trim().split(/\s+/), sub = a[0] || '', E = k => LT.q.find(x => x.k === k);
+      if (gm && (sub === '켬' || sub === '끔')) { LT.on = sub === '켬'; return toGM(line('', `몬스터 루팅·숨긴 물건 ${sub}`, LT_C)); }
+      if (gm && sub === '확인' && /^(켬|끔)$/.test(a[1] || '')) { LT.gm = a[1] === '켬'; return toGM(line('', `숨긴 물건 단서를 GM이 먼저 확인: ${a[1]}`, LT_C)); }
+      if (LT.on === false) return gm ? toGM(line('', '몬스터 루팅이 꺼져 있어요. !루팅 켬', '#777')) : null;
+      if (sub === '살핌') { const e = E(a[1]); if (!e || e.pub || !e.hint) return toWho(msg, line('', '이미 살펴봤어요.', '#777')); return void ltReveal(e, ltBy(msg)).catch(x => log(SCRIPT + ' 루팅: ' + x)); }
+      if (gm && sub === '공개') { const L = String(a[1] || '').split(',').map(E).filter(Boolean); (async () => { if (L.length === 1) return ltReveal(L[0]); let k = 0; for (const e of L) k += (await ltReveal(e, '', true)) || 0; toAll(k ? ltLook() : line('', '쓸 만한 게 없어요.', '#777')); })().catch(x => log(SCRIPT + ' 루팅: ' + x)); return; }
+      if (gm && sub === '눈길') { const e = E(a[1]); if (!e || e.pub) return; return void ltItems(e).then(I => { e.hint = a.slice(2).join(' ').replace(/，/g, ',').trim() || ltHint(I);
+        toAll(line('', `<span style="font-size:11px;color:${T.muted};">쓰러진 ${esc(e.nm)} 쪽</span> · ${esc(e.hint)} ${btn('살펴보기', `!루팅 살핌 ${e.k}`, LT_C)}`, LT_C)); }).catch(x => log(SCRIPT + ' 루팅: ' + x)); }
+      if (gm && sub === '열기') { const e = E(a[1]); if (!e) return toGM(line('', '오래됐거나 없는 몸이에요.', '#777')); return void ltItems(e).then(() => toGM(ltBox(e))).catch(x => log(SCRIPT + ' 루팅: ' + x)); }
+      if (gm && sub === '넘김') { const e = E(a[1]); if (e) e.done = true; return toGM(line('', `${esc(e ? e.nm : '')} 넘겼어요.`, '#777')); }
+      if (gm && sub === '손질') { const e = E(a[1]), h = e && e.hk && XP.hq && XP.hq.find(x => x.k === e.hk); if (!h) return toGM(line('', '이미 손질했거나 없는 사냥감이에요.', '#777')); h.pubd = true;
+        return toAll(line('', `<b>${esc(e.nm)}</b> — 손질하면 재료를 얻을 수 있어요. ${btn(`손질 · 생존 DC ${XP_DC[h.ty] || 10}`, `!사냥 손질 ${h.k}`, XP_B)}`, XP_B)); }
+      if (gm && sub === '뺌') { const e = E(a[1]); if (!e || !e.items) return; e.items = e.items.filter(it => String(it.i) !== String(a[2])); return toGM(ltBox(e)); }
+      if (gm && sub === '더함') { const e = E(a[1]); if (!e) return; return void ltItems(e).then(I => { const n = I.reduce((s, it) => Math.max(s, it.i + 1), 0); ltList(a.slice(2).join(' ')).forEach((it, j) => I.push(Object.assign(it, { i: n + j }))); toGM(ltBox(e)); }).catch(x => log(SCRIPT + ' 루팅: ' + x)); }
+      if (gm && sub === '넣기') { const t = (msg.selected || []).map(s => getObj('graphic', s._id)).filter(Boolean); const L = [];
+        t.forEach(x => { let r = LT.q.find(e => e.tid === x.id && !e.done); if (!r) r = ltDown(x); if (r) { r.shown = true; L.push(r); } });
+        if (!L.length) return toGM(line('', '토큰을 골라 주세요 (NPC 캐릭터가 연결된 토큰).', '#777')); return void Promise.all(L.map(ltItems)).then(() => ltCard(L)).catch(x => log(SCRIPT + ' 루팅: ' + x)); }
+      if (gm && sub === '문구') { const k = LT_HK.find(x => x[0] === a[1]); if (!k) return; const v = a.slice(2).join(' ').replace(/，/g, ',').trim(); if (v && v !== k[1]) LT.hint[k[0]] = v; else delete LT.hint[k[0]]; return toGM(line('', `단서 문구 (${k[0]}): ${esc(LT.hint[k[0]] || k[1])}`, LT_C)); }
+      if (gm && sub === '설정') { hoSync(); return toGM(box(head('몬스터 루팅 · 전리품 · 숨긴 물건 (GM)', LT_C) + body(
+        `<div>${btn(LT.on === false ? '켜기' : '끄기', `!루팅 ${LT.on === false ? '켬' : '끔'}`, LT_C)}${btn(`단서 GM 먼저 확인: ${LT.gm ? '켬' : '끔'}`, `!루팅 확인 ${LT.gm ? '끔' : '켬'}`, LT_C)}${btn('선택 토큰 넣기', '!루팅 넣기', '#555')}</div>` +
+        `<div style="margin-top:4px;font-weight:bold;">단서 문구</div>` + LT_HK.map(x => `<div style="font-size:12px;">${esc(x[0])}: ${esc(LT.hint[x[0]] || x[1])} ${smallBtn('바꾸기', `!루팅 문구 ${x[0]} ?{문구|${ltHq(LT.hint[x[0]] || x[1])}}`)}</div>`).join('') +
+        `<div style="margin-top:4px;">${smallBtn('발견', `http://journal.roll20.net/handout/${LT.ho.pub}`)}${smallBtn('전리품 분배 (GM)', `http://journal.roll20.net/handout/${LT.ho.gm}`)}</div>` +
+        `<div style="font-size:11px;color:${T.muted};margin-top:4px;">몬스터 GM 메모: <b>전리품: 단검, 2d6 sp, 천 조각 2</b> · <b>전리품: 없음</b> · <b>전리품 추가: 열쇠</b><br>GM 레이어 토큰: <b>숨긴 물건 지각13 단검, 20 gp 「뭔가 반짝여요」</b> (범위15 = 15 ft · 토큰 GM 메모 '단서:' 줄도 돼요)<br>분배: !분배 아리아 단검 2, 20 gp / 보린 화살 · PL: !수색 (지각 판정)<br>지도 없이 나눠 줄 때는 예전처럼 !전리품</div>`))); }
+      const pg = ltPage(msg), L = LT.q.filter(e => !e.done && (gm || !e.hid) && (!pg || e.pg === pg) && getObj('graphic', e.tid));
+      if (!L.length) return toWho(msg, line('', '이 맵에 뒤질 쓰러진 적이 없어요.' + (gm ? ' (!루팅 설정)' : ''), '#777'));
+      if (!gm) { toGM(line('', `<b>${esc(ltBy(msg) || msg.who)}</b> 쓰러진 적을 뒤지려고 해요.`, LT_C)); toWho(msg, line('', 'GM에게 알렸어요.', LT_C)); }
+      return void Promise.all(L.map(ltItems)).then(() => ltCard(L)).catch(x => log(SCRIPT + ' 루팅: ' + x)); }
+    if (/^!(수색|search)(\s|$)/i.test(c)) { if (LT.on === false) return; return ltSearch(msg, (c.split(/\s+/)[1] || '')); }
+    m = c.match(/^!줍기(?:\s+(\S+))?(?:\s+(\S+))?(?:\s+([\s\S]+))?/);
+    if (m) { const h = getObj('graphic', (m[1] === '공개' || m[1] === '무시' || m[1] === '단서' || m[1] === '살핌') ? (m[2] || '') : (m[1] || '')); if (!h) return;
+      if (gm && m[1] === '공개') return hidShow(h);
+      if (gm && m[1] === '단서') return hidHintSend(h, (m[3] || '').replace(/，/g, ',').trim() || hidHintOf(h));
+      if (gm && m[1] === '무시') { const R = LT.hid[h.id]; if (R) R.ign = true; return toGM(line('', '알리지 않았어요. (나중에 !줍기 공개 ' + h.id + ')', '#777')); }
+      const R = LT.hid[h.id]; if (!R || R.pub || !(R.hint || gm)) return toWho(msg, line('', '이미 찾았거나 없는 물건이에요.', '#777')); return hidShow(h, ltBy(msg)); }
+    m = c.match(/^!분배(?:\s+([\s\S]*))?$/);
+    if (m && gm) { const t = (m[1] || '').trim(), a = t.split(/\s+/);
+      if (!t || a[0] === '목록') { hoSync(); return toGM(line('', `발견 목록: ${LT.pool.map(p => esc(poolTxt(p, true))).join(', ') || '비어 있음'} ${smallBtn('분배 핸드아웃', `http://journal.roll20.net/handout/${LT.ho.gm}`)}`, LT_C)); }
+      if (a[0] === '기록지움') { LT.log = []; hoSoon(); return toGM(line('', "'발견' 핸드아웃의 '최근 나눈 것'을 비웠어요.", '#777')); }
+      if (a[0] === '되돌리기') { const R = ltUndo(); if (!R) return toGM(line('', '되돌릴 분배가 없어요.', '#777'));
+        return toAll(line('', `되돌렸어요: ${R.map(r => r.kind === 'drop' ? `(버림) ${esc(r.txt)}` : `${esc(r.to)} ← ${esc(r.txt)}`).join(', ')}<br><span style="font-size:11px;">다시 발견 목록으로</span>`, '#777')); }
+      ltG.g = ++LT.ug;
+      if (a[0] === '돈나눔') { const P = poolPCs(); if (!P.length) return; const RT = { pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 };
+        const C = LT.pool.filter(p => p.coin), tot = C.reduce((s0, p) => s0 + p.coin[0] * (RT[p.coin[1]] || 1), 0), sh = Math.floor(tot / P.length);
+        if (!(sh > 0)) return toGM(line('', '나눌 돈이 모자라요.', '#777'));
+        const brk = v => [['gp', 100], ['sp', 10], ['cp', 1]].map(([u, r]) => { const q = Math.floor(v / r); v -= q * r; return [q, u]; }).filter(x => x[0] > 0);
+        const src = C.reduce((s0, p) => s0.concat(p.src || []), []).filter((x, i, A) => A.indexOf(x) === i).slice(-4), parts = brk(sh), left = tot - sh * P.length;
+        LT.pool = LT.pool.filter(p => !p.coin);
+        P.forEach(ch => parts.forEach(([q, u]) => { const tmp = { id: 'tmp', coin: [q, u], src }; LT.pool.push(tmp); poolTo(tmp, ch.get('name'), q, 'pc', ch); }));
+        if (left > 0) poolAdd(brk(left).map(x => ({ coin: x })), src[0] || '남은 돈'); hoSoon();
+        return toAll(line('', `돈을 똑같이 나눴어요 · 한 사람에 <b>${parts.map(x => x.join(' ')).join(' ')}</b><br>${P.map(c0 => esc(c0.get('name'))).join(', ')}${left > 0 ? `<br><span style="font-size:11px;">남은 ${brk(left).map(x => x.join(' ')).join(' ')}는 발견 목록에</span>` : ''}`, LT_C)); }
+      const p = /^p\d+$/.test(a[0]) && LT.pool.find(x => x.id === a[0]);
+      if (/^p\d+$/.test(a[0])) { if (!p) return toGM(line('', '이미 나눴거나 없는 물건이에요.', '#777'));
+        if (a[1] === '공용') { const x = poolTo(p, '공용 가방', 0, 'pub'); return x ? toAll(line('', `<b>공용 가방</b> ← ${esc(x)}`, LT_C)) : null; }
+        if (a[1] === '기타') { const nm = a.slice(2).join(' ').trim(); if (!nm) return toGM(line('', '받는 사람 이름을 적어 주세요.', '#777')); const pc = findChar(nm), isPc = !!(pc && (pc.get('controlledby') || '').trim());
+          const who = pc ? pc.get('name') : nm, x = poolTo(p, who, 0, isPc ? 'pc' : 'npc', isPc ? pc : null);   // 저널: PC가 아니면 같은 이름 NPC 소지품으로
+          return x ? toAll(line('', `<b>${esc(who)}</b> ← ${esc(x)}`, LT_C)) : null; }
+        if (a[1] === '버림') { const x = poolTo(p, '버림', 0, 'drop'); return toGM(line('', `${esc(x)} 목록에서 뺐어요 (아무 가방에도 안 넣음). ${smallBtn('되돌리기', '!분배 되돌리기')}`, '#777')); }
+        const ch = getObj('character', a[1] || ''); if (!ch) return toGM(line('', '누구에게 줄지 골라 주세요.', '#777'));
+        const x = poolGive(p, ch, +a[2] || 0); if (x) toAll(line('', `<b>${esc(ch.get('name'))}</b> ← ${esc(x)}`, LT_C)); return; }
+      return poolText(msg, t); }
+  } catch (e) { log(SCRIPT + ' 루팅: ' + e); } });
+  // ===== jl477: 저널 연동 — !퀘스트 받음·완료·실패, 저널 판매·구매 요청 [승인]·[거절] =====
+  //  · !퀘스트 받음|완료|실패 이름 (GM): 저널 퀘스트 상태를 바꿔요. 완료·실패는 타임라인 맨 앞 후보로 (이름은 일부만 써도 돼요)
+  //  · 확장 0.8.84가 저널 판매·구매 요청을 자 연결 jl_sell 속성에 적으면 GM에게 카드 → [승인]·[거절] = !판매 승인|거절 <rid>
+  {
+    const JL7 = S.jl = S.jl || {}; JL7.sellSeen = JL7.sellSeen || {};
+    const Q7 = { 받음: 'take', 수락: 'take', 완료: 'done', 성공: 'done', 실패: 'fail' };
+    const sellRead = () => { try { const c = extCh(); if (!c) return []; const a = findObjs({ type: 'attribute', characterid: c.id, name: 'jl_sell' })[0]; if (!a) return []; let v = a.get('current'); if (typeof v === 'string') v = JSON.parse(v || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+    const sellCard = x => box(head('저널 ' + (/구매 요청/.test(x.t || '') ? '구매' : '판매') + ' 요청 (GM)', T.blue) + body(`<div style="font-size:12px;">${esc(x.n || 'PL')} · ${esc(String(x.t || '').replace(/^\[(판매|구매) 요청\]\s*/, ''))}</div><div style="margin-top:4px;">${btn('승인', '!판매 승인 ' + x.rid, T.blue)}${smallBtn('거절', '!판매 거절 ' + x.rid)}</div><div style="font-size:11px;color:${T.muted};margin-top:2px;">값은 요청한 그대로예요. 값을 바꾸려면 저널 상점에서 처리해요.</div>`));
+    const sellCheck = a => { try { if (a.get('name') !== 'jl_sell') return; const now = Date.now();
+      Object.keys(JL7.sellSeen).forEach(k => { if (now - JL7.sellSeen[k] > 864e5) delete JL7.sellSeen[k]; });
+      sellRead().forEach(x => { if (!x || !x.rid || JL7.sellSeen[x.rid] || now - (+x.at || 0) > 3600000) return; JL7.sellSeen[x.rid] = now; toGM(sellCard(x)); }); } catch (e) { log(SCRIPT + ' 판매 요청: ' + e); } };
+    on('change:attribute', sellCheck); on('add:attribute', sellCheck); setInterval(() => sellCheck({ get: () => 'jl_sell' }), 10000);   // jl477c
+    on('chat:message', msg => { try {
+      if (msg.type !== 'api' || !playerIsGM(msg.playerid)) return; const c = String(msg.content || '').trim(); let m;
+      if ((m = c.match(/^!판매\s+(승인|거절)\s+(\S+)$/))) { const ok = m[1] === '승인', rid = m[2].slice(0, 40);
+        if ((JL7.sellDone = JL7.sellDone || {})[rid]) return toGM(line('', '그 요청은 이미 보냈어요.', '#777')); JL7.sellDone[rid] = Date.now();
+        Object.keys(JL7.sellDone).forEach(k => { if (Date.now() - JL7.sellDone[k] > 864e5) delete JL7.sellDone[k]; });
+        extQ({ op: 'jr', t: 'sell', d: { rid, ok: ok ? 1 : 0 } });
+        return toGM(line('', `${ok ? '승인' : '거절'}을 저널로 보냈어요. 저널 GM 화면이 열려 있으면 바로, 아니면 다음에 열 때 처리돼요.`, PB_C)); }
+      if ((m = c.match(/^!퀘스트(?:\s+(\S+))?(?:\s+([\s\S]+))?$/))) { const st = Q7[m[1] || ''], n = String(m[2] || '').trim().slice(0, 60);
+        if (!st || !n) return toGM(line('', '!퀘스트 받음|완료|실패 이름 — 저널 퀘스트 상태가 바뀌어요. 완료·실패는 타임라인 후보로 올라가요. 이름은 일부만 써도 돼요.', '#777'));
+        extQ({ op: 'jr', t: 'qst', d: { n, st } });
+        return toGM(line('', `저널로 보냈어요: 퀘스트 "${esc(n)}" → ${st === 'take' ? '진행 중' : st === 'done' ? '완료' : '실패'}.${st !== 'take' ? ' 타임라인 후보에도 올라가요.' : ''} 못 찾으면 저널에 알림이 떠요.`, PB_C)); }
+    } catch (e) { log(SCRIPT + ' jl477: ' + e); } });
+  }
+
+  // ===== v2.10.87 (479): 굴림 표 (원본 핸드아웃 → Roll20 굴림 표) · [판델버] 지역 브리핑 · 맵 준비 점검 =====
+  //  굴림 표: GM 전용 핸드아웃 '굴림표 원본'의 GM 메모를 읽어 Roll20 굴림 표(플레이어에게 안 보임)를 만들어요. 문서가 바뀌면 핸드아웃을 고치고 `!굴림표 다시`.
+  //    형식: "# 표이름 — 설명" 다음 줄부터 항목 한 줄씩 · "x2 " = 두 배 무게 · "봄: " 같은 계절 줄 = 지금 계절일 때만 (계절이 바뀌면 저절로 다시 만듦) · "//" 줄은 메모.
+  //    `!굴림표` GM 카드 → 버튼 → Mod가 표 항목을 무게대로 골라 GM에게만 (야생 마법 폭주 표와 같은 방식) · [PL에게 공개]
+  //  지역 브리핑 (판델버): 여행이 새 지역·지형에 들어서면 GM에게 한 장 — 조우표 요약 · 잘 나오는 발견물 · 전투 지형 · 떠돌이 상인. `!브리핑 [켬|끔]`
+  //  맵 준비 점검: 플레이어 맵이 바뀌거나 GM이 새 맵을 열면 GM에게 한 줄 — 시트 없는 토큰 · 광원 없는 어두운 맵 · 함정·비밀문·숨긴 물건 수. `!맵점검 [켬|끔]`
+  if (!S.rtab || typeof S.rtab !== 'object') S.rtab = { ids: {}, season: '', last: null };
+  const RT = S.rtab; RT.ids = RT.ids || {};
+  const RT_C = '#4a5a3a', RT_HO = /^\s*굴림표\s*원본/;
+  const rtSeason = () => { const mo = (CAL && CAL.month) || 0; return mo <= 1 || mo === 11 ? '겨울' : mo <= 4 ? '봄' : mo <= 7 ? '여름' : '가을'; };
+  let rtSrc = null;   // [{ n, desc, items: [{ t, w, se }] }]
+  const rtUnHtml = h => String(h || '').replace(/<\/(p|div|li|h\d)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const rtParse = txt => { const out = []; let cur = null;
+    String(txt || '').split('\n').forEach(raw => { const l = raw.trim(); if (!l || /^\/\//.test(l)) return;
+      const h = l.match(/^#\s*(\S+)\s*(?:[—–-]\s*(.*))?$/); if (h) { cur = { n: h[1], desc: (h[2] || '').trim(), items: [] }; out.push(cur); return; }
+      if (!cur) return; let t = l, w = 1, se = '';
+      const mw = t.match(/^x(\d+)\s+/i); if (mw) { w = Math.max(1, +mw[1]); t = t.slice(mw[0].length); }
+      const ms = t.match(/^(봄|여름|가을|겨울)\s*:\s*/); if (ms) { se = ms[1]; t = t.slice(ms[0].length); }
+      if (t) cur.items.push({ t, w, se }); });
+    return out.filter(x => x.items.length); };
+  const rtHandout = () => findObjs({ type: 'handout' }).find(h => RT_HO.test(h.get('name') || ''));
+  const rtLoad = cb => { const ho = rtHandout(); if (!ho) { rtSrc = null; return cb && cb(null); }
+    ho.get('gmnotes', g => { let t = rtUnHtml(g); if (!/^\s*#/m.test(t)) ho.get('notes', n => { rtSrc = rtParse(rtUnHtml(n)); cb && cb(rtSrc); }); else { rtSrc = rtParse(t); cb && cb(rtSrc); } }); };
+  // 일을 조금씩 나눠서 (샌드박스가 오래 붙잡히지 않게)
+  const rtQueue = (jobs, done) => { const step = () => { let k = 0; while (jobs.length && k++ < 40) { try { jobs.shift()(); } catch (e) { log(SCRIPT + ' 굴림표: ' + e); } } if (jobs.length) setTimeout(step, 60); else if (done) done(); }; step(); };
+  let rtBusy = false, rtAll = false;   /* v2.10.88: 바뀐 표만 다시 씀 (!굴림표 다시 전부 = 모두) */
+  const rtHash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
+  const rtBuild = (why, quiet) => { if (rtBusy) return; rtBusy = true;
+    rtLoad(src => { if (!src || !src.length) { rtBusy = false; if (!quiet) toGM(line('', `GM 전용 핸드아웃 <b>굴림표 원본</b>이 없거나 비어 있어요. GM 메모에 "# 표이름 — 설명" 형식으로 적어 주세요.`, RT_C)); return; }
+      const se = rtSeason(), jobs = [], keep = {}; let nItem = 0;
+      src.forEach(tb => { keep[tb.n] = 1;
+        const sg = rtHash(JSON.stringify(tb.items.filter(i => !i.se || i.se === se)));
+        jobs.push(() => { let t = findObjs({ type: 'rollabletable', name: tb.n })[0]; RT.sig = RT.sig || {};
+          if (t && !rtAll && RT.sig[tb.n] === sg) { RT.ids[tb.n] = t.id; return; } RT.sig[tb.n] = sg;
+          if (!t) t = createObj('rollabletable', { name: tb.n, showplayers: false }); else t.set({ showplayers: false });
+          if (!t) return; RT.ids[tb.n] = t.id;
+          findObjs({ type: 'tableitem', rollabletableid: t.id }).forEach(x => x.remove());
+          tb.items.filter(i => !i.se || i.se === se).forEach(i => { createObj('tableitem', { rollabletableid: t.id, _rollabletableid: t.id, name: i.t.slice(0, 500), weight: i.w }); nItem++; }); }); });
+      Object.keys(RT.ids).filter(n => !keep[n]).forEach(n => jobs.push(() => { const t = getObj('rollabletable', RT.ids[n]); if (t) { findObjs({ type: 'tableitem', rollabletableid: t.id }).forEach(x => x.remove()); t.remove(); } delete RT.ids[n]; }));
+      RT.season = se; RT.hasSe = src.some(tb => tb.items.some(i => i.se));
+      rtQueue(jobs, () => { rtBusy = false; rtAll = false; if (!quiet) toGM(line('', `굴림 표 ${src.length}개를 ${why || '만들었어요'} (새로 쓴 항목 ${nItem}개 · 계절 ${se}). 플레이어에게는 안 보여요. ${smallBtn('표 목록', '!굴림표')}`, RT_C)); }); }); };
+  const rtDice = s => String(s).replace(/(^|[\s(])(\d*)d(\d+)(?:\s*([+-])\s*(\d+))?(?=$|[\s),·])/g, (m, a, n, d, sg, k) => { const c = Math.min(+n || 1, 20); let r = 0; for (let i = 0; i < c; i++) r += randomInteger(+d); if (sg) r += (sg === '+' ? 1 : -1) * +k; return `${a}${n}d${d}${sg ? sg + k : ''} <b>(${r})</b>`; });
+  const rtPick = name => { const t = findObjs({ type: 'rollabletable', name })[0]; if (!t) return null;
+    const L = findObjs({ type: 'tableitem', rollabletableid: t.id }).map(x => ({ t: x.get('name'), w: Math.max(0, +x.get('weight') || 0) })).filter(x => x.w > 0); if (!L.length) return null;
+    let r = randomInteger(L.reduce((s, x) => s + x.w, 0)); for (const x of L) { r -= x.w; if (r <= 0) return x.t; } return L[L.length - 1].t; };
+  const rtDesc = n => { const x = (rtSrc || []).find(t => t.n === n); return x ? x.desc : ''; };
+  const rtRoll = name => { const t = rtPick(name); if (t == null) return toGM(line('', `<b>${esc(name)}</b> 굴림 표가 없어요. ${smallBtn('다시 만들기', '!굴림표 다시')}`, RT_C));
+    const txt = /^(함정|위험|비밀문|부상)/.test(name) ? esc(t) : rtDice(esc(t)); RT.last = { n: name, t: txt };
+    toGM(box(head(`굴림 표 · ${esc(name)}`, RT_C) + body(`<div style="font-size:14px;">${txt}</div>` + (rtDesc(name) ? `<div style="font-size:11px;color:${T.muted};">${esc(rtDesc(name))}</div>` : '') +
+      `<div style="margin-top:4px;">${smallBtn('다시', '!굴림표 굴림 ' + name)}${smallBtn('PL에게 공개', '!굴림표 공개')}${smallBtn('표 목록', '!굴림표')}</div>`))); };
+  const rtMenu = () => { const L = (rtSrc || []).map(t => t.n).filter(n => RT.ids[n] || findObjs({ type: 'rollabletable', name: n })[0]);
+    if (!L.length) return toGM(line('', `아직 만든 굴림 표가 없어요. GM 전용 핸드아웃 <b>굴림표 원본</b>을 확인하고 ${btn('만들기', '!굴림표 다시', RT_C)}`, RT_C));
+    const G = {}, order = []; L.forEach(n => { const i = n.indexOf('-'), g = i > 0 ? n.slice(0, i) : '기타'; if (!G[g]) { G[g] = []; order.push(g); } G[g].push(n); });
+    toGM(box(head('굴림 표 (GM만)', RT_C) + body(order.map(g => `<div style="margin-top:2px;"><b>${esc(g)}</b> ${G[g].map(n => smallBtn(n.slice(g.length + 1) || n, '!굴림표 굴림 ' + n)).join('')}</div>`).join('') +
+      `<div style="margin-top:5px;font-size:11px;color:${T.muted};">원본: GM 전용 핸드아웃 <b>굴림표 원본</b> · 계절 ${esc(RT.season || rtSeason())} ${smallBtn('다시 만들기', '!굴림표 다시')}</div>`))); };
+  setTimeout(() => { try { rtLoad(src => { if (src && src.length && RT.hasSe && RT.season && RT.season !== rtSeason()) rtBuild('계절이 바뀌어 다시 만들었어요', false); }); } catch (e) {} }, 4000);
+  on('change:handout', h => { try { if (RT_HO.test(h.get('name') || '')) setTimeout(() => rtLoad(), 1500); } catch (e) {} });
+
+  // ---- [판델버] 지역 브리핑 ----
+  if (!S.brief || typeof S.brief !== 'object') S.brief = { on: true, last: '' };
+  const BF = S.brief, BF_C = '#3d5a3d';
+  const bfOk = () => typeof XP_D !== 'undefined' && typeof xpRegion === 'function' && typeof xpTk === 'function' && typeof XP_PV !== 'undefined' && XP_PV;
+  const bfKeyOf = (ter, label) => { const reg = xpRegion(ter, label), tk = xpTk(ter) || (XP_RT && XP_RT[reg]) || '초원·들판'; return { reg, tk, key: reg + '|' + tk }; };
+  const bfNm = s => String(s || '').replace(/\([^)]*\)/g, '').replace(/[\s·]/g, '');
+  const bfTerr = (reg, tk) => ({ '늪·습지': '늪습지', '계곡·강가': '계곡강가', '언더다크': '언더다크', '해안': '해안', '숲': '네버윈터숲', '산': '소드산맥', '언덕': '언덕초원' })[tk] ||
+    ({ '판달린 근교': '판달린근교', '트라이보어 길': '트라이보어길', '하이 로드 (해안)': '하이로드', '네버윈터 숲': '트라이보어길', '소드 산맥': '언덕초원', '언더다크': '언더다크' })[reg] || '판달린근교';
+  const bfShort = s => String(s || '').replace(/\s*\(.*$/, '').replace(/\s+\d+(?:d\d+)?\S*(?:\s.*)?$/, '').trim();
+  const bfCard = (reg, tk) => { const E = XP_D.enc[reg] || [], fight = E.filter(r => /\(전투/.test(r)).map(r => r.replace(/\s*\(전투.*$/, '')), mer = E.filter(r => /랜덤 상인/.test(r)).length;
+    const F = (XP_D.find && XP_D.find[tk]) || [], se = rtSeason(), si = { 봄: 1, 여름: 2, 가을: 3, 겨울: 4 }[se];
+    const any = [...new Set(F.map(r => bfShort(r[0])).filter(Boolean))], now = tk === '언더다크' ? [] : [...new Set(F.map(r => bfShort(r[si])).filter(Boolean))];
+    const tn = '지형-' + bfTerr(reg, tk), ts = (rtSrc || []).find(t => t.n === tn);
+    const often = ts ? ts.items.filter(i => i.w > 1).map(i => i.t) : [], some = ts ? ts.items.filter(i => i.w <= 1).map(i => i.t) : [], pl = ts ? String(ts.desc || '').replace(/^.*PL:\s*/, '') : '';
+    const W = S.wander || {}, wd = W.on === false ? '꺼짐' : `여행마다 ${W.pct == null ? 100 : W.pct}%` + (W.rt ? (W.rt.met ? ' · 이번 왕복은 이미 만났어요' : ' · <b>이번 왕복에 아직 못 만남</b> → 돌아오는 길 마지막 날 꼭 나와요') : '');
+    const wl = (typeof wdUrl === 'function' && S.journalUrl) ? ` <a href="${esc(wdUrl())}" style="color:${T.red};font-size:11px;font-weight:bold;">저널에서 상인 준비</a>` : '';
+    const sm = `font-size:12px;margin-top:3px;`;
+    toGM(box(head(`지역 브리핑 · ${esc(reg)} (${esc(tk)})`, BF_C) + body(
+      `<div style="${sm}"><b>조우표</b> d20 중 전투 ${fight.length}줄${XP.fight ? '' : ` <span style="color:${T.muted};">(전투 토글 꺼짐 → 흔적만)</span>`}: ${fight.map(esc).join(' · ') || '없음'}${mer ? ` · 상인 줄 ${mer}개` : ''}</div>` +
+      `<div style="${sm}"><b>잘 나오는 발견물</b> ${any.map(esc).join(' · ') || '—'}${now.length ? `<br><span style="color:${T.muted};">${se}에만:</span> ${now.map(esc).join(' · ')}` : ''}</div>` +
+      (ts ? `<div style="${sm}"><b>전투 지형</b> 자주: ${often.map(esc).join(' · ')}${some.length ? `<br><span style="color:${T.muted};">가끔:</span> ${some.map(esc).join(' · ')}` : ''}${pl ? `<br><span style="color:${T.muted};">PL이 쓸 만한 것:</span> ${esc(pl)}` : ''}</div>` : '') +
+      `<div style="${sm}"><b>떠돌이 상인</b> ${wd}${wl}</div>` +
+      `<div style="margin-top:4px;">${smallBtn('조우표 굴림', '!굴림표 굴림 조우-' + bfNm(reg))}${smallBtn('발견 굴림', '!굴림표 굴림 발견-' + bfNm(tk))}${ts ? smallBtn('지형 하나', '!굴림표 굴림 ' + tn) : ''}${smallBtn('브리핑 끄기', '!브리핑 끔')}</div>`))); };
+  const bfCheck = (ter, label, force) => { try { if (!bfOk() || (!force && BF.on === false) || XP.on === false) return; const k = bfKeyOf(ter, label); if (!force && k.key === BF.last) return; BF.last = k.key; bfCard(k.reg, k.tk); } catch (e) { log(SCRIPT + ' 브리핑: ' + e); } };
+  const bfNav = () => { const N = S.nav; if (!N) return; bfCheck(N.road ? '길' : N.ter, N.label); };
+  { const o = globalThis.__xpTrip; if (typeof o === 'function' && !o.__bf) { const f = (legs, label) => { try { if (legs && legs.length) bfCheck('길', label); } catch (e) {} return o(legs, label); }; f.__bf = 1; globalThis.__xpTrip = f; } }
+
+  // ---- 맵 준비 점검 ----
+  if (!S.mpc || typeof S.mpc !== 'object') S.mpc = { on: true, seen: {} };
+  const MP = S.mpc, MP_C = '#5a4a6b'; MP.seen = MP.seen || {};
+  const mpRun = (pid, force) => { try { const pg = pid && getObj('page', pid); if (!pg) return; if (!force && (MP.on === false || (MP.seen[pid] && Date.now() - MP.seen[pid] < 6 * 3600e3))) return; MP.seen[pid] = Date.now();
+    Object.keys(MP.seen).forEach(k => { if (Date.now() - MP.seen[k] > 3 * 86400e3) delete MP.seen[k]; });
+    const G = findObjs({ type: 'graphic', _pageid: pid }), out = [];
+    const nos = G.filter(t => t.get('layer') === 'objects' && t.get('subtype') === 'token' && !/시계|clock|표식|마커/i.test(t.get('name') || '') && !(t.get('represents') && getObj('character', t.get('represents'))));
+    if (nos.length) out.push(`시트 없는 토큰 <b>${nos.length}</b> (${nos.slice(0, 4).map(t => esc(t.get('name') || '이름 없음')).join(', ')}${nos.length > 4 ? ' …' : ''})`);
+    const dl = pg.get('dynamic_lighting_enabled') || pg.get('showlighting'), day = pg.get('daylight_mode_enabled') || (!pg.get('dynamic_lighting_enabled') && pg.get('lightglobalillum'));
+    if (dl && !day) { const lit = G.filter(t => t.get('emits_bright_light') || t.get('emits_low_light') || (+t.get('light_radius') > 0)).length;
+      out.push(lit ? `어두운 맵 · 광원 ${lit}개` : `<span style="color:${T.red};">어두운 맵인데 광원이 없어요</span> (암시야 없는 PC는 못 봐요)`); }
+    const gl = G.filter(t => t.get('layer') === 'gmlayer'), nm = t => t.get('name') || '';
+    const trap = gl.filter(t => /^\s*함정/.test(nm(t))), trapOn = trap.filter(t => !(S.trapOff && S.trapOff[t.id])).length;
+    let sec = gl.filter(t => /비밀\s*문/.test(nm(t))).length; try { sec += findObjs({ type: 'door', _pageid: pid }).filter(d => d.get('isSecret')).length; } catch (e) {}
+    const item = gl.filter(t => /^\s*숨긴\s*물건/.test(nm(t))).length, other = gl.filter(t => /(지각|DC)\s*\d+/i.test(nm(t)) && !/^\s*함정|비밀\s*문|^\s*(숨긴|주운)\s*물건/.test(nm(t))).length;
+    out.push(`함정 ${trapOn}${trap.length > trapOn ? ` (해제 ${trap.length - trapOn})` : ''} · 비밀문 ${sec} · 숨긴 물건 ${item}${other ? ` · 기타 숨김 ${other}` : ''}`);
+    toGM(line('', `<b>맵 점검</b> · ${esc(pg.get('name') || '이름 없는 맵')} — ${out.join(' · ')} ${smallBtn('다시', '!맵점검 지금 ' + pid)}`, MP_C)); } catch (e) { log(SCRIPT + ' 맵점검: ' + e); } };
+  on('change:campaign:playerpageid', () => setTimeout(() => mpRun(Campaign().get('playerpageid')), 2500));
+  on('change:player:_lastpage', p => { try { if (playerIsGM(p.id)) setTimeout(() => mpRun(p.get('_lastpage')), 2500); } catch (e) {} });
+
+  on('chat:message', msg => { try {
+    if (RT.hasSe && RT.season && RT.season !== rtSeason() && !rtBusy) rtBuild('계절이 바뀌어 다시 만들었어요');
+    if (msg.type !== 'api') return; const c = String(msg.content || '').trim(), gm = playerIsGM(msg.playerid);
+    if (bfOk() && BF.on !== false) setTimeout(bfNav, 900);
+    if (!gm) return;
+    let m = c.match(/^!굴림표(?:\s+(.*))?$/);
+    if (m) { const a = (m[1] || '').trim(), w = a.split(/\s+/);
+      if (w[0] === '다시' || w[0] === '만들기') rtAll = w[1] === '전부';
+      if (w[0] === '다시' || w[0] === '만들기') return rtBuild(w[0] === '다시' ? '다시 만들었어요' : '만들었어요');
+      if (w[0] === '굴림' && w[1]) return rtSrc ? rtRoll(w[1]) : rtLoad(() => rtRoll(w[1]));
+      if (w[0] === '공개') { if (!RT.last) return toGM(line('', '공개할 결과가 없어요.', RT_C)); toAll(box(body(`<div style="font-size:14px;">${RT.last.t}</div>`))); return toGM(line('', '방금 결과를 모두에게 보여 줬어요.', RT_C)); }
+      return rtSrc ? rtMenu() : rtLoad(rtMenu); }
+    m = c.match(/^!브리핑(?:\s+(.*))?$/);
+    if (m) { const a = (m[1] || '').trim();
+      if (/^(켬|끔)$/.test(a)) { BF.on = a === '켬'; return toGM(line('', `지역 브리핑 자동 ${BF.on ? '켬' : '끔'} ${smallBtn(BF.on ? '끄기' : '켜기', '!브리핑 ' + (BF.on ? '끔' : '켬'))}`, BF_C)); }
+      if (!bfOk()) return toGM(line('', '지역 브리핑은 판델버 탐험 표가 있을 때만 써요.', BF_C));
+      const N = S.nav, ter = N ? (N.road ? '길' : N.ter) : ((typeof xpTerNow === 'function' && xpTerNow()) || S.lastTer || ''), lab = N ? N.label : '';
+      const go = () => bfCheck(ter, lab, true); return rtSrc ? go() : rtLoad(go); }
+    m = c.match(/^!맵점검(?:\s+(.*))?$/);
+    if (m) { const w = (m[1] || '').trim().split(/\s+/);
+      if (/^(켬|끔)$/.test(w[0])) { MP.on = w[0] === '켬'; return toGM(line('', `맵 준비 점검 자동 ${MP.on ? '켬' : '끔'}`, MP_C)); }
+      const pid = (w[0] === '지금' && w[1]) || (findObjs({ type: 'player' }).find(p => p.id === msg.playerid) || { get: () => '' }).get('_lastpage') || Campaign().get('playerpageid');
+      return mpRun(pid, true); }
+  } catch (e) { log(SCRIPT + ' 479: ' + e); } });
+  setTimeout(() => { try { rtLoad(); } catch (e) {} }, 3000);
+
+  // ===== jl478: 소모품 부족 알림 — Roll20 날짜가 바뀔 때 하루 한 번, 저널 가방을 보고 그 PL에게만 한 줄 =====
+  //  화살·볼트 10개 이하, 식량 2일 이하, 횃불·기름이 다 떨어짐(어제는 있었는데 오늘 없음). !소모품알림 (GM) · !소모품알림 끔|켬
+  {
+    const SP = S.jl = S.jl || {}; if (SP.supOn === undefined) SP.supOn = true; SP.supPrev = SP.supPrev || {};
+    const SUP = [
+      { k: 'ar', n: '화살', re: /화살|\barrows?\b/i, lo: 10 },
+      { k: 'bo', n: '볼트', re: /볼트|\bbolts?\b/i, lo: 10 },
+      { k: 'fd', n: '식량', re: /식량|ration/i, lo: 2, u: '일치' },
+      { k: 'to', n: '횃불', re: /횃불|\btorch/i, lo: 0 },
+      { k: 'oi', n: '기름', re: /^\s*(등잔\s*)?기름|flask of oil|oil \(flask\)|^\s*oil\s*$/i, lo: 0 },
+    ];
+    const NOTC = /통|주머니|\b(case|quiver|pouch|bag)\b|마법|\+\d|slaying|sharpness|slipperiness|etherealness/i;
+    const supOf = ch => { let L = []; try { L = (typeof msShopImgs === 'function' ? msShopImgs(ch) : []) || []; } catch (e) { L = []; }
+      const o = {}; SUP.forEach(s => { o[s.k] = 0; }); L.forEach(i => { const nm = String(i[0] || '') + ' ' + String(i[2] || ''); if (NOTC.test(nm)) return; const q = Number(i[3]) || 0; SUP.forEach(s => { if (s.re.test(String(i[0] || '')) || s.re.test(String(i[2] || ''))) o[s.k] += q; }); }); return L.length ? o : null; };
+    const supLine = (ch, now, prev) => { const w = [];
+      SUP.forEach(s => { const q = now[s.k], p = prev ? prev[s.k] : undefined;
+        if (s.lo > 0) { if (q > 0 && q <= s.lo) w.push(`${s.n} ${q}${s.u || '개'}`); else if (q === 0 && p > 0) w.push(`${s.n} 다 떨어짐`); }
+        else if (q === 0 && p > 0) w.push(`${s.n} 다 떨어짐`); });
+      return w; };
+    const supPCs = () => { try { return typeof foodPCs === 'function' ? foodPCs() : partyChars(); } catch (e) { return []; } };
+    const supRun = (force) => { const out = []; supPCs().forEach(ch => { const now = supOf(ch); if (!now) return; const prev = SP.supPrev[ch.id]; const w = supLine(ch, now, prev); SP.supPrev[ch.id] = now;
+      if (!w.length) return; out.push([ch, w]); if (!force) send(SCRIPT, `/w "${String(ch.get('name')).replace(/"/g, '')}" ${line('', `가방 확인: ${esc(w.join(', '))}. 저널 상점에서 채울 수 있어요.`, '#8a5a12')}`, { noarchive: true }); }); return out; };
+    let supKey = null;
+    setInterval(() => { try { if (SP.supOn === false) return; const k = `${CAL.year}-${CAL.month}-${CAL.day}`; if (supKey === null) { supKey = SP.supDay || k; if (!SP.supDay) SP.supDay = k; }
+      if (k === supKey) return; supKey = SP.supDay = k; supRun(false); } catch (e) {} }, 10000);
+    on('chat:message', msg => { try {
+      if (msg.type !== 'api' || !playerIsGM(msg.playerid)) return; const m = String(msg.content || '').trim().match(/^!소모품알림(?:\s+(끔|켬))?$/); if (!m) return;
+      if (m[1]) { SP.supOn = m[1] === '켬'; return toGM(line('', `소모품 부족 알림 ${SP.supOn ? '켬' : '끔'} (날짜가 바뀔 때 하루 한 번, 그 PL에게만)`, PB_C)); }
+      const rows = []; supPCs().forEach(ch => { const now = supOf(ch); if (!now) return; const w = supLine(ch, now, SP.supPrev[ch.id]); rows.push(`<div style="font-size:12px;"><b>${esc(ch.get('name'))}</b> ${w.length ? esc(w.join(', ')) : `<span style="color:${T.muted};">괜찮아요</span>`}</div>`); });
+      toGM(box(head('소모품 (GM)', '#8a5a12') + body((rows.join('') || `<div style="font-size:12px;color:${T.muted};">저널 가방 목록이 아직 없어요.</div>`) + `<div style="margin-top:4px;font-size:11px;color:${T.muted};">날짜가 바뀌면 부족한 PL에게만 한 줄로 알려요. 지금 ${SP.supOn === false ? '꺼짐' : '켜짐'} ${smallBtn(SP.supOn === false ? '켜기' : '끄기', SP.supOn === false ? '!소모품알림 켬' : '!소모품알림 끔')}</div>`)));
+    } catch (e) { log(SCRIPT + ' jl478: ' + e); } });
+  }
+
+  // ===== v2.10.88 (480): !표 짧은 굴림 · !함정 N / !비밀문 N 으로 GM 레이어 토큰 놓기 · 험한 날씨 날 환경 위험 추천 =====
+  //  !표 <종류> [장소] : 굴림표 원본의 표 이름 앞부분(밤·지물·명소·방·가게·위험·보물·이름·술집·조우·발견·지형 …)과 뒤(지형·구역)를 맞춰 굴려 GM에게만.
+  //    장소를 안 쓰면 지금 위치 (판델버: 탐험 지형, 드하: 파티 구역). 못 찾으면 그 종류 표 버튼 목록.
+  //  !함정 1-4 3 · !함정 5-10 (번호 없으면 무작위) · !비밀문 7 [DC] : 표의 줄을 Mod 이름 규칙 토큰으로 GM 레이어에 놓아요 (선택한 토큰 자리, 없으면 GM이 보는 맵 가운데).
+  //  환경 위험 추천: Mod 날씨가 험하면(폭풍·뇌우·폭설·눈보라·혹한·짙은 안개·폭염·강풍·폭우) 하루 한 번, 50% 확률로 환경 위험 표에서 어울리는 줄 하나를 GM에게. `!환경위험 [켬|끔|지금]`
+  const TB_C = '#4a5a3a';
+  const TB_ALIAS = { 야영: '밤', 밤사건: '밤', 지형지물: '지물', 랜드마크: '명소', 던전: '방', 던전방: '방', 간판: '가게', 환경: ['위험', '환경'], 언더다크위험: ['위험', '언더다크'], 동전: ['보물', '동전'], 보석: ['보물', '보석'], 예술품: ['보물', '예술품'],
+    야영지: '야영지흔적', 흔적: '야영지흔적', 문: '문통로', 통로: '문통로', 메뉴: '술집', 거리: '거리사건', 사건: '거리사건', 구경: '구경거리', 쓰레기: '잡동사니', 전투지형: '지형' };
+  const TB_PL = { 성구: '성', 성채: '성', 무역: '상인', 남부: '남쪽', 북부: '북쪽', 망자의도시: '죽은자들의도시', 묘지: '죽은자들의도시', 망자: '죽은자들의도시', 죽은자: '죽은자들의도시', 판달린마을: '판달린', 초원: '초원들판', 들: '초원들판',
+    초원들판농지: '초원들판', 늪: '늪습지', 습지: '늪습지', 계곡: '계곡강가', 강가: '계곡강가', 길: '길위', 깊은물항구: '항구', 인간: '인간남', 남자: '인간남', 여자: '인간여', 노움: '기타종족', 하프오크: '기타종족', 티플링: '기타종족', 가문: '성', 별명: '성' };
+  const tbNz = s => { let x = String(s || '').replace(/\([^)]*\)/g, '').replace(/[\s·]/g, '').replace(/근처$/, ''); if (/.{2,}(구역|구)$/.test(x)) x = x.replace(/(구역|구)$/, ''); return TB_PL[x] || x; };
+  const TB_WARD = { castle: '성', sea: '바다', north: '북쪽', trades: '상인', south: '남쪽', dock: '부두', field: '들판', dead: '죽은자들의도시', harbor: '항구' };
+  const tbHere = () => { try { if (typeof XP_PV !== 'undefined' && XP_PV && typeof xpTk === 'function') { const t = (typeof xpTerNow === 'function' && xpTerNow()) || S.lastTer || ''; return tbNz(xpTk(t) || ''); }
+    const w = S.wdT && S.wdT.at; return w ? (TB_WARD[w] || tbNz(w)) : ''; } catch (e) { return ''; } };
+  const tbNames = () => (rtSrc || []).map(t => t.n);
+  const tbFind = (kind, place) => { let k = tbNz(kind), p = place ? tbNz(place) : ''; const a = TB_ALIAS[k]; if (Array.isArray(a)) { k = a[0]; if (!p) p = a[1]; } else if (a) k = a;
+    const all = tbNames().filter(n => n === k || n.indexOf(k + '-') === 0); if (!all.length) return { k, list: [] };
+    if (all.length === 1) return { k, hit: all[0], list: all };
+    const suf = n => tbNz(n.slice(k.length + 1)), pick = q => all.find(n => suf(n) === q) || all.find(n => suf(n).indexOf(q) === 0) || all.find(n => q && suf(n).indexOf(q) >= 0);
+    let hit = p && pick(p); if (!hit && !p) { const h = tbHere(); if (h) hit = pick(h); } return { k, hit, list: all, p }; };
+  const tbMenu = () => { const G = {}; tbNames().forEach(n => { const g = n.split('-')[0]; (G[g] = G[g] || []).push(n); });
+    toGM(box(head('!표 — 짧은 굴림 (GM만)', TB_C) + body(`<div style="font-size:12px;">예: <b>!표 밤 숲</b> · <b>!표 명소 부두</b> · <b>!표 이름 엘프</b> · 장소를 빼면 지금 위치${tbHere() ? ` (<b>${esc(tbHere())}</b>)` : ''}</div>` +
+      `<div style="margin-top:4px;">${Object.keys(G).map(g => smallBtn(`${g}${G[g].length > 1 ? ' ' + G[g].length : ''}`, '!표 ' + g)).join('')}</div>` +
+      `<div style="margin-top:4px;font-size:11px;color:${T.muted};">${smallBtn('표 전체 목록', '!굴림표')} 함정 놓기: <b>!함정 1-4 3</b> · 비밀문: <b>!비밀문 7</b></div>`))); };
+  const tbRun = (kind, place) => { if (!kind) return tbMenu();
+    if (kind === '이름' && typeof nmRun === 'function') return nmRun(place); if (/^(술집|메뉴)$/.test(kind) && typeof mnRun === 'function') return mnRun(place);   /* v2.10.89: !이름 · !메뉴 와 같은 카드 */
+    const r = tbFind(kind, place);
+    if (r.hit) return rtRoll(r.hit);
+    if (!r.list.length) return toGM(line('', `<b>${esc(kind)}</b> 표를 못 찾았어요. ${smallBtn('!표 목록', '!표')}`, TB_C));
+    toGM(line('', `<b>${esc(r.k)}</b>${r.p ? ` · '${esc(place || r.p)}'에 맞는 표가 없어요.` : ''} 어느 쪽으로 굴릴까요? ${r.list.map(n => smallBtn(n.slice(r.k.length + 1) || n, '!굴림표 굴림 ' + n)).join('')}`, TB_C)); };
+
+  // ---- 함정 · 비밀문 토큰 놓기 ----
+  if (!S.tbPut || typeof S.tbPut !== 'object') S.tbPut = { img: '' };
+  const TP = S.tbPut;
+  const tpThumb = u => String(u || '').replace(/\/(med|original|max)\.(png|jpe?g|gif|webp)/i, '/thumb.$2').replace(/\?\d+$/, '');
+  const tpImg = sel => { if (TP.img) return TP.img; const ex = findObjs({ type: 'graphic', layer: 'gmlayer' }).find(t => /^\s*(함정|비밀문)/.test(t.get('name') || '') && /files\.d20\.io|roll20/.test(t.get('imgsrc') || ''));
+    if (ex) return tpThumb(ex.get('imgsrc')); return sel ? tpThumb(sel.get('imgsrc')) : ''; };
+  const tpRow = (tn, n) => { const tb = (rtSrc || []).find(t => t.n === tn); if (!tb) return null; const it = tb.items.filter(i => !i.se); const k = n >= 1 && n <= it.length ? n : randomInteger(it.length); return { n: k, t: it[k - 1].t, of: it.length }; };
+  const tpPlace = (msg, name, notes, what) => { const sel = (msg.selected || []).map(x => getObj('graphic', x._id)).filter(Boolean)[0];
+    const me = findObjs({ type: 'player' }).find(p => p.id === msg.playerid), pid = sel ? sel.get('_pageid') : ((me && me.get('_lastpage')) || Campaign().get('playerpageid')), pg = getObj('page', pid);
+    const img = tpImg(sel); if (!img) return toGM(line('', `토큰 그림이 없어요. 함정용 그림 토큰 하나를 선택하고 <b>!함정 그림</b>을 한 번 쳐 주세요.`, T.red));
+    if (!pg) return toGM(line('', '놓을 맵을 못 찾았어요.', T.red));
+    const L = sel ? sel.get('left') + 70 : Math.round((+pg.get('width') || 20) * 35), Tp = sel ? sel.get('top') : Math.round((+pg.get('height') || 20) * 35);
+    const t = createObj('graphic', { _subtype: 'token', subtype: 'token', _pageid: pid, pageid: pid, layer: 'gmlayer', imgsrc: img, left: L, top: Tp, width: 70, height: 70, name, showname: true, gmnotes: esc(notes) });
+    if (!t) return toGM(line('', '토큰을 만들지 못했어요 (그림이 내 라이브러리 그림이어야 해요).', T.red));
+    toGM(line('', `${what} · <b>${esc(name)}</b> 을(를) <b>${esc(pg.get('name') || '맵')}</b> GM 레이어에 놓았어요${sel ? ' (선택한 토큰 옆)' : ' (맵 가운데)'}. 옮겨서 쓰세요.<br><span style="font-size:11px;">${esc(notes)}</span> ${smallBtn('치우기', '!함정 치우기 ' + t.id)}`, T.red)); };
+  const tpTrap = (msg, band, n) => { const b = String(band).replace(/\s/g, '').replace('-', '~'), tn = '함정-' + b, r = tpRow(tn, n);
+    if (!r) return toGM(line('', `<b>${esc(tn)}</b> 표가 없어요. 레벨대: ${(rtSrc || []).filter(t => /^함정-/.test(t.n)).map(t => smallBtn(t.n.slice(3), '!함정 ' + t.n.slice(3))).join('') || '없음'}`, T.red));
+    const m = r.t.match(/토큰:\s*(.+)$/), name = m ? m[1].trim() : ('함정 ' + r.t.split(/[,·]/)[0].trim() + ' 지각13');
+    tpPlace(msg, name, `${tn} ${r.n}번: ${r.t.replace(/\s*·\s*토큰:.*$/, '')}`, `함정 ${b} · ${r.n}번`); };
+  const tpDoor = (msg, n, dc) => { const r = tpRow('비밀문', n); if (!r) return toGM(line('', '<b>비밀문</b> 표가 없어요.', T.red));
+    const way = r.t.split(' · ')[0].trim(), d = dc >= 5 && dc <= 30 ? dc : 13;
+    tpPlace(msg, `비밀문 ${way} 지각${d}`, `비밀문 ${r.n}번: ${r.t}`, `비밀문 · ${r.n}번`); };
+
+  // ---- 험한 날씨 → 환경 위험 추천 ----
+  if (!S.ehz || typeof S.ehz !== 'object') S.ehz = { on: true, day: '' };
+  const EH = S.ehz;
+  const EH_MAP = [[/눈보라|폭설|혹한|한겨울/, [1, 18]], [/뇌우|폭풍/, [11, 7, 5]], [/폭우|큰비|장대비/, [15, 7, 14, 5]], [/짙은\s*안개|안개/, [8]], [/폭염|불볕|가뭄/, [13, 9]], [/강풍/, [11]]];
+  const ehDay = () => `${CAL.year}-${CAL.month}-${CAL.day}`;
+  const ehOffer = (w, force) => { const hit = EH_MAP.find(([re]) => re.test(w)); if (!hit) { if (force) toGM(line('', `지금 날씨(<b>${esc(w || '맑음')}</b>)는 험한 날씨가 아니에요.`, TB_C)); return; }
+    const tb = (rtSrc || []).find(t => t.n === '위험-환경'); if (!tb) { if (force) toGM(line('', '<b>위험-환경</b> 표가 굴림표 원본에 없어요.', TB_C)); return; }
+    const it = tb.items.filter(i => !i.se), cand = hit[1].filter(i => it[i - 1]), k = cand[randomInteger(cand.length) - 1], row = it[k - 1].t;
+    toGM(line('', `<b>${esc(w)}</b> 날씨 — 환경 위험 하나 어때요? <i>${esc(row)}</i> <span style="font-size:11px;color:${T.muted};">(환경 위험 ${k}번)</span><br>${smallBtn('다른 것', '!환경위험 지금')}${smallBtn('표에서 굴림', '!굴림표 굴림 위험-환경')}${smallBtn('추천 끄기', '!환경위험 끔')}`, TB_C)); };
+  const ehTick = () => { try { if (EH.on === false) return; const w = String(CAL.weather || ''), d = ehDay(); if (!EH_MAP.some(([re]) => re.test(w))) return; const key = d + '|' + w; if (EH.day === key || EH.day.split('|')[0] === d) return; EH.day = key;
+    if (randomInteger(100) <= 50) (rtSrc ? ehOffer(w) : rtLoad(() => ehOffer(w))); } catch (e) {} };
+
+  on('chat:message', msg => { try {
+    setTimeout(ehTick, 1500);
+    if (msg.type !== 'api' || !playerIsGM(msg.playerid)) return; const c = String(msg.content || '').trim();
+    let m = c.match(/^!표(?:\s+(\S+))?(?:\s+(.+))?$/);
+    if (m) { const go = () => tbRun(m[1] || '', (m[2] || '').trim()); return rtSrc ? go() : rtLoad(go); }
+    m = c.match(/^!함정\s+(\d+\s*[-~]\s*\d+)(?:\s+(\d+))?\s*$/);
+    if (m) { const go = () => tpTrap(msg, m[1], m[2] ? +m[2] : 0); return rtSrc ? go() : rtLoad(go); }
+    m = c.match(/^!함정\s+(그림|치우기)(?:\s+(\S+))?$/);
+    if (m) { if (m[1] === '그림') { const s = (msg.selected || []).map(x => getObj('graphic', x._id)).filter(Boolean)[0]; if (!s) return toGM(line('', '그림으로 쓸 토큰을 하나 선택하고 다시 쳐 주세요.', T.red)); TP.img = tpThumb(s.get('imgsrc')); return toGM(line('', `함정·비밀문 토큰 그림을 정했어요. <img src="${esc(TP.img)}" style="width:28px;height:28px;vertical-align:middle;">`, T.red)); }
+      const t = getObj('graphic', m[2] || ''); if (t && t.get('layer') === 'gmlayer' && /^\s*(함정|비밀문)/.test(t.get('name') || '')) { const n = t.get('name'); t.remove(); return toGM(line('', `<b>${esc(n)}</b> 토큰을 치웠어요.`, '#777')); } return; }
+    m = c.match(/^!비밀문(?:\s+(\d+))?(?:\s+(\d+))?\s*$/);
+    if (m) { const go = () => tpDoor(msg, m[1] ? +m[1] : 0, m[2] ? +m[2] : 0); return rtSrc ? go() : rtLoad(go); }
+    m = c.match(/^!환경위험(?:\s+(.*))?$/);
+    if (m) { const a = (m[1] || '').trim(); if (/^(켬|끔)$/.test(a)) { EH.on = a === '켬'; return toGM(line('', `험한 날씨 환경 위험 추천 ${EH.on ? '켬 (하루 한 번, 50%)' : '끔'}`, TB_C)); }
+      const go = () => ehOffer(String(CAL.weather || ''), true); return rtSrc ? go() : rtLoad(go); }
+  } catch (e) { log(SCRIPT + ' 480: ' + e); } });
+
+  // ===== v2.10.89 (481): !작명 · !메뉴 (GM에게만) · 몬스터가 처음 절반 아래로 떨어지면 부상 묘사 한 줄 (GM에게만) =====
+  //  !작명 [종족] (!이름은 토큰 이름 명령이라 피함) : 이름 표(d100)에서 이름 + 성·가문·별명 하나. 종족: 인간 남/여, 드워프, 엘프, 하플링, 노움·하프오크·티플링 (기타). `!표 이름 …`도 같은 카드.
+  //  !메뉴 [구역] : 파티가 있는 구역(드하: 저널 파티 위치, 판델버: 판달린)의 술집 메뉴 d20 전체 + [하나 굴림] [PL에게 공개]. `!표 술집 …`도 같은 카드.
+  //  부상 묘사: HP 막대(S.hpbar)가 처음 절반 아래로 내려간 NPC 토큰마다 한 번, 부상 표에서 생물 종류에 맞는 '절반 아래' 줄을 GM에게만. `!부상묘사 [켬|끔]`
+  const NM_C = '#5a4a3a';
+  const NM_RACE = [[/^(인간)?\s*(남|남자|남성)$|^인간$/, '인간남', '인간 (남)'], [/^(인간)?\s*(여|여자|여성)$/, '인간여', '인간 (여)'], [/드워프/, '드워프', '드워프'], [/엘프/, '엘프', '엘프'], [/하[플프]링/, '하플링', '하플링'],
+    [/노움|하프\s*오크|티플링|기타/, '기타종족', '노움·하프오크·티플링'], [/^(성|가문|별명)$/, '성', '성·가문·별명']];
+  const nmRun = race => { const r = String(race || '').trim(), hit = r && NM_RACE.find(([re]) => re.test(r));
+    if (!hit) return toGM(box(head('!작명 — NPC 이름 (GM만)', NM_C) + body(NM_RACE.map(x => smallBtn(x[2], '!작명 ' + x[1])).join(''))));
+    const nm = rtPick('이름-' + hit[1]); if (nm == null) return toGM(line('', `<b>이름-${esc(hit[1])}</b> 표가 없어요. ${smallBtn('표 다시 만들기', '!굴림표 다시')}`, NM_C));
+    const sur = hit[1] === '성' ? '' : (rtPick('이름-성') || ''), txt = `<b>${esc(nm)}</b>${sur ? ` <span style="color:${T.muted};">· 성·가문·별명</span> ${esc(sur)}` : ''}`;
+    RT.last = { n: '이름-' + hit[1], t: txt };
+    toGM(box(head(`NPC 이름 · ${esc(hit[2])}`, NM_C) + body(`<div style="font-size:15px;">${txt}</div><div style="margin-top:4px;">${smallBtn('다시', '!작명 ' + hit[1])}${smallBtn('PL에게 공개', '!굴림표 공개')}${smallBtn('다른 종족', '!작명')}</div>${typeof npcBtns === 'function' ? npcBtns(hit[1], nm + (sur ? ' ' + sur : '')) : ''}`))); };
+  const MN_WARD = { castle: ['성', '성채 구역'], sea: ['바다', '바다 구역'], north: ['북쪽', '북부 구역'], trades: ['상인', '무역 구역'], south: ['남쪽', '남부 구역'], dock: ['부두', '부두 구역'], field: ['들판', '들판 구역'], dead: ['죽은자들의도시', '망자의 도시'] };
+  const mnRun = (place, roll) => { const tabs = (rtSrc || []).filter(t => /^술집-/.test(t.n)); if (!tabs.length) return toGM(line('', `술집 메뉴 표가 없어요. ${smallBtn('표 다시 만들기', '!굴림표 다시')}`, NM_C));
+    let tn = '', lab = ''; const p = String(place || '').trim();
+    if (p) { const r = tbFind('술집', p); tn = r.hit || ''; } else if (tabs.length === 1) tn = tabs[0].n;
+    else { const w = S.wdT && S.wdT.at, m = w && MN_WARD[w]; if (m) { const r = tbFind('술집', m[0]); tn = r.hit || ''; lab = m[1]; } }
+    if (!tn) return toGM(line('', `${p === '?' ? '' : p ? `'${esc(p)}' 구역 메뉴가 없어요. ` : '파티 구역을 몰라요. '}어느 구역 술집인가요? ${tabs.map(t => smallBtn(t.n.slice(3), '!메뉴 ' + t.n.slice(3))).join('')}`, NM_C));
+    const tb = tabs.find(t => t.n === tn) || { items: [], desc: '' }; lab = lab || String(tb.desc || tn).replace(/^술집 메뉴 · (워터딥 )?/, '').replace(/\s*d20$/, '').replace(/^성 구$/, '성채 구역').replace(/^상인 구$/, '무역 구역').replace(/^북쪽 구$/, '북부 구역').replace(/^남쪽 구$/, '남부 구역').replace(/^죽은 자들의 도시( 근처)?$/, '망자의 도시').replace(/ 구$/, ' 구역');
+    if (roll) { const one = rtPick(tn); RT.last = { n: tn, t: `<b>${esc(lab)} 술집</b> 오늘의 추천: ${esc(one || '')}` }; return toGM(line('', `${RT.last.t} ${smallBtn('다시', '!메뉴 굴림 ' + tn.slice(3))}${smallBtn('PL에게 공개', '!굴림표 공개')}`, NM_C)); }
+    const list = tb.items.filter(i => !i.se).map(i => `<div style="font-size:12px;margin-top:1px;">· ${esc(i.t)}</div>`).join('');
+    RT.last = { n: tn, t: `<b>${esc(lab)} 술집 메뉴</b>${list}` };
+    toGM(box(head(`술집 메뉴 · ${esc(lab)}`, NM_C) + body(list + `<div style="margin-top:4px;">${smallBtn('하나 굴림', '!메뉴 굴림 ' + tn.slice(3))}${smallBtn('메뉴판 PL에게 공개', '!굴림표 공개')}${smallBtn('다른 구역', '!메뉴 고르기')}</div>`))); };
+
+  // ---- 부상 묘사 ----
+  if (!S.mwound || typeof S.mwound !== 'object') S.mwound = { on: true, done: {} };
+  const INJD = S.mwound; INJD.done = INJD.done || {};
+  const injdKind = (ch, info) => { const ty = String((info && info.ty) || '').toLowerCase(), nm = String(ch.get('name') || '');
+    if (/goblin|kobold|고블린|홉고블린|버그베어|코볼드/i.test(ty + ' ' + nm)) return '고블린류';
+    if (/undead|언데드|좀비|스켈레톤|해골|구울|유령/.test(ty + ' ' + nm)) return '언데드';
+    if (/construct|구조물|골렘|가고일/.test(ty + ' ' + nm)) return '구조물';
+    if (/ooze|plant|fungus|점액|식물|버섯|젤리|슬라임|블라이트/.test(ty + ' ' + nm)) return '점액·버섯·식물';
+    if (/dragon|giant|용|드래곤|자이언트|거인/.test(ty + ' ' + nm)) return '용·거대 생물';
+    if (/fey|elemental|요정|정령|픽시|드라이어드/.test(ty + ' ' + nm)) return '요정·정령';
+    if (/beast|야수|늑대|곰|거미|멧돼지|말|쥐|박쥐|독수리/.test(ty + ' ' + nm)) return '야수';
+    if (/humanoid|인간형/.test(ty) || /경비|병사|산적|도적|노상강도|기사|사제|마법사|교도|암살자|해적|광신도/.test(nm)) return /mage|wizard|priest|cultist|acolyte|druid|warlock|sorcerer|마법사|사제|술사|교도|드루이드|마녀/i.test(nm) ? '마법사·주문시전자' : '인간형';
+    return '괴물·이형'; };
+  const injdLine = kind => { const tb = (rtSrc || []).find(t => t.n === '부상'); if (!tb) return null; const row = tb.items.find(i => i.t.indexOf(kind + ' ') === 0) || tb.items.find(i => i.t.indexOf('괴물') === 0); if (!row) return null;
+    const m = row.t.match(/절반 아래:\s*([^/]+)/), m2 = row.t.match(/거의 죽어감:\s*([^/]+)/); return { half: (m ? m[1] : row.t).trim(), low: m2 ? m2[1].trim() : '' }; };
+  on('change:graphic', (tok, prev) => { try { if (INJD.on === false || !prev) return; const b = 'bar' + (S.hpbar || 1), v = parseFloat(tok.get(b + '_value')), mx = parseFloat(tok.get(b + '_max')), pv = parseFloat(prev[b + '_value']);
+    if (!(mx > 0) || isNaN(v) || isNaN(pv) || !(v < mx / 2) || !(pv >= mx / 2) || v <= 0 || INJD.done[tok.id]) return;
+    const ch = typeof cbNpcChar === 'function' ? cbNpcChar(tok) : null; if (!ch) return; INJD.done[tok.id] = Date.now();
+    const ks = Object.keys(INJD.done); if (ks.length > 300) ks.sort((a, c) => INJD.done[a] - INJD.done[c]).slice(0, ks.length - 200).forEach(k => delete INJD.done[k]);
+    const go = () => { const kind = injdKind(ch, typeof cbInfo === 'function' ? cbInfo(ch) : null), L = injdLine(kind); if (!L) return;
+      toGM(line('', `<b>${esc(tok.get('name') || ch.get('name'))}</b> 절반 아래 <span style="font-size:11px;color:${T.muted};">(${esc(kind)})</span> — ${esc(L.half)}${L.low ? `<br><span style="font-size:11px;color:${T.muted};">거의 죽어갈 때: ${esc(L.low)}</span>` : ''}`, '#7a3a2a')); };
+    rtSrc ? go() : rtLoad(go); } catch (e) { log(SCRIPT + ' 부상묘사: ' + e); } });
+  on('destroy:graphic', t => { try { delete INJD.done[t.id]; } catch (e) {} });
+
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api' || !playerIsGM(msg.playerid)) return; const c = String(msg.content || '').trim();
+    let m = c.match(/^!작명(?:\s+(.+))?$/);
+    if (m) { const go = () => nmRun(m[1] || ''); return rtSrc ? go() : rtLoad(go); }
+    m = c.match(/^!메뉴(?:\s+(굴림|고르기))?(?:\s+(.+))?$/);
+    if (m) { const go = () => m[1] === '고르기' ? mnRun('?') : mnRun((m[2] || '').trim(), m[1] === '굴림'); return rtSrc ? go() : rtLoad(go); }
+    m = c.match(/^!부상묘사(?:\s+(켬|끔))?$/);
+    if (m) { if (m[1]) INJD.on = m[1] === '켬'; return toGM(line('', `몬스터 부상 묘사 (처음 절반 아래로 떨어질 때 GM에게만) ${INJD.on === false ? '꺼짐' : '켜짐'} ${smallBtn(INJD.on === false ? '켜기' : '끄기', '!부상묘사 ' + (INJD.on === false ? '켬' : '끔'))}`, '#7a3a2a')); }
+  } catch (e) { log(SCRIPT + ' 481: ' + e); } });
+
+  // ===== v2.10.90 (482): 시간대 색조 · 날씨 덮개 (움직이지 않는 반투명 그림) · 쓰러진 적 해골 덮개 / 죽은 면 =====
+  //  색조: 새벽 푸른빛 · 어스름/일몰 주황빛 · 저녁~밤 짙은 남색. 기존 시간대 밝기(!밝기, Daylight)는 그대로 두고 그 위에 색만 얹어요.
+  //  날씨: CAL.weather 에 비/눈/안개가 들어 있으면 플레이어 맵 위에 정지 그림 한 겹 (타일 최대 36장). 맑아지면 지워요.
+  //  둘 다 플레이어 맵(playerpageid)에만, 앞쪽(foreground) 층에 놓아요 (안 되면 맵 층 맨 위). 움직이는 효과가 없어 PL 컴퓨터 부담이 거의 없어요.
+  //  쓰러진 적: NPC 토큰 HP가 0이 되면 면이 여러 개인 토큰은 마지막 면(죽은 면)으로 바로 바꾸고, 아니면 해골 덮개를 토큰 위에 같은 크기로 얹어요.
+  //  HP가 다시 0 위로 오면 원래대로. 덮개는 토큰을 따라 움직이고, 토큰이 GM 층으로 내려가면 같이 내려가요.
+  const OV_IMG = {
+    dawn: 'https://files.d20.io/images/509091576/WXeOjg9RM-0UV8V0esWxjA/thumb.webp?1796101722',
+    dusk: 'https://files.d20.io/images/509091578/CMLaWQ7EBCEQxs-5q0c2Tg/thumb.webp?1796101724',
+    night: 'https://files.d20.io/images/509091579/Kmh6lCemp-wTV7aoL5ZR0Q/thumb.webp?1796101728',
+    rain: 'https://files.d20.io/images/509091580/rZE-hFXvpqRgA9MTHW2j5Q/thumb.webp?1796101730',
+    snow: 'https://files.d20.io/images/509091583/XYKHJKTnK1AbtKzC1gXXrQ/thumb.webp?1796101732',
+    fog: 'https://files.d20.io/images/509091584/QrbypYoMzsqY1ss423EV-A/thumb.webp?1796101734',
+    dead: 'https://files.d20.io/images/509091626/ya6yb-jbnOySdqdzYlgLfw/thumb.webp?1796101800',
+    deadDark: 'https://files.d20.io/images/509091631/BOK_bH3wY8COz_R_Mw7hWQ/thumb.webp?1796101802' };
+  if (!S.ov || typeof S.ov !== 'object') S.ov = { on: true, tint: true, wx: true, off: {}, cur: {} };
+  const OV = S.ov; OV.off = OV.off || {}; OV.cur = OV.cur || {};
+  const OV_TN = { dawn: '새벽 푸른빛', dusk: '해 질 녘 주황빛', night: '밤 남색' }, OV_WN = { rain: '비', snow: '눈', fog: '안개' };
+  const ovTint = () => { const t = CAL.tod; return t === 0 ? 'dawn' : (t === 4 || t === 5) ? 'dusk' : (t >= 6 && t <= 10) ? 'night' : ''; };
+  const ovWx = () => { const w = String(CAL.weather || ''); if (/안개/.test(w)) return 'fog'; if (/눈|진눈|폭설/.test(w) && !/눈부/.test(w)) return 'snow'; if (/비|소나기|뇌우|폭우/.test(w)) return 'rain'; return ''; };
+  const ovImg = k => (OV.img && OV.img[k]) || OV_IMG[k];
+  const ovMake = (pid, img, x, y, w, h, nm) => { let o = null;
+    try { o = createObj('graphic', { pageid: pid, layer: 'foreground', imgsrc: img, left: x, top: y, width: w, height: h, name: nm, isdrawing: true, controlledby: '' }); } catch (e) { o = null; }
+    if (!o) { try { o = createObj('graphic', { pageid: pid, layer: 'map', imgsrc: img, left: x, top: y, width: w, height: h, name: nm, isdrawing: true, controlledby: '' }); if (o) toFront(o); } catch (e) { o = null; } }
+    return o; };
+  const ovClear = pid => { const C = OV.cur[pid]; if (!C) return; (C.ids || []).forEach(id => { const g = getObj('graphic', id); if (g) g.remove(); }); delete OV.cur[pid]; };
+  const ovApply = force => { try {
+    const pid = Campaign().get('playerpageid'), pg = getObj('page', pid);
+    Object.keys(OV.cur).forEach(p => { if (p !== pid) ovClear(p); });
+    if (!pg) return;
+    const tn = OV.on !== false && OV.tint !== false && !OV.off[pid] ? ovTint() : '', wx = OV.on !== false && OV.wx !== false && !OV.off[pid] ? ovWx() : '';
+    const W = Math.round((+pg.get('width') || 25) * 70), H = Math.round((+pg.get('height') || 25) * 70), key = [tn, wx, W, H].join('|');
+    const C = OV.cur[pid]; if (!force && C && C.key === key && (C.ids || []).every(id => getObj('graphic', id))) return;
+    ovClear(pid); const ids = [];
+    if (wx) { const ts = Math.max(1050, Math.ceil(Math.max(W, H) / 6)), nx = Math.ceil(W / ts), ny = Math.ceil(H / ts);
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const o = ovMake(pid, ovImg(wx), i * ts + ts / 2, j * ts + ts / 2, ts, ts, '날씨 덮개 (자동)'); if (o) ids.push(o.id); } }
+    if (tn) { const o = ovMake(pid, ovImg(tn), W / 2, H / 2, W, H, '색조 (자동)'); if (o) ids.push(o.id); }
+    OV.cur[pid] = { key, ids };
+    if (C ? C.key !== key && C.key.split('|').slice(0, 2).join('|') !== key.split('|').slice(0, 2).join('|') : (tn || wx)) toGM(line('', OV.off[pid] || OV.on === false ? `${esc(pg.get('name'))} 덮개를 치웠어요 ${smallBtn('설정', '!덮개')}` : `${esc(pg.get('name'))} 덮개 — ${tn ? '색조: ' + OV_TN[tn] : '색조 없음'} · ${wx ? '날씨: ' + OV_WN[wx] : '날씨 그림 없음'} ${smallBtn('이 맵 끄기', '!덮개 이맵끔')}${smallBtn('설정', '!덮개')}`, '#555'));
+  } catch (e) { log(SCRIPT + ' 덮개: ' + e); } };
+  setInterval(() => ovApply(false), 4000);
+
+  // --- 쓰러진 적: 죽은 면 / 해골 덮개
+  if (!S.dmk || typeof S.dmk !== 'object') S.dmk = { on: true, hideX: true, dark: true, list: {} };
+  const DMK = S.dmk; DMK.list = DMK.list || {};
+  const dmThumb = u => String(u || '').replace(/\/(med|max|original)\.(png|jpg|jpeg|gif|webp)/i, '/thumb.$2');
+  const dmSides = tok => String(tok.get('sides') || '').split('|').filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } });
+  const dmIsNpc = tok => tok && tok.get('subtype') === 'token' && !tok.get('isdrawing') && tok.get('layer') !== 'map' && !(typeof isPcTok === 'function' && isPcTok(tok));
+  const dmMarkFit = (tok, mk) => { mk.set({ left: tok.get('left'), top: tok.get('top'), width: tok.get('width'), height: tok.get('height'), layer: tok.get('layer') === 'gmlayer' ? 'gmlayer' : 'objects' }); toFront(mk); };
+  const dmOn = tok => { if (DMK.on === false || DMK.list[tok.id]) return; const sd = dmSides(tok);
+    if (sd.length >= 2 && /files\.d20\.io\/images\//.test(sd[sd.length - 1])) { const img = dmThumb(sd[sd.length - 1]); DMK.list[tok.id] = { side: tok.get('currentSide') || 0, img: tok.get('imgsrc') };
+      tok.set({ imgsrc: img, currentSide: sd.length - 1 }); }
+    else { const mk = createObj('graphic', { pageid: tok.get('pageid'), layer: tok.get('layer') === 'gmlayer' ? 'gmlayer' : 'objects', imgsrc: ovImg(DMK.dark ? 'deadDark' : 'dead'), left: tok.get('left'), top: tok.get('top'), width: tok.get('width'), height: tok.get('height'), name: '', isdrawing: true, controlledby: '' });
+      if (!mk) return; toFront(mk); DMK.list[tok.id] = { mk: mk.id }; }
+    if (DMK.hideX !== false) setTimeout(() => { try { const t = getObj('graphic', tok.id); if (t && DMK.list[t.id] && t.get('status_dead')) t.set('status_dead', false); } catch (e) {} }, 400); };
+  const dmOff = tok => { const R = DMK.list[tok.id]; if (!R) return; delete DMK.list[tok.id];
+    if (R.mk) { const mk = getObj('graphic', R.mk); if (mk) mk.remove(); }
+    else if (tok) tok.set({ imgsrc: dmThumb(R.img), currentSide: R.side || 0 }); };
+  on('change:graphic', (tok, prev) => { try { if (!prev) return; const R = DMK.list[tok.id];
+    if (R && R.mk && ['left', 'top', 'width', 'height', 'layer'].some(k => prev[k] !== tok.get(k))) { const mk = getObj('graphic', R.mk); if (mk) dmMarkFit(tok, mk); else delete DMK.list[tok.id]; }
+    const b = 'bar' + (S.hpbar || 1), v = parseFloat(tok.get(b + '_value')), pv = parseFloat(prev[b + '_value']); if (isNaN(v) || v === pv) return;
+    if (v > 0) { if (R) dmOff(tok); return; }
+    if (!dmIsNpc(tok) || !(parseFloat(tok.get(b + '_max')) > 0)) return;
+    if (!R) dmOn(tok); else if (DMK.hideX !== false) setTimeout(() => { try { const t = getObj('graphic', tok.id); if (t && t.get('status_dead')) t.set('status_dead', false); } catch (e) {} }, 400);
+  } catch (e) { log(SCRIPT + ' 쓰러진 적 덮개: ' + e); } });
+  on('destroy:graphic', t => { try { const R = DMK.list[t.id]; if (R) { delete DMK.list[t.id]; if (R.mk) { const mk = getObj('graphic', R.mk); if (mk) mk.remove(); } }
+    Object.keys(DMK.list).forEach(id => { if (DMK.list[id].mk === t.id) delete DMK.list[id]; }); } catch (e) {} });
+
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api' || !playerIsGM(msg.playerid)) return; const c = String(msg.content || '').trim();
+    let m = c.match(/^!덮개(?:\s+(.+))?$/);
+    if (m) { const a = (m[1] || '').trim(), pid = Campaign().get('playerpageid');
+      if (a === '켬') OV.on = true; else if (a === '끔') OV.on = false; else if (a === '이맵끔') OV.off[pid] = true; else if (a === '이맵켬') delete OV.off[pid];
+      else if (/^색조 (켬|끔)$/.test(a)) OV.tint = /켬/.test(a); else if (/^날씨 (켬|끔)$/.test(a)) OV.wx = /켬/.test(a);
+      else if (/^그림 /.test(a)) { const k = a.split(/\s+/)[1], sel = (msg.selected || []).map(s => getObj('graphic', s._id)).find(Boolean);
+        if (!OV_IMG[k]) return toGM(line('', '!덮개 그림 dawn|dusk|night|rain|snow|fog|dead (토큰 하나 고르고)', '#777'));
+        OV.img = OV.img || {}; if (sel) OV.img[k] = dmThumb(sel.get('imgsrc')); else delete OV.img[k]; }
+      if (a) { ovApply(true); if (a !== '지금') return; }
+      const pg = getObj('page', pid), b2 = (t, cmd) => smallBtn(t, '!덮개 ' + cmd);
+      return toGM(box(head('맵 덮개 (색조 · 날씨)') + body(
+        `<div style="font-size:12px;">전체 ${OV.on === false ? '꺼짐' : '켜짐'} ${b2(OV.on === false ? '켜기' : '끄기', OV.on === false ? '켬' : '끔')}</div>` +
+        `<div style="font-size:12px;">시간대 색조 ${OV.tint === false ? '꺼짐' : '켜짐'} ${b2(OV.tint === false ? '켜기' : '끄기', '색조 ' + (OV.tint === false ? '켬' : '끔'))} · 지금: ${OV_TN[ovTint()] || '없음 (낮)'}</div>` +
+        `<div style="font-size:12px;">날씨 그림 ${OV.wx === false ? '꺼짐' : '켜짐'} ${b2(OV.wx === false ? '켜기' : '끄기', '날씨 ' + (OV.wx === false ? '켬' : '끔'))} · 지금: ${OV_WN[ovWx()] || '없음'} (${esc(CAL.weather || '-')})</div>` +
+        `<div style="font-size:12px;">${esc(pg ? pg.get('name') : '')}: ${OV.off[pid] ? '안 씀' : '씀'} ${b2(OV.off[pid] ? '이 맵 켜기' : '이 맵 끄기', OV.off[pid] ? '이맵켬' : '이맵끔')} ${b2('다시 깔기', '지금')}</div>` +
+        `<div style="font-size:11px;color:${T.muted};">실내·지하 맵은 '이 맵 끄기'. 그림 바꾸기: 토큰 하나 고르고 !덮개 그림 rain</div>`)));
+    }
+    m = c.match(/^!쓰러짐덮개(?:\s+(.+))?$/);
+    if (m) { const a = (m[1] || '').trim();
+      if (a === '켬') DMK.on = true; else if (a === '끔') DMK.on = false; else if (a === '어둡게') DMK.dark = true; else if (a === '해골만') DMK.dark = false;
+      else if (a === 'X켬') DMK.hideX = false; else if (a === 'X끔') DMK.hideX = true;
+      else if (a === '모두치우기') { Object.keys(DMK.list).forEach(id => { const t = getObj('graphic', id); if (t) dmOff(t); else { const R = DMK.list[id]; if (R.mk) { const mk = getObj('graphic', R.mk); if (mk) mk.remove(); } delete DMK.list[id]; } }); }
+      const n = Object.keys(DMK.list).length;
+      return toGM(line('', `쓰러진 적 덮개 ${DMK.on === false ? '꺼짐' : '켜짐'} ${smallBtn(DMK.on === false ? '켜기' : '끄기', '!쓰러짐덮개 ' + (DMK.on === false ? '켬' : '끔'))} · 그림 ${DMK.dark ? '어둡게' : '해골만'} ${smallBtn(DMK.dark ? '해골만' : '어둡게', '!쓰러짐덮개 ' + (DMK.dark ? '해골만' : '어둡게'))} · 빨간 X ${DMK.hideX === false ? '같이 보임' : '숨김'} ${smallBtn(DMK.hideX === false ? 'X 숨기기' : 'X 보이기', '!쓰러짐덮개 ' + (DMK.hideX === false ? 'X끔' : 'X켬'))} · 지금 ${n}개 ${n ? smallBtn('모두 치우기', '!쓰러짐덮개 모두치우기') : ''}<br><span style="font-size:11px;color:${T.muted};">면이 여러 개인 토큰은 마지막 면으로 바꿔요.</span>`, '#555'));
+    }
+  } catch (e) { log(SCRIPT + ' 482: ' + e); } });
+
+  // ===== v2.10.91 (483): !작명 → [NPC로 만들기] (캐릭터 + 고전 초상화 + 기본 토큰) · 비밀문을 찾으면 맵의 비밀문(Door) 자동 공개 =====
+  //  초상화: 저작권이 끝난 옛 그림(위키미디어 공용, PD)을 400px로 잘라 아트 라이브러리에 올림. 종족·성별·나이별 묶음에서 돌아가며 골라요.
+  //  인간 남/여 = 젊은 · 중년 · 노년 (렘브란트, 프란스 할스, 페트뤼스 크리스튀스, 헤라르트 도우, 니콜라스 마스 등)
+  //  드워프 = 아서 래컴 「니벨룽의 반지」 삽화 · 엘프 = 워터하우스(여) · 와츠 「갤러해드 경」(남) · 하플링 = 할스·레이스터·오스타더 술꾼 그림
+  //  노움 = 존 바우어 톰테 · 하프오크 = 존 바우어 트롤 · 티플링 = 레핀·마테이·페티의 메피스토펠레스
+  const NPC_IMG_ID = {
+    '인간남-젊은': ['509092079/0uarmCdFeO_AEwGulyLF3g', '509092080/5EWZpqzV4DF3KUnrqKW9oQ', '509092082/CPeBtox0ET3PInozVpbxEA'],
+    '인간남-중년': ['509092083/BQR2G8o_h-u1AHqo-NLS2A', '509092084/4kZsfFvYfPSKjRai_uTsNw', '509092087/0lf7HjfnIR70diYtaUPB_g'],
+    '인간남-노년': ['509092088/_yneA-0_Nni8ib-C0eO2Wg', '509092089/wxqNtwMYCbwwc0TA6LGCQQ', '509092091/ZWUozAcFvEU4Em6BzNbw2Q'],
+    '인간여-젊은': ['509092092/SPwPmUG62ujOgQFsQ8HLHg', '509092093/k-MmbAfkKLQSjGRBCACkBQ'],
+    '인간여-중년': ['509092096/OJu_TRA5sHQKx5YZ3apVlA', '509092097/buqyUfWO9kdRs6EEjDh-gA', '509092100/gujbycv7zMH4qquitRNx9Q'],
+    '인간여-노년': ['509092101/PYNYXhia7hmSEyl7_OSNVQ', '509092102/C2CVoYOs-JJwZz3ZKNSIAg', '509092104/rbrf65QyBsPfvo4YBCSfhQ'],
+    '드워프': ['509092105/FKNmuZ0DCAcyFoJ70pB-rg', '509092107/msnljRY_bDxTA4NdJMLR5g', '509092108/ZNrSdfet7__WSbCRILy4_A'],
+    '엘프여': ['509092110/Pjr4UO1jkrqwZwp6P4QTkw', '509092111/KFRSxb2Svb3GiqGd-4dHKg', '509092112/6I4oa9SzjqB36MJNk-35PQ'],
+    '엘프남': ['509092113/KolwV1OEbuWqPYkafaCn-w', '509092114/Pxzmpf8mp_bK75aWZQv6FA'],
+    '하플링': ['509092116/ZlLhBeSVAkGfWXucI5J8tw', '509092118/Pi-PaltY2rHHrVeqyGOIzA', '509092120/NM4SX4EleENRHhfXfmbkgQ'],
+    '노움': ['509092121/6wyLwpXysyhszINedyKZcw', '509092122/J23-W3ycK0iBmWKFICx8lg'],
+    '하프오크': ['509092123/rewSu0r4X-9OUHAOAoMNhA', '509092124/1onN9qMSfmtn6FZpW4pniA', '509092125/2j9IWGSsF68EKs2pxJ3i3w'],
+    '티플링': ['509092128/XVsB8umYyLzROW-q1ROZ-A', '509092129/7fpVjPzIvBTePMl-W6o0ug', '509092131/8jSyuGNfVnbbcS8jmfk77A'] };
+  const NPC_LAB = { '인간남-젊은': '인간 남 · 젊은', '인간남-중년': '인간 남 · 중년', '인간남-노년': '인간 남 · 노년', '인간여-젊은': '인간 여 · 젊은', '인간여-중년': '인간 여 · 중년', '인간여-노년': '인간 여 · 노년',
+    '드워프': '드워프', '엘프여': '엘프 여', '엘프남': '엘프 남', '하플링': '하플링', '노움': '노움', '하프오크': '하프오크', '티플링': '티플링' };
+  // !작명 종족 → 만들 때 고를 수 있는 그림 묶음
+  const NPC_FOR = { '인간남': ['인간남-젊은', '인간남-중년', '인간남-노년'], '인간여': ['인간여-젊은', '인간여-중년', '인간여-노년'], '드워프': ['드워프'], '엘프': ['엘프여', '엘프남'], '하플링': ['하플링'], '기타종족': ['노움', '하프오크', '티플링'], '성': [] };
+  if (!S.npcmk || typeof S.npcmk !== 'object') S.npcmk = { n: {}, made: [] };
+  const NPM = S.npcmk; NPM.n = NPM.n || {}; NPM.made = NPM.made || [];
+  // v2.10.92 (484): NPC 그림 방식 — 'emb' 문양 원판(종족 상징 · 인간은 해/달 + 나이 점) · 'mix' 인간만 초상화 · 'pt' 초상화. !NPC만들기 그림방식 문양|섞기|초상화
+  const NPC_EMB = {"인간남-젊은": "509092363/XM-0CwkHUIG27IEFVVv1Gw", "인간남-중년": "509092364/5f5_OKGJCtuSVlhHSv2QVA", "인간남-노년": "509092366/sLMktRNti_ipbXMBZSZRhw", "인간여-젊은": "509092367/rG-ETec2Z8E1_bIKTb0VoA", "인간여-중년": "509092369/LgmQFprRRRqNHT2DH9crbA", "인간여-노년": "509092371/GMMrJ5UHk0Xt9dhb5PkNYA", "드워프": "509092373/FOFfNN4rJIjLLhUZGeuBew", "엘프여": "509092374/VGmAycI6FQxgo61vlKT9Pg", "엘프남": "509092377/ZTqqzRZAqvfMFCj-yFemUw", "하플링": "509092379/NV_2dv-5uQ4AtOqf2-AfdQ", "노움": "509092383/IZRBLjG4vH0kY5dukwGQQQ", "하프오크": "509092386/xFvSxdzKMpV6ww-OvzauNQ", "티플링": "509092388/CCEaXYHJJHkH84iduJGeJA"};
+  if (!S.npcmk.style) S.npcmk.style = 'emb';
+  const npcImg = key => { const st = NPM.style || 'emb', L = (NPM.img && NPM.img[key]) || ((st === 'emb' || (st === 'mix' && !/^인간/.test(key))) && NPC_EMB[key] ? [NPC_EMB[key]] : NPC_IMG_ID[key]); if (!L || !L.length) return ''; const i = (NPM.n[key] || 0) % L.length; NPM.n[key] = i + 1; const v = L[i]; return /^https?:/.test(v) ? v : `https://files.d20.io/images/${v}/thumb.webp?1796102514`; };
+  const npcBtns = (race, full) => { let ks = NPC_FOR[race] || []; if (!ks.length || !full) return '';
+    let nm = String(full).replace(/[|{}[\]]/g, '').trim(); const rm = nm.match(/^(노움|하프오크|하프 오크|티플링)\s+(.+)$/);
+    if (rm && race === '기타종족') { ks = [rm[1].replace(/\s/g, '')]; nm = rm[2]; }
+    return `<div style="margin-top:4px;font-size:12px;">NPC로 만들기: ${ks.map(k => smallBtn(NPC_LAB[k].replace(/^인간 [남여] · /, ''), `!NPC만들기 ${k} ${nm}`)).join('')}</div>`; };
+  const npcMake = (msg, key, name) => {
+    if (!NPC_IMG_ID[key]) return toGM(line('', `그림 묶음: ${Object.keys(NPC_LAB).map(k => esc(k)).join(', ')} — !NPC만들기 인간남-노년 이름`, '#777'));
+    name = String(name || '').trim() || NPC_LAB[key] + ' NPC';
+    const img = npcImg(key), lab = NPC_LAB[key];
+    const ch = createObj('character', { name, avatar: img, controlledby: '', inplayerjournals: '', archived: false });
+    if (!ch) return toGM(line('', '캐릭터를 못 만들었어요.', T.red));
+    try { ch.set('gmnotes', `<p><b>${esc(lab)}</b> · !작명으로 만든 NPC (${new Date().toISOString().slice(0, 10)})</p><p>초상화: 저작권이 끝난 옛 그림 (위키미디어 공용)</p>`); } catch (e) {}
+    const pl = getObj('player', msg.playerid); let pid = pl && pl.get('_lastpage'); if (!pid || !getObj('page', pid)) pid = Campaign().get('playerpageid'); const pg = getObj('page', pid);
+    let tok = null;
+    if (pg) { const W = (+pg.get('width') || 25) * 70, H = (+pg.get('height') || 25) * 70;
+      tok = createObj('graphic', { pageid: pid, layer: 'gmlayer', subtype: 'token', imgsrc: img, name, represents: ch.id, left: Math.round(W / 2 / 70) * 70 + 35, top: Math.round(H / 2 / 70) * 70 + 35, width: 70, height: 70, showname: true, showplayers_name: true });
+      if (tok) { try { setDefaultTokenForCharacter(ch, tok); } catch (e) {} } }
+    NPM.made.push({ c: ch.id, t: tok ? tok.id : '', at: Date.now() }); if (NPM.made.length > 40) NPM.made = NPM.made.slice(-40);
+    toGM(box(head(`NPC 만듦 · ${esc(lab)}`, NM_C) + body(
+      `<div style="display:flex;gap:8px;align-items:center;"><img src="${img}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #7a6a55;">` +
+      `<div><div style="font-size:15px;"><b>${esc(name)}</b></div><div style="font-size:11px;color:${T.muted};">저널에 캐릭터 · ${tok ? `${esc(pg.get('name'))} GM 층 가운데에 토큰` : '토큰 없음'} · 기본 토큰 설정</div></div></div>` +
+      `<div style="margin-top:4px;">${tok ? smallBtn('토큰 층으로', `!NPC만들기 올리기 ${tok.id}`) : ''}${smallBtn('그림 바꾸기', `!NPC만들기 그림 ${ch.id} ${key}`)}${smallBtn('지우기', `!NPC만들기 지우기 ${ch.id}`)}</div>`))); };
+
+  // --- 비밀문 공개: GM 층 '비밀문 …' 토큰을 PC가 찾으면 가까운 비밀 Door를 일반 문으로
+  const sdDoors = pid => { try { return findObjs({ type: 'door', _pageid: pid }); } catch (e) { return []; } };
+  const sdDist = (d, x, y) => { const dx = (+d.get('x') || 0) - x, dy1 = (+d.get('y') || 0) - y, dy2 = -(+d.get('y') || 0) - y; return Math.sqrt(dx * dx + Math.min(dy1 * dy1, dy2 * dy2)); };
+  const sdReveal = (h, pc, quiet) => { const pid = h.get('_pageid'), x = h.get('left'), y = h.get('top'), D = sdDoors(pid).filter(d => d.get('isSecret'));
+    if (!D.length) return null; let best = null, bd = Infinity;
+    D.forEach(d => { const v = sdDist(d, x, y); if (v < bd) { bd = v; best = d; } });
+    if (!best || bd > 70 * 3.5) { if (pc) { D.forEach(d => { const v = sdDist(d, pc.get('left'), pc.get('top')); if (v < bd) { bd = v; best = d; } }); } if (!best || bd > 70 * 3.5) return null; }
+    best.set('isSecret', false);
+    if (!quiet) toGM(line('', `맵의 비밀문을 일반 문으로 바꿨어요${pc ? ` (${esc(tokName(pc))} 발견)` : ''} ${smallBtn('다시 숨기기', `!비밀문공개 숨김 ${best.id}`)}`, T.blue));
+    return best; };
+
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api' || !playerIsGM(msg.playerid)) return; const c = String(msg.content || '').trim();
+    let m = c.match(/^!NPC만들기(?:\s+(\S+))?(?:\s+([\s\S]+))?$/);
+    if (m) { const a = m[1] || '', rest = (m[2] || '').trim();
+      if (a === '그림방식') { const v = { '문양': 'emb', '섞기': 'mix', '초상화': 'pt' }[rest]; if (v) NPM.style = v; return toGM(line('', `NPC 그림: ${{ emb: '문양 원판', mix: '인간만 초상화 · 다른 종족 문양', pt: '고전 초상화' }[NPM.style || 'emb']} ${smallBtn('문양', '!NPC만들기 그림방식 문양')}${smallBtn('섞기', '!NPC만들기 그림방식 섞기')}${smallBtn('초상화', '!NPC만들기 그림방식 초상화')}`, '#777')); }
+      if (a === '올리기') { const t = getObj('graphic', rest); if (t) t.set('layer', 'objects'); return toGM(line('', t ? `${esc(t.get('name'))} — 토큰 층으로 올렸어요` : '토큰이 없어요', '#777')); }
+      if (a === '지우기') { const ch = getObj('character', rest); if (!ch) return; const nm = ch.get('name'); findObjs({ type: 'graphic', represents: ch.id }).forEach(t => t.remove()); ch.remove(); NPM.made = NPM.made.filter(x => x.c !== rest); return toGM(line('', `${esc(nm)} — 캐릭터와 토큰을 지웠어요`, '#777')); }
+      if (a === '그림') { const [cid, key] = rest.split(/\s+/), ch = getObj('character', cid); if (!ch || !NPC_IMG_ID[key]) return; const img = npcImg(key); ch.set('avatar', img);
+        const ts = findObjs({ type: 'graphic', represents: cid }); ts.forEach(t => t.set('imgsrc', img)); if (ts[0]) { try { setDefaultTokenForCharacter(ch, ts[0]); } catch (e) {} }
+        return toGM(line('', `<img src="${img}" style="width:40px;height:40px;border-radius:50%;vertical-align:middle;"> ${esc(ch.get('name'))} 그림 바꿈 ${smallBtn('또 바꾸기', `!NPC만들기 그림 ${cid} ${key}`)}`, '#777')); }
+      if (!a) return toGM(box(head('NPC 만들기', NM_C) + body(`<div style="font-size:12px;">이름은 !작명으로 굴린 뒤 카드의 버튼으로 만들면 편해요. 직접: !NPC만들기 묶음 이름</div>` + Object.keys(NPC_LAB).map(k => smallBtn(NPC_LAB[k], `!NPC만들기 ${k} ?{이름}`)).join(''))));
+      return npcMake(msg, a, rest); }
+    m = c.match(/^!비밀문공개(?:\s+(숨김))?(?:\s+(\S+))?$/);
+    if (m) { if (m[1]) { const d = (() => { try { return getObj('door', m[2]); } catch (e) { return null; } })(); if (d) d.set('isSecret', true); return toGM(line('', d ? '다시 비밀문으로 숨겼어요' : '문을 못 찾았어요', '#777')); }
+      const h = getObj('graphic', m[2] || '') || (msg.selected || []).map(s => getObj('graphic', s._id)).find(Boolean);
+      if (!h) return toGM(line('', '비밀문 토큰(또는 근처 토큰)을 고르고 !비밀문공개', '#777'));
+      if (!sdReveal(h, null)) toGM(line('', '3칸 안에 숨긴 비밀문(Door)이 없어요.', '#777')); return; }
+  } catch (e) { log(SCRIPT + ' 483: ' + e); } });
+
   // ===== v2.10.35: state 정리 — 지워진 토큰의 기록, 오래된 일회성 기록을 지워요 (부팅 20초 뒤 + 하루마다)
   const stPrune = () => { const n = {}, gone = id => !getObj('graphic', id), cut = (k, test) => { const o = S[k]; if (!o || typeof o !== 'object') return; let c = 0; Object.keys(o).forEach(id => { if (test(id, o[id])) { delete o[id]; c++; } }); if (c) n[k] = c; };
     ['dmgTaken', 'death', 'acBuff', 'found', 'trapOff', 'hmk', 'tintSave', 'bi'].forEach(k => cut(k, id => gone(id)));
@@ -11235,7 +12352,7 @@ on('ready', () => {
   //  !레이어 gm · !레이어 토큰   선택한 토큰을 GM 레이어로 / 토큰 레이어로 (GM)
   //  !hp바 [보이기|숨기기]       선택한 토큰의 HP 바를 플레이어에게 보이기/숨기기 (비우면 바꾸기) (GM)
   S.tmk = Object.assign({ on: true, img: '', size: 1.6, round: 1, first: '' }, S.tmk || {});
-  const TMK_DEF = 'https://files.d20.io/images/506734992/FtOyqeQ_krj04zCRW3vtCg/max.webp?1794099407';   // v2.10.30: 사용자가 고른 턴 표시 그림 (regeneration.webp)
+  const TMK_DEF = 'https://files.d20.io/images/506734992/FtOyqeQ_krj04zCRW3vtCg/max.webp?1794099407';   // v2.10.30: 사용자가 고른 턴 표시 그림 (bluesky.webp)
   if (S.tmk.img412 !== 1) { S.tmk.img412 = 1; S.tmk.img = TMK_DEF; setTimeout(() => { try { tmkDrop(); tmkPlace(); } catch (e) { log(SCRIPT + ' 턴 표시 그림: ' + e); } }, 3000); }   // 예전 그림(TurnMarker 설정 등) 대신 한 번 바꿔요
   const tmkImg = () => { let u = S.tmk.img || ((state.TurnMarker || {}).tokenURL) || TMK_DEF; u = String(u).replace(/\/(original|max|med)\.(png|jpg|jpeg|gif|webp)/i, '/thumb.$2'); return u; };
   const tmkTop = () => { const o = readOrder(), e = o[0]; const t = e && e.id && e.id !== '-1' ? getObj('graphic', String(e.id)) : null; return t && t.get('subtype') === 'token' && !/^pc(tm|mk|tpl|hit)\b/.test(t.get('name') || '') ? t : null; };
