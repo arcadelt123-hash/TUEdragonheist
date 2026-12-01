@@ -106,6 +106,41 @@ export function makeShim(opts) {
 
   // graphic ← Token (+ Mod가 만든 표시용 그림은 메모리에만)
   const GRID = (sc) => sc?.grid?.size || 100;
+  // 상태 아이콘(statusmarkers) ↔ Foundry 상태 효과: 규칙 상태는 진짜 상태 효과로, 나머지 Mod 표식은 토큰 깃발에
+  const MK2ST = { 'bleeding-eye': 'blinded', 'chained-heart': 'charmed', 'edge-crack': 'deafened', 'back-pain': 'exhaustion', screaming: 'frightened', grab: 'grappled',
+    interdiction: 'incapacitated', 'ninja-mask': 'invisible', 'lightning-helix': 'paralyzed', 'white-tower': 'petrified', 'chemical-bolt': 'poisoned', tread: 'prone',
+    'fishing-net': 'restrained', pummeled: 'stunned', sleepy: 'unconscious', stopwatch: 'concentrating', dead: 'dead', 'angel-outfit': 'fly' };
+  const ST2MK = Object.fromEntries(Object.entries(MK2ST).map(([k, v]) => [v, k]));
+  const mkBase = (x) => String(x).split('@')[0];
+  const smGet = (t) => {
+    const own = String(t.getFlag(MID, 'sm') || '').split(',').filter((x) => x && !MK2ST[mkBase(x)]);
+    const a = t.actor, L = [];
+    if (a) for (const id of a.statuses || []) { const m = ST2MK[id]; if (!m) continue; if (id === 'exhaustion') { const n = +a.system?.attributes?.exhaustion || 0; if (n > 0) L.push(m + '@' + n); } else L.push(m); }
+    if (a && !L.some((x) => mkBase(x) === 'back-pain') && (+a.system?.attributes?.exhaustion || 0) > 0) L.push('back-pain@' + a.system.attributes.exhaustion);
+    return L.concat(own).join(',');
+  };
+  // 빛·시야: Roll20 토큰 빛 속성 ↔ Foundry light·sight (여러 칸을 한 번에 고쳐요)
+  const LT = (t) => { const L = t.light || {}, f = t.getFlag(MID, 'lt') || {}; return { eb: f.eb ?? (L.bright > 0), lbd: f.lbd ?? (L.bright || 0), el: f.el ?? (L.dim > (L.bright || 0)), lld: f.lld ?? (L.dim || 0), col: L.color ? String(L.color) : '' }; };
+  const LT_Q = new Map();
+  function ltSet(t, k, v) {
+    const cur = LT_Q.get(t.id) || Object.assign(LT(t), { _t: t }); LT_Q.set(t.id, cur);
+    if (k === 'emits_bright_light') cur.eb = !!v && v !== 'false'; else if (k === 'bright_light_distance') cur.lbd = +v || 0;
+    else if (k === 'emits_low_light') cur.el = !!v && v !== 'false'; else if (k === 'low_light_distance') cur.lld = +v || 0; else if (k === 'lightColor') cur.col = (v && v !== 'transparent') ? v : '';
+    if (cur._p) return; cur._p = true;
+    queueMicrotask(() => { LT_Q.delete(t.id); const b = cur.eb ? cur.lbd : 0, d = Math.max(b, cur.el ? cur.lld : 0);
+      t.update({ 'light.bright': b, 'light.dim': d, 'light.color': cur.col || null, [`flags.${MID}.lt`]: { eb: cur.eb, lbd: cur.lbd, el: cur.el, lld: cur.lld } }).catch((e) => console.warn('[Mod] 빛', e)); });
+  }
+  const SM_LAST = new Map(); const smNorm = (v) => String(v || '').split(',').filter(Boolean).sort().join(',');   // 토큰별 마지막 값 (Foundry 쪽 변화가 Mod가 바꾼 것의 메아리인지 가리기)
+  async function smSet(t, v) {
+    const want = String(v || '').split(',').filter(Boolean); SM_LAST.set(t.id, smNorm(want.join(',')));
+    const own = want.filter((x) => !MK2ST[mkBase(x)]); await t.setFlag(MID, 'sm', own.join(','));
+    const a = t.actor; if (!a) return;
+    const on = new Map(); for (const x of want) { const id = MK2ST[mkBase(x)]; if (id) on.set(id, x.split('@')[1]); }
+    for (const id of new Set(Object.values(MK2ST))) {
+      if (id === 'exhaustion') { const n = on.has(id) ? Math.max(1, +on.get(id) || 1) : 0; if ((+a.system?.attributes?.exhaustion || 0) !== n) await a.update({ 'system.attributes.exhaustion': n }); continue; }
+      const has = a.statuses?.has(id); if (on.has(id) !== !!has && CONFIG.statusEffects.some((e) => e.id === id)) { try { await a.toggleStatusEffect(id, { active: on.has(id) }); } catch (e) { console.warn('[Mod] 상태', id, e); } }
+    }
+  }
   const tokW = (t) => wrap('graphic', t.id, (p) => {
     const sc = t.parent, g = GRID(sc), w = (t.width || 1) * g, h = (t.height || 1) * g, a = t.actor;
     const hp = a?.system?.attributes?.hp, ac = a?.system?.attributes?.ac;
@@ -116,7 +151,10 @@ export function makeShim(opts) {
       case 'imgsrc': return t.texture?.src || ''; case 'isdrawing': return false; case 'showname': return t.displayName >= 30;
       case 'controlledby': return a ? own(a) : ''; case 'bar1_value': return hp?.value ?? ''; case 'bar1_max': return hp?.max ?? '';
       case 'bar2_value': return ac?.value ?? ''; case 'bar2_max': return ''; case 'bar1_link': case 'bar2_link': return '';
-      case 'statusmarkers': return t.getFlag(MID, 'sm') || ''; case 'light_hassight': case 'has_bright_light_vision': return !!t.sight?.enabled;
+      case 'statusmarkers': return smGet(t);
+      case 'emits_bright_light': return LT(t).eb; case 'bright_light_distance': return LT(t).lbd; case 'emits_low_light': return LT(t).el; case 'low_light_distance': return LT(t).lld;
+      case 'lightColor': return LT(t).col || 'transparent'; case 'has_directional_bright_light': case 'has_directional_dim_light': return false;
+      case 'has_night_vision': return (t.sight?.visionMode === 'darkvision') || (+t.sight?.range > 0 && t.sight?.visionMode !== 'basic'); case 'night_vision_distance': return +t.sight?.range || 0; case 'light_hassight': case 'has_bright_light_vision': return !!t.sight?.enabled;
       case 'tint_color': return t.getFlag(MID, 'tint') || 'transparent'; case 'fliph': return false; case 'flipv': return false;
       default: { const v = t.getFlag(MID, 'g_' + p); return v ?? ''; }
     }
@@ -127,7 +165,9 @@ export function makeShim(opts) {
     else if (p === 'rotation') t.update({ rotation: +v || 0 }); else if (p === 'layer') t.update({ hidden: v === 'gmlayer' });
     else if (p === 'name') t.update({ name: v }); else if (p === 'showname') t.update({ displayName: v ? 30 : 0 });
     else if (p === 'bar1_value' && a) a.update({ 'system.attributes.hp.value': +v || 0 });
-    else if (p === 'statusmarkers') t.setFlag(MID, 'sm', String(v || '')); else if (p === 'tint_color') t.setFlag(MID, 'tint', v);
+    else if (p === 'statusmarkers') smSet(t, v);
+    else if (['emits_bright_light', 'bright_light_distance', 'emits_low_light', 'low_light_distance', 'lightColor'].includes(p)) ltSet(t, p, v);
+    else if (p === 'has_night_vision') t.update({ 'sight.enabled': true, 'sight.visionMode': v ? 'darkvision' : 'basic' }); else if (p === 'night_vision_distance') t.update({ 'sight.range': +v || 0 }); else if (p === 'tint_color') t.setFlag(MID, 'tint', v);
     else if (p === 'imgsrc') t.update({ 'texture.src': v }); else t.setFlag(MID, 'g_' + p, v);
   }, () => t.delete());
   const FAKE = {};   // Mod가 만든 그림·선·글자 (Foundry 맵에는 안 그려요)
@@ -294,6 +334,11 @@ export function makeShim(opts) {
   for (const k of ['createItem', 'updateItem', 'deleteItem']) Hooks.on(k, (it) => { if (isMain() && it.parent?.documentName === 'Actor') storeLater(it.parent); });
   const SL = {}; function storeLater(a) { clearTimeout(SL[a.id]); SL[a.id] = setTimeout(() => fire('change:attribute', storeW(a), {}), 800); }
   Hooks.on('createToken', (t) => { if (isMain()) fire('add:graphic', tokW(t)); });
+  // Foundry에서 상태 효과를 직접 켜고 끄면 Mod에도 알려요 (Mod가 바꾼 것의 메아리는 빼고)
+  const smFire = (a) => { if (!isMain() || !a) return; setTimeout(() => { for (const t of a.getActiveTokens(false, true)) { const now = smNorm(smGet(t)), was = SM_LAST.has(t.id) ? SM_LAST.get(t.id) : ''; SM_LAST.set(t.id, now); if (was === now) continue; const w = tokW(t), prev = Object.assign(snap(t), { statusmarkers: was }); fire('change:graphic', w, prev); fire('change:graphic:statusmarkers', w, prev); } }, 50); };
+  for (const k of ['createActiveEffect', 'deleteActiveEffect', 'updateActiveEffect']) Hooks.on(k, (e) => { const a = e.parent?.documentName === 'Actor' ? e.parent : e.parent?.parent; if (a?.documentName === 'Actor') smFire(a); });
+  Hooks.on('updateActor', (a, ch) => { if (foundry.utils.hasProperty(ch, 'system.attributes.exhaustion')) smFire(a); });
+  for (const sc of game.scenes) for (const t of sc.tokens) { try { SM_LAST.set(t.id, smNorm(smGet(t))); } catch (e) {} }
   Hooks.on('deleteToken', (t) => { if (isMain()) fire('destroy:graphic', tokW(t)); });
   const turnFire = () => { if (isMain()) fire('change:campaign:turnorder', campaign, { turnorder: '' }); };
   for (const k of ['updateCombat', 'createCombatant', 'deleteCombatant', 'updateCombatant', 'deleteCombat', 'createCombat']) Hooks.on(k, turnFire);
