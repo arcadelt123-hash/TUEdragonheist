@@ -43,10 +43,31 @@ window.addEventListener('message', (e) => {
   if (!d || d.src !== 'wdh-journal') return;
   if (d.type === 'hello') { if (e.source && !J.win) J.win = e.source; J.ready = !!d.ready; jFlush(); }
 });
+// 저널 상점 거래 → Mod가 돈을 맞추고 아이템 할 일을 만들면, 할 일은 이 모듈이 Foundry 시트에 바로 넣어요 (Roll20에서는 GM이 손으로 넣던 것)
+function shopIn(cmd) {
+  const P = SHIM?.box?.state?.ParchmentCards; const n0 = P && Array.isArray(P.shopTodo) ? P.shopTodo.length : 0;
+  B.mute = Date.now() + 12000; modSend(cmd);
+  setTimeout(async () => {
+    const L = P && Array.isArray(P.shopTodo) ? P.shopTodo.slice(n0) : [], done = [], left = [];
+    for (const t of L) {
+      const a = bagActor(t.who), n = Math.max(1, +t.n || 1); if (!a) { left.push(t); continue; }
+      try {
+        const nm = String(t.item || ''), it = a.items.find((i) => i.name === nm) || (t.en && a.items.find((i) => i.name.toLowerCase() === String(t.en).toLowerCase()));
+        if (t.act === '삭제') { if (!it) { left.push(t); continue; } const q = (+it.system.quantity || 0) - n; if (q > 0) await it.update({ 'system.quantity': q }); else await it.delete(); }
+        else if (it) await it.update({ 'system.quantity': (+it.system.quantity || 0) + n });
+        else { const d = (t.en && await bagFindItem(String(t.en))) || (await bagFindItem(nm)) || { name: nm, type: 'loot', img: 'icons/svg/item-bag.svg' }; delete d._id; d.name = nm || d.name; d.system = Object.assign({}, d.system, { quantity: n }); await a.createEmbeddedDocuments('Item', [d]); }
+        done.push(`${a.name} ${t.act === '삭제' ? '−' : '+'}${n} ${nm}`);
+      } catch (e) { console.error('[wdh] 상점 반영', t, e); left.push(t); }
+    }
+    if (P && L.length) P.shopTodo = P.shopTodo.slice(0, n0).concat(left);
+    setTimeout(() => { B.mute = 0; bagSeed(); }, 3000);
+    if (done.length || left.length) ChatMessage.create({ content: `<div class="wdhj-card"><b>저널 상점 → 시트</b><br>${done.map(esc).join('<br>')}${left.length ? `<br><span style="font-size:11px">직접 넣어야 해요: ${left.map((t) => esc(`${t.who} ${t.act} ${t.item}`)).join(', ')}</span>` : ''}</div>`, whisper: ChatMessage.getWhisperRecipients('GM').map((u) => u.id), speaker: { alias: '저널' } });
+  }, 4500);
+}
 // 저널 → Foundry: Roll20에서는 확장이 하던 일 (저널 상점 반영·장면·이름 공개 명령, Mod 백업 복원, 약속·질문 목록)
 window.addEventListener('message', (e) => {
   if (e.origin !== jOrigin() || !isMain()) return; const d = e.data; if (!d || d.src !== 'r20jh-journal') return;
-  if (typeof d.cmd === 'string') { if (/^!상점반영 /.test(d.cmd) || /^!(장면|몬스터|이름공개|여행) [^\n]{1,80}$/.test(d.cmd)) modSend(d.cmd.slice(0, 100000)); return; }
+  if (typeof d.cmd === 'string') { if (/^!상점반영 /.test(d.cmd)) return void shopIn(d.cmd.slice(0, 100000)); if (/^!(장면|몬스터|이름공개|여행) [^\n]{1,80}$/.test(d.cmd)) modSend(d.cmd); return; }
   const G = SHIM && SHIM.G; if (!G) return; const c = G.findObjs({ type: 'character', name: EXT_NM })[0]; if (!c) return;
   if (d.type === 'modRestore' && d.v && d.v.s) { const v = d.v; extAttr(G, c, 'jl_restore', '').set('current', JSON.stringify({ id: String(v.id || '').slice(0, 24), at: +v.at || Date.now(), why: String(v.why || '').slice(0, 40), s: String(v.s) })); return; }
   if (d.type === 'asks' && Array.isArray(d.list)) { const at = extAttr(G, c, 'jl_info', ''); let y = {}; try { y = JSON.parse(at.get('current') || '{}') || {}; } catch (x) {}
@@ -93,7 +114,7 @@ function bagSeed() {
   }
 }
 function bagAdd(pc, item, n) {
-  if (!n) return; const k = pc + '\u0001' + item;
+  if (!n || Date.now() < (B.mute || 0)) return;   // 저널에서 온 변화(상점 반영)를 시트에 넣는 동안은 저널로 되돌려 보내지 않아요 const k = pc + '\u0001' + item;
   B.pend.set(k, (B.pend.get(k) || 0) + n);
   clearTimeout(B.t); B.t = setTimeout(bagFlush, 3000);
 }
