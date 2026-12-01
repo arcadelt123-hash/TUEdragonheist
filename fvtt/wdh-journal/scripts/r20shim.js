@@ -147,8 +147,8 @@ export function makeShim(opts) {
     const hp = a?.system?.attributes?.hp, ac = a?.system?.attributes?.ac;
     switch (p) {
       case '_id': case 'id': return tid(t); case '_type': return 'graphic'; case '_subtype': return 'token'; case '_pageid': return sc?.id || '';
-      case 'name': return t.name; case 'represents': return t.actorId || ''; case 'left': return t.x + w / 2; case 'top': return t.y + h / 2;
-      case 'width': return w; case 'height': return h; case 'rotation': return t.rotation || 0; case 'layer': return t.hidden ? 'gmlayer' : 'objects';
+      case 'name': return t.name; case 'represents': return t.actorId || ''; case 'left': return (t.x + w / 2) * 70 / g; case 'top': return (t.y + h / 2) * 70 / g;   // Mod는 한 칸 = 70px로 계산해요
+      case 'width': return (t.width || 1) * 70; case 'height': return (t.height || 1) * 70; case 'rotation': return t.rotation || 0; case 'layer': return t.hidden ? 'gmlayer' : 'objects';
       case 'imgsrc': return t.texture?.src || ''; case 'isdrawing': return false; case 'showname': return t.displayName >= 30;
       case 'controlledby': return a ? own(a) : ''; case 'bar1_value': return hp?.value ?? ''; case 'bar1_max': return hp?.max ?? '';
       case 'bar2_value': return ac?.value ?? ''; case 'bar2_max': return ''; case 'bar1_link': case 'bar2_link': return '';
@@ -161,8 +161,8 @@ export function makeShim(opts) {
     }
   }, (p, v) => {
     const sc = t.parent, g = GRID(sc), w = (t.width || 1) * g, h = (t.height || 1) * g, a = t.actor;
-    if (p === 'left') t.update({ x: +v - w / 2 }); else if (p === 'top') t.update({ y: +v - h / 2 });
-    else if (p === 'width') t.update({ width: (+v || g) / g }); else if (p === 'height') t.update({ height: (+v || g) / g });
+    if (p === 'left') t.update({ x: +v * g / 70 - w / 2 }); else if (p === 'top') t.update({ y: +v * g / 70 - h / 2 });
+    else if (p === 'width') t.update({ width: (+v || 70) / 70 }); else if (p === 'height') t.update({ height: (+v || 70) / 70 });
     else if (p === 'rotation') t.update({ rotation: +v || 0 }); else if (p === 'layer') t.update({ hidden: v === 'gmlayer' });
     else if (p === 'name') t.update({ name: v }); else if (p === 'showname') t.update({ displayName: v ? 30 : 0 });
     else if (p === 'bar1_value' && a) a.update({ 'system.attributes.hp.value': +v || 0 });
@@ -398,8 +398,10 @@ export function makeShim(opts) {
   let lastOrder = '';
   const turnFire = () => { if (!isMain()) return;
     try { const c = game.combat, P = state.ParchmentCards; if (c && P) { P.tmk = P.tmk || {}; const T = c.turns || [], key = (x) => (x ? (x.token ? tid(x.token) : (x.tokenId || '')) + '|' + (x.tokenId ? '' : x.name) : '');
-      P.tmk.first = key(T[0]); P.tmk.last = key(T[c.turn || 0]); P.tmk.round = Math.max(1, c.round || 1); } } catch (e) {}
-    const prev = lastOrder; lastOrder = turnorder(); fire('change:campaign:turnorder', campaign, { turnorder: prev }); };
+      P.tmk.first = key(T[0]); P.tmk.last = key(T[c.turn || 0]); P.tmk.round = Math.max(1, c.round || 1);
+      if (c.round > 0 && T[0]) { const top = T[0].token ? tid(T[0].token) : (T[0].tokenId || ''); P.combat = Object.assign(P.combat || {}, { top, rounds: Math.max(1, c.round - ((c.turn || 0) === 0 ? 1 : 0)) }); } } } catch (e) {}
+    const prev = lastOrder; lastOrder = turnorder(); fire('change:campaign:turnorder', campaign, { turnorder: prev });
+    try { const c = game.combat, P = state.ParchmentCards; if (c && c.round > 0 && P && P.combat) P.combat.rounds = c.round; } catch (e) {} };
   for (const k of ['updateCombat', 'createCombatant', 'deleteCombatant', 'updateCombatant', 'deleteCombat', 'createCombat']) Hooks.on(k, turnFire);
   Hooks.on('updateScene', (sc, ch) => { if (isMain() && ch.active) fire('change:campaign:playerpageid', campaign, {}); });
   Hooks.on('userConnected', (u) => { if (isMain()) fire('change:player:_online', player(u), {}); });
