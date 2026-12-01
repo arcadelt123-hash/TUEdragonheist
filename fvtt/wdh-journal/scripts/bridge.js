@@ -2,6 +2,7 @@
 // 하는 일은 모두 GM(활성 GM 한 명) 화면에서만 해요. PL 화면에서는 아무것도 돌지 않아요.
 // 저널과는 Roll20 확장과 같은 메시지 형식({src:'r20jh-ext', type:...})을 써요. 저널 창은 이 모듈이 열어요.
 import { makeShim } from './r20shim.js';
+import * as D5 from './dnd5e.js';
 const MID = 'wdh-journal';
 const DEF_URL = 'https://arcadelt123-hash.github.io/TUEdragonheist/';
 const PHYS = new Set(['weapon', 'equipment', 'consumable', 'tool', 'loot', 'container', 'backpack']);
@@ -296,14 +297,15 @@ async function modRollHere(m) {   // GM 화면이 PL에게 '이 굴림 해 주�
     if (k === 'death_save') return a.rollDeathSave();
     if (/_save$/.test(k)) return a.rollSavingThrow({ ability: k.replace(/_save$/, '') });
     if (/^(str|dex|con|int|wis|cha)$/.test(k)) return a.rollAbilityCheck({ ability: k });
-    const sk = Object.entries(CONFIG.DND5E.skills).find(([id, v]) => id === k || String(v.label || '').toLowerCase().replace(/\s+/g, '_') === k);
-    if (sk) return a.rollSkill({ skill: sk[0] });
+    if (k === 'repeating_attack') { const it = a.items.get((m.args || [])[0]); if (it) return it.use ? it.use() : it.roll(); return; }
+    const sk = D5.SK_R[k] || Object.keys(CONFIG.DND5E.skills).find((id) => id === k);
+    if (sk) return a.rollSkill({ skill: sk });
   } catch (e) { console.error('[wdh] 굴림', e); }
 }
 async function modLoad() {
   if (!S('mod') || !isMain() || SHIM) return;
   const t0 = performance.now();
-  SHIM = makeShim({ MID, isMain, perform: modPerform, journalUrl: jUrl() });
+  SHIM = makeShim({ MID, isMain, perform: modPerform, journalUrl: jUrl(), storeOf: D5.storeOf, computed: D5.computed, sheetGet: D5.sheetGet, sheetSet: D5.sheetSet, attrOf: D5.attrOf, rollMsg: D5.rollMsg, summary: D5.SUMMARY });
   const src = await fetch(`modules/${MID}/mod/parchment_dh.js`).then((r) => r.text());
   const G = SHIM.G, names = Object.keys(G);
   // Mod 안의 globalThis는 이 상자를 가리켜요 (Foundry 전역을 더럽히지 않게)

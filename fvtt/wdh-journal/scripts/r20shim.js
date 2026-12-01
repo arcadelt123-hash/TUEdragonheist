@@ -38,7 +38,8 @@ export function makeShim(opts) {
   const player = (u) => wrap('player', u.id, (p) => ({ _id: u.id, id: u.id, _displayname: u.name, displayname: u.name, _online: u.active, _lastpage: u.viewedScene || '', color: u.color?.css || String(u.color || ''), speakingas: '', _d20userid: u.id, showmacrobar: false })[p], () => {});
 
   // character ← Actor (+ Mod가 만든 가짜 캐릭터)
-  const charA = (a) => wrap('character', a.id, (p) => {
+  const charA = (a) => { const w = charA0(a); w.sheetEnvironment = a.type === 'character' ? 'beacon' : 'legacy'; return w; };
+  const charA0 = (a) => wrap('character', a.id, (p) => {
     switch (p) {
       case '_id': case 'id': return a.id; case 'name': return a.name; case 'avatar': return a.img || '';
       case 'controlledby': return own(a); case 'inplayerjournals': return seen(a); case 'archived': return false;
@@ -158,6 +159,7 @@ export function makeShim(opts) {
   async function turnSet(v) {   // Mod가 턴 순서를 바꾸면 같은 맨 앞 토큰으로 차례를 옮겨요 (순서 자체는 Foundry 선제권을 따라요)
     try { const L = JSON.parse(v || '[]'), c = game.combat; if (!c || !L.length) return; const first = L[0]; const i = c.turns.findIndex((x) => x.tokenId === first.id); if (i >= 0 && i !== c.turn) await c.update({ turn: i }); } catch (e) {}
   }
+  campaign.computedSummary = opts.summary || {};
   const Campaign = () => campaign;
 
   // ---------- 찾기 · 만들기 ----------
