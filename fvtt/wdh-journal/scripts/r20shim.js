@@ -146,7 +146,7 @@ export function makeShim(opts) {
     const sc = t.parent, g = GRID(sc), w = (t.width || 1) * g, h = (t.height || 1) * g, a = t.actor;
     const hp = a?.system?.attributes?.hp, ac = a?.system?.attributes?.ac;
     switch (p) {
-      case '_id': case 'id': return tid(t); case '_type': return 'graphic'; case '_subtype': return 'token'; case '_pageid': return sc?.id || '';
+      case '_id': case 'id': return tid(t); case '_type': return 'graphic'; case '_subtype': case 'subtype': return 'token'; case '_pageid': case 'pageid': return sc?.id || '';
       case 'name': return t.name; case 'represents': return t.actorId || ''; case 'left': return (t.x + w / 2) * 70 / g; case 'top': return (t.y + h / 2) * 70 / g;   // Mod는 한 칸 = 70px로 계산해요
       case 'width': return (t.width || 1) * 70; case 'height': return (t.height || 1) * 70; case 'rotation': return t.rotation || 0; case 'layer': return t.hidden ? 'gmlayer' : 'objects';
       case 'imgsrc': return t.texture?.src || ''; case 'isdrawing': return false; case 'showname': return t.displayName >= 30;
@@ -175,7 +175,7 @@ export function makeShim(opts) {
   // Roll20 좌표(가운데 기준, 70px 칸)를 그 장면 칸 크기에 맞춰 바꿔요. 다시 불러와도 이어지게 문서 깃발에 Roll20 값과 id를 남겨요.
   const FAKE = {};
   const fakeW = (o) => wrap(o._type, o.id, (p) => (p === '_id' || p === 'id') ? o.id : (p === '_pageid' ? (o._pageid || o.pageid || '') : (o[p] ?? '')), (p, v) => { o[p] = v; fkSync(o); }, () => { delete FAKE[o.id]; fkDel(o); });
-  const fkScene = (o) => game.scenes.get(o._pageid || o.pageid) || game.scenes.active || game.scenes.viewed;
+  const fkScene = (o) => game.scenes.get(o._pageid || o.pageid) || game.scenes.viewed || game.scenes.active;
   const fkK = (sc) => GRID(sc) / 70;
   const fkPts = (o) => { let P = []; try { P = JSON.parse(o.path || '[]'); } catch (e) {} const pts = []; for (const seg of P) { const n = seg.slice(1).map(Number); for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]); } return { pts, curve: P.some((x) => /[QC]/i.test(x[0])) }; };
   function fkData(o) {
