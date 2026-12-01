@@ -305,7 +305,7 @@ async function modRollHere(m) {   // GM 화면이 PL에게 '이 굴림 해 주�
 async function modLoad() {
   if (!S('mod') || !isMain() || SHIM) return;
   const t0 = performance.now();
-  SHIM = makeShim({ MID, isMain, perform: modPerform, journalUrl: jUrl(), storeOf: D5.storeOf, computed: D5.computed, sheetGet: D5.sheetGet, sheetSet: D5.sheetSet, attrOf: D5.attrOf, rollMsg: D5.rollMsg, summary: D5.SUMMARY });
+  SHIM = makeShim({ MID, isMain, perform: modPerform, journalUrl: jUrl(), storeOf: D5.storeOf, computed: D5.computed, sheetGet: D5.sheetGet, sheetSet: D5.sheetSet, attrOf: D5.attrOf, rollMsg: D5.rollMsg, isPc: D5.isPc, summary: D5.SUMMARY });
   const src = await fetch(`modules/${MID}/mod/parchment_dh.js`).then((r) => r.text());
   const G = SHIM.G, names = Object.keys(G);
   // Mod 안의 globalThis는 이 상자를 가리켜요 (Foundry 전역을 더럽히지 않게)

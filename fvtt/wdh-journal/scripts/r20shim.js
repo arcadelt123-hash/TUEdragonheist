@@ -38,7 +38,7 @@ export function makeShim(opts) {
   const player = (u) => wrap('player', u.id, (p) => ({ _id: u.id, id: u.id, _displayname: u.name, displayname: u.name, _online: u.active, _lastpage: u.viewedScene || '', color: u.color?.css || String(u.color || ''), speakingas: '', _d20userid: u.id, showmacrobar: false })[p], () => {});
 
   // character ← Actor (+ Mod가 만든 가짜 캐릭터)
-  const charA = (a) => { const w = charA0(a); w.sheetEnvironment = a.type === 'character' ? 'beacon' : 'legacy'; return w; };
+  const charA = (a) => { const w = charA0(a); w.sheetEnvironment = opts.isPc ? (opts.isPc(a) ? 'beacon' : 'legacy') : (a.type === 'character' ? 'beacon' : 'legacy'); return w; };
   const charA0 = (a) => wrap('character', a.id, (p) => {
     switch (p) {
       case '_id': case 'id': return a.id; case 'name': return a.name; case 'avatar': return a.img || '';

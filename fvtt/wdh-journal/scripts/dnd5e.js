@@ -71,6 +71,9 @@ export function storeOf(a) {
   };
 }
 
+// Mod가 'PC'로 볼 액터: 캐릭터 시트 · 변신(폴리모프 등) 아님 · 모두가 주인인 팀 액터 아님
+export const isPc = (a) => a.type === 'character' && !a.isPolymorphed && !a.getFlag?.('dnd5e', 'isPolymorphed') && (a.ownership?.default ?? 0) < 3;
+
 // 반복 목록: repeating_inventory · repeating_resource · repeating_spells · repeating_attack
 function rows(a, kind) {
   if (kind === 'repeating_inventory') return sortItems(a, isInv).map((it) => ({ id: it.id, name: it.name, itemname: it.name, itemcount: num(it.system.quantity) || 1, equipped: it.system.equipped ? 1 : 0, description: it.system.description?.value || '' }));
@@ -137,7 +140,7 @@ export function rollMsg(m) {
   const tpl = kinds[t] || (R[0].constructor?.name === 'DamageRoll' ? 'dmg' : D20 ? 'simple' : null); if (!tpl) return null;
   const a = game.actors.get(m.speaker?.actor); const who = a?.name || m.speaker?.alias || '';
   let title = String(m.flavor || m.system?.item?.name || '').replace(/<[^>]+>/g, '').trim();
-  title = title.replace(/\s*\((Advantage|Disadvantage)\)\s*$/i, '');
+  title = title.replace(/\s*\((Advantage|Disadvantage)\)\s*$/i, '').replace(/\s+-\s+(Attack|Damage|Healing) Roll$/i, '');
   const ir = R.map(irOf); const f = [`{{rname=${title}}}`, `{{charname=${who}}}`];
   if (tpl === 'dmg') R.forEach((r, i) => { if (i < 2) f.push(`{{dmg${i + 1}=$[[${i}]]}}`, `{{dmg${i + 1}type=${r.options?.type || ''}}}`); });
   else { f.push('{{r1=$[[0]]}}'); if (tpl === 'atk') f.push('{{attack=1}}'); }
