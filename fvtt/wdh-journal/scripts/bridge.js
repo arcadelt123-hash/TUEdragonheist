@@ -43,6 +43,15 @@ window.addEventListener('message', (e) => {
   if (!d || d.src !== 'wdh-journal') return;
   if (d.type === 'hello') { if (e.source && !J.win) J.win = e.source; J.ready = !!d.ready; jFlush(); }
 });
+// 저널 → Foundry: Roll20에서는 확장이 하던 일 (저널 상점 반영·장면·이름 공개 명령, Mod 백업 복원, 약속·질문 목록)
+window.addEventListener('message', (e) => {
+  if (e.origin !== jOrigin() || !isMain()) return; const d = e.data; if (!d || d.src !== 'r20jh-journal') return;
+  if (typeof d.cmd === 'string') { if (/^!상점반영 /.test(d.cmd) || /^!(장면|몬스터|이름공개|여행) [^\n]{1,80}$/.test(d.cmd)) modSend(d.cmd.slice(0, 100000)); return; }
+  const G = SHIM && SHIM.G; if (!G) return; const c = G.findObjs({ type: 'character', name: EXT_NM })[0]; if (!c) return;
+  if (d.type === 'modRestore' && d.v && d.v.s) { const v = d.v; extAttr(G, c, 'jl_restore', '').set('current', JSON.stringify({ id: String(v.id || '').slice(0, 24), at: +v.at || Date.now(), why: String(v.why || '').slice(0, 40), s: String(v.s) })); return; }
+  if (d.type === 'asks' && Array.isArray(d.list)) { const at = extAttr(G, c, 'jl_info', ''); let y = {}; try { y = JSON.parse(at.get('current') || '{}') || {}; } catch (x) {}
+    at.set('current', JSON.stringify(Object.assign({}, y, { t: Date.now(), asks: d.list.slice(0, 30), pend: Array.isArray(d.pend) ? d.pend.slice(0, 40) : (y.pend || null) }))); }
+});
 setInterval(() => { if (!isMain()) return; if (J.win && J.win.closed) { J.win = null; J.ready = false; barDraw(); } else if (J.win && !J.ready) { try { J.win.postMessage({ src: 'r20jh-ext', type: 'ping' }, jOrigin()); } catch (e) {} } }, 3000);
 
 // ---------- GM 단추 줄 ----------
@@ -397,9 +406,38 @@ async function modLoad() {
   const box = Object.assign(Object.create(null), G); box.globalThis = box;
   try { new Function('globalThis', ...names, src)(box, ...names.map((n) => G[n])); } catch (e) { console.error('[wdh] Mod 불러오기 실패', e); ui.notifications.error('Roll20 Mod를 불러오지 못했어요: ' + e.message); return; }
   G.on = box.on || G.on;
-  SHIM.box = box; SHIM.start();
+  SHIM.box = box; extInit(G); SHIM.start();
   globalThis.wdhMod = SHIM;
   console.log(`[wdh] Roll20 Mod 준비 (${Math.round(performance.now() - t0)}ms)`);
+}
+// Roll20에서는 Mod가 '자 연결' 캐릭터의 ext_q에 적으면 브라우저 확장이 저널·시트로 옮겼어요. Foundry에서는 이 모듈이 그 일을 해요.
+const EXT_NM = 'ParchmentCards 자 연결';
+function extInit(G) {
+  if (!G.findObjs({ type: 'character', name: EXT_NM })[0]) G.createObj('character', { name: EXT_NM });
+  setInterval(() => { try { extTick(G); } catch (e) { console.warn('[wdh] ext_q', e); } }, 2000);
+}
+function extAttr(G, c, nm, v0) { return G.findObjs({ type: 'attribute', characterid: c.id, name: nm })[0] || G.createObj('attribute', { characterid: c.id, name: nm, current: v0 }); }
+async function extTick(G) {
+  const c = G.findObjs({ type: 'character', name: EXT_NM })[0]; if (!c) return;
+  const qa = G.findObjs({ type: 'attribute', characterid: c.id, name: 'ext_q' })[0]; if (!qa) return;
+  let q = []; try { q = JSON.parse(qa.get('current') || '[]'); } catch (e) { return; }
+  const aa = extAttr(G, c, 'ext_ack', '{}'); let ack = {}; try { ack = JSON.parse(aa.get('current') || '{}'); } catch (e) {}
+  const last = +ack.last || 0, todo = (Array.isArray(q) ? q : []).filter((x) => x && +x.n > last).sort((a, b) => a.n - b.n); if (!todo.length) return;
+  ack.res = ack.res || {};
+  for (const o of todo) { let r = 'ok'; try { r = await extDo(o) || 'ok'; } catch (e) { r = 'fail:' + (e.message || e); } ack.res[o.n] = r; ack.last = o.n; }
+  const keys = Object.keys(ack.res).map(Number).sort((a, b) => b - a); keys.slice(30).forEach((k) => delete ack.res[k]);
+  aa.set('current', JSON.stringify(ack));
+}
+async function extDo(o) {
+  const a = o.cid ? game.actors.get(o.cid) : null;
+  switch (o.op) {
+    case 'jr': jSend({ type: 'jr', t: o.t, d: o.d || {} }); return 'ok:저널';
+    case 'date': if (o.key) jSend({ type: 'date', key: String(o.key) }); return 'ok:저널';
+    case 'death': if (!a) return 'fail:캐릭터 없음'; await a.update({ 'system.attributes.death.success': Math.max(0, Math.min(3, +o.ok || 0)), 'system.attributes.death.failure': Math.max(0, Math.min(3, +o.fail || 0)) }); return `ok:성공 ${+o.ok || 0} · 실패 ${+o.fail || 0}`;
+    case 'stab': if (!a) return 'fail:캐릭터 없음'; await a.update({ 'system.attributes.death.success': 0, 'system.attributes.death.failure': 0 }); return 'ok:안정';
+    case 'rest': if (!a) return 'fail:캐릭터 없음'; if (o.kind === 'long') await a.longRest({ dialog: false, chat: false }); else await a.shortRest({ dialog: false, chat: false }); return 'ok:휴식';
+    default: return 'ok:건너뜀(Foundry)';
+  }
 }
 function modPerform(o) {   // performAction: 그 캐릭터를 조종하는 PL 화면(접속해 있으면)에서 굴려요. 없으면 GM이 굴려요.
   const a = game.actors.get(o.characterId); if (!a) return;
