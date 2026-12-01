@@ -1,0 +1,14 @@
+{
+  "id": "wdh-journal",
+  "title": "평일드하 저널 연동",
+  "description": "평일 드래곤 하이스트 어드벤처 저널과 연결해요. 가방(아이템·돈) 변화, 세션 로그·출석·음악, 파티 위치를 저널로 보내고 PC 성장 카드를 띄워요. 계산은 GM 화면에서만 해요.",
+  "version": "0.1.0",
+  "authors": [{ "name": "TUE Dragon Heist" }],
+  "compatibility": { "minimum": "13", "verified": "14" },
+  "relationships": { "systems": [{ "id": "dnd5e", "type": "system" }] },
+  "esmodules": ["scripts/bridge.js"],
+  "styles": ["styles/wdh.css"],
+  "url": "https://github.com/arcadelt123-hash/TUEdragonheist",
+  "manifest": "https://arcadelt123-hash.github.io/TUEdragonheist/fvtt/wdh-journal/module.json",
+  "download": "https://arcadelt123-hash.github.io/TUEdragonheist/fvtt/wdh-journal/wdh-journal.zip"
+}

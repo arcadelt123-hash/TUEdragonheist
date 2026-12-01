@@ -10595,20 +10595,26 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       });
     }
     async function r20LogImport(d) {
-      let html = String(d && d.html || ''); if (!html) { showToast('가져온 채팅이 없어요.'); return; }
+      let html = String(d && d.html || ''); if (!html && !(d && Array.isArray(d.msgs) && d.msgs.length)) { showToast('가져온 채팅이 없어요.'); return; }
       if (lgMusicList(d.music).length) html = html.replace(/<div[^>]*data-messageid="r20h-music"[^>]*>[\s\S]*?<\/div>/g, '');   // 음악은 로그 위 칸에 따로 보여 줘요
       try { if (!LG.idx) await lgProbe(); } catch (e) {} LG.idx = LG.idx || [];
-      const av = {}, r = lgParse(html, new Set(), av);
-      if (!r.msgs.length) { jAlert('Roll20 채팅에서 대사를 찾지 못했어요.'); return; }
+      const av = Object.assign({}, d.av || {}), r = Array.isArray(d.msgs) ? { msgs: d.msgs } : lgParse(html, new Set(), av);   // Foundry는 줄 목록(msgs)을 그대로 보내요
+      if (!r.msgs.length) { jAlert((d.from === 'fvtt' ? 'Foundry' : 'Roll20') + ' 채팅에서 대사를 찾지 못했어요.'); return; }
       try { tokSeed(); } catch (e) {} try { lgTokAv(av); } catch (e) {}
-      const label = (await jPrompt('Roll20 채팅 ' + r.msgs.length + '줄을 세션 로그로 저장해요.\n회차 이름 (예: 19회차)', (d.label || '') || lgNextNo() + '회차')); if (label === null) return;
+      const label = (await jPrompt((d.from === 'fvtt' ? 'Foundry' : 'Roll20') + ' 채팅 ' + r.msgs.length + '줄을 세션 로그로 저장해요.\n회차 이름 (예: 19회차)', (d.label || '') || lgNextNo() + '회차')); if (label === null) return;
       const title = (await jPrompt('한 줄 제목 (선택)', d.title || '')) || '';
       const dt = (await jPrompt('날짜 (YYYY-MM-DD)', d.date || calYmd(new Date()))) || calYmd(new Date());
       try { lgOpen(); } catch (e) {}
       return lgSaveLog(r.msgs, av, label, title, dt, dt, d.party, { w: d.weather || lgWeatherNow(), music: d.music || (d.pendLog && d.pendLog.music) });
     }
+    // 2026-12-01: 평일드하 Foundry 모듈(wdh-journal)이 저널 창을 열고 확장과 같은 메시지를 보내요. 이 주소에서 온 것만 받아요.
+    const FV_ORIGINS = ['https://play.thedragonheist.com', 'https://test.thedragonheist.com'];
+    const fvFrom = e => FV_ORIGINS.indexOf(e.origin) >= 0 && window.opener && e.source === window.opener;
+    function fvHello() { try { if (!window.opener) return; const m = { src: 'wdh-journal', type: 'hello', ready: r20Ready() }; FV_ORIGINS.forEach(o => { try { window.opener.postMessage(m, o); } catch (x) {} }); } catch (e) {} }
+    if (window.opener) { let n = 0; const t = setInterval(() => { fvHello(); if (r20Ready() || ++n > 240) { clearInterval(t); fvHello(); } }, 1000); }
     window.addEventListener('message', e => {
-      if (e.source !== window) return; const d = e.data; if (!d || d.src !== 'r20jh-ext') return;
+      if (e.source !== window && !fvFrom(e)) return; const d = e.data; if (!d || d.src !== 'r20jh-ext') return;
+      if (d.type === 'ping') { fvHello(); return; }
       if (d.type === 'bag' && d.data) r20Wait(() => r20BagApply(d.data));
       if (d.type === 'date' && d.key) r20Wait(() => r20ApplyDate(String(d.key), true));   // 2026-12-01: Roll20 날짜가 바뀌면 확장이 바로 보내요 (묻지 않고 맞춤)
       if (d.type === 'jr' && d.t === 'st' && d.d) r20Wait(() => r20StApply(d.d));   // 2026-12-01: Roll20 큰 부상·영감·탈것·고용인 → 캐릭터 시트

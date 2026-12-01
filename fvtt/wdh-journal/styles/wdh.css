@@ -1,0 +1,12 @@
+#wdhj-bar { position: fixed; left: 12px; bottom: 112px; z-index: 70; display: flex; gap: 4px; align-items: center; font: 12px/1.2 sans-serif; }
+#wdhj-bar button { background: #f6ecd2; color: #4a2a10; border: 1px solid #b08a4a; border-radius: 6px; padding: 3px 8px; cursor: pointer; width: auto; line-height: 1.3; }
+#wdhj-bar button:hover { background: #fff6df; }
+#wdhj-bar .dot { width: 9px; height: 9px; border-radius: 50%; background: #999; box-shadow: 0 0 0 1px #0006; }
+#wdhj-bar .dot.on { background: #3bb54a; }
+#wdhj-bar .q { color: #fff; background: #a33; border-radius: 8px; padding: 0 5px; font-size: 11px; }
+.wdhj-card { background: #fbf3dc; border: 1px solid #b08a4a; border-radius: 8px; padding: 8px 10px; color: #3a2410; }
+.wdhj-card h3 { margin: 0 0 4px; font-size: 15px; border: none; color: #7a3b12; }
+.wdhj-card .lv { font-size: 13px; margin-bottom: 4px; }
+.wdhj-card table { width: 100%; border: none; background: transparent; margin: 0; font-size: 12px; }
+.wdhj-card td { border: none; padding: 1px 2px; }
+.wdhj-card td:first-child { color: #7a5a30; width: 40%; }
