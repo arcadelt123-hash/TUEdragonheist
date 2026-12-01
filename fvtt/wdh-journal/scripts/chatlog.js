@@ -36,11 +36,11 @@ function msgHtml(m, o) {
   const whTag = wh.length ? `<div class="wh">귓속말 → ${esc(wh.map((id) => game.users.get(id)?.name).filter(Boolean).join(', '))}</div>` : '';
   const F = m.flags?.[MID] || {};
   if (F.ooc) return `<div class="ooc">${t}<b>${esc(W.name)}</b> ${m.content}</div>`;
-  if (F.mod) return `<div class="row mod">${t}${whTag}<div class="modc">${cleanHtml(m.content)}</div></div>`;
-  if (m.rolls?.length && !String(m.content || '').trim().length || m.rolls?.length && /^(check|save|attack|damage|skill|ability|tool|initiative|death|hitDie|roll)$/.test(m.type)) return `<div class="row">${t}${whTag}${rollHtml(m)}</div>`;
+  if (F.mod) return `<div class="row mod">${t}<div class="bd">${whTag}<div class="modc">${cleanHtml(m.content)}</div></div></div>`;
+  if (m.rolls?.length && !String(m.content || '').trim().length || m.rolls?.length && /^(check|save|attack|damage|skill|ability|tool|initiative|death|hitDie|roll)$/.test(m.type)) return `<div class="row">${t}<div class="bd">${whTag}${rollHtml(m)}</div></div>`;
   const body = cleanHtml(m.content); const isCard = /<(div|section|header|table)/i.test(body);
-  if (isCard) { const p = plain(body); return `<div class="row">${t}${whTag}<div class="card">${W.img ? `<img class="av" src="${esc(W.img)}">` : ''}<div class="hd"><b>${esc(W.name)}</b>${m.flavor ? ' · ' + esc(plain(m.flavor)) : ''}</div><div class="txt">${esc(p.slice(0, 1200))}${p.length > 1200 ? '…' : ''}</div></div></div>`; }
-  return `<div class="row say">${t}${whTag}${W.img ? `<img class="av sm" src="${esc(W.img)}">` : ''}<b class="nm">${esc(W.name)}</b><span class="txt">${body}</span></div>`;
+  if (isCard) { const p = plain(body); return `<div class="row">${t}<div class="bd">${whTag}<div class="card">${W.img ? `<img class="av" src="${esc(W.img)}">` : ''}<div class="hd"><b>${esc(W.name)}</b>${m.flavor ? ' · ' + esc(plain(m.flavor)) : ''}</div><div class="txt">${esc(p.slice(0, 1200))}${p.length > 1200 ? '…' : ''}</div></div></div></div>`; }
+  return `<div class="row say">${t}<div class="bd">${whTag}${W.img ? `<img class="av sm" src="${esc(W.img)}">` : ''}<b class="nm">${esc(W.name)}</b><span class="txt">${body}</span></div></div>`;
 }
 
 const CSS = `body{margin:0;background:#2a2118;font:15px/1.55 'Noto Serif KR','Nanum Myeongjo',Georgia,serif;color:#3a2410}
@@ -48,15 +48,15 @@ const CSS = `body{margin:0;background:#2a2118;font:15px/1.55 'Noto Serif KR','Na
 h1{margin:0 0 2px;font-size:26px;color:#7a3b12;letter-spacing:1px}.sub{color:#7a5a30;font-size:13px;margin-bottom:14px}
 .att{font-size:13px;margin:0 0 16px;padding:6px 10px;border:1px dashed #b08a4a;border-radius:6px;background:#fff8e6}
 .sep{margin:18px 0 8px;text-align:center;color:#8a6a3a;font-size:12px;letter-spacing:2px}.sep:before,.sep:after{content:'';display:inline-block;width:30%;border-top:1px solid #c9ab76;vertical-align:middle;margin:0 8px}
-.row{margin:6px 0;position:relative}.tm{display:inline-block;min-width:38px;color:#a08560;font-size:11px;vertical-align:top;margin-right:6px}
+.row{margin:6px 0;display:flex;align-items:flex-start}.bd{flex:1;min-width:0}.tm{flex:none;width:40px;padding-top:3px;color:#a08560;font-size:11px;vertical-align:top;margin-right:6px}
 .say .nm{color:#7a3b12;margin-right:6px}.say .av.sm{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:5px;border:1px solid #b08a4a}
 .ooc{margin:3px 0 3px 44px;font-size:13px;color:#6b5a45;opacity:.9}.ooc b{margin-right:5px;color:#5a4a35}.ooc .tm{margin-left:-44px}
-.card{display:inline-block;vertical-align:top;max-width:calc(100% - 50px);background:#fffaf0;border:1px solid #cfb27a;border-left:4px solid #9a6a2a;border-radius:6px;padding:6px 10px;overflow:hidden}
+.card{display:inline-block;vertical-align:top;max-width:100%;background:#fffaf0;border:1px solid #cfb27a;border-left:4px solid #9a6a2a;border-radius:6px;padding:6px 10px;overflow:hidden}
 .card .av{float:left;width:36px;height:36px;border-radius:50%;object-fit:cover;margin:0 8px 4px 0;border:1px solid #b08a4a}.card .hd{font-size:13px;color:#5a3a18;margin-bottom:2px}.card .txt{font-size:13px;color:#4a3420;clear:both}
 .rollc{border-left-color:#7a3b12}.roll{display:flex;gap:10px;align-items:center;margin:3px 0;clear:both}.roll .total{min-width:34px;text-align:center;font-weight:bold;font-size:18px;color:#fff;background:#7a3b12;border-radius:16px;padding:2px 8px}
 .roll.crit .total{background:#2f7d32}.roll.fumble .total{background:#9a1c1c}.roll .formula{font-size:12px;color:#7a5a30}.roll .dtype{color:#9a6a2a}.die{display:inline-block;min-width:18px;text-align:center;font-size:11px;border:1px solid #c9ab76;border-radius:4px;margin:0 1px;background:#fff}.die.drop{opacity:.4;text-decoration:line-through}.die.crit{background:#d8f0d8}.die.fumble{background:#f6d6d6}
-.mod .modc{display:inline-block;vertical-align:top;max-width:calc(100% - 50px)}.btn{pointer-events:none}
-.wh{font-size:11px;color:#8a5a9a;margin:0 0 2px 44px}.foot{margin-top:20px;text-align:center;font-size:11px;color:#a08560}
+.mod .modc{display:inline-block;max-width:100%}.btn{pointer-events:none}
+.wh{font-size:11px;color:#8a5a9a;margin:0 0 2px}.foot{margin-top:20px;text-align:center;font-size:11px;color:#a08560}
 @media print{body{background:#fff}.page{box-shadow:none;border:none}}`;
 
 export function buildLog({ from, to, whispers, gmOnly }) {
