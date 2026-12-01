@@ -15,6 +15,9 @@ export function makeShim(opts) {
   const state = (ST.state && typeof ST.state === 'object') ? ST.state : {};
   const MEM = (ST.mem && typeof ST.mem === 'object') ? ST.mem : {};
   MEM.attr = MEM.attr || {}; MEM.char = MEM.char || {}; MEM.ability = MEM.ability || {}; MEM.macro = MEM.macro || {}; MEM.tbl = MEM.tbl || {};
+  // 평일드하: Mod는 저널 주소로 게임(드하/판델버)을 가려요. 처음엔 평일 저널 주소를 넣어 둬요.
+  state.ParchmentCards = state.ParchmentCards || {};
+  if (!state.ParchmentCards.journalUrl && opts.journalUrl) state.ParchmentCards.journalUrl = opts.journalUrl;
   let lastSaved = JSON.stringify({ state, mem: MEM });
   const save = async (force) => { if (!isMain()) return; const s = JSON.stringify({ state, mem: MEM }); if (!force && s === lastSaved) return; lastSaved = s; try { await game.settings.set(MID, 'r20state', JSON.parse(s)); } catch (e) { console.error('[Mod] 저장 실패', e); } };
   setInterval(save, 8000); window.addEventListener('beforeunload', () => save(true));
@@ -305,6 +308,6 @@ export function makeShim(opts) {
     playJukeboxPlaylist: () => {}, stopJukeboxPlaylist: () => {}, setDefaultTokenForCharacter: () => {},
     getComputed, setComputed, getSheetItem, setSheetItem, performAction,
   };
-  SH.G = G; SH.save = save; SH.apiMsg = apiMsg; SH.start = () => { SH.ready = true; fire('ready'); };
+  SH.G = G; SH.save = save; SH.reset = async () => { lastSaved = ''; await game.settings.set(MID, 'r20state', {}); }; SH.apiMsg = apiMsg; SH.start = () => { SH.ready = true; fire('ready'); };
   return SH;
 }
