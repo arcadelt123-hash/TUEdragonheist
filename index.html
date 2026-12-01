@@ -6660,7 +6660,7 @@
       (bt.pcs || []).forEach(p => out.push({ g: 'PC', t: p.name || 'PC', sub: '', img: p.img, hay: p.name || '', go: () => { setViewMode('journal', ''); jSet('jView', 'pc'); jSet('jPc', p.id); } }));
       shopSrchItems().forEach(x => out.push({ g: '상점', t: x.name, sub: x.sub, img: x.img, hay: x.hay, go: x.go }));
       ((bt.store || {}).items || []).forEach(i => out.push({ g: '아이템', t: i.label || '(이름 없음)', sub: (i.detail || '').slice(0, 40), img: i.img, hay: [i.label, i.detail, i.cat].join(' '), go: () => { setViewMode('journal', ''); jSet('jView', 'items'); jSet('jStorePc', ''); } }));
-      (((bt.clueBoard || {}).cards) || []).forEach(c => out.push({ g: '단서', t: String(c.text || '').slice(0, 40) || '(빈 단서)', sub: '', hay: c.text || '', go: () => { setViewMode('journal', ''); jSet('jView', 'clues'); } }));
+      (((bt.clueBoard || {}).cards) || []).forEach(c => out.push({ g: '자료', t: String(c.text || '').slice(0, 40) || '(빈 자료)', sub: '', hay: c.text || '', go: () => { setViewMode('journal', ''); jSet('jView', 'clues'); } }));
       (bt.memos || []).forEach(m => out.push({ g: '메모', t: String(m.text || '').slice(0, 40) || '(빈 메모)', sub: '', hay: m.text || '', go: () => setViewMode('board', '') }));
       const md = mapData || mapLocal(); ((md && md.pins) || []).forEach(p => out.push({ g: '핀', t: p.title || '(이름 없음)', sub: (p.sessions && p.sessions.length ? p.sessions.join('·') + '회차 · ' : '') + (p.desc || '').slice(0, 30), hay: [p.title, p.desc, (p.tags || []).join(' ')].join(' '), go: () => mapGotoPin(p.id) }));
       return out;
@@ -8243,7 +8243,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       let memoIc = IC_FEATHER; try { memoIc = NOTE_MEMO[Object.keys(NOTE_MEMO)[0]].url; } catch (e) {}
       const TIC = { pc: IC_BK_OPEN, items: IC_K_ITEM, clues: memoIc, shop: SHOP_COIN }, jop = (() => { try { const v = localStorage.getItem('adv_jop'); return v === null ? 100 : Number(v); } catch (e) { return 100; } })();
       const tab = (k, t) => `<button type="button" class="btn j-tabic${V === k ? ' on' : ''}" title="${t}" aria-label="${t}" onclick="jSet('jView','${k}')"><img src="${TIC[k]}" alt=""></button>`;
-      let h = `<div class="j-tabs" style="align-items:center">${tab('pc', '일지')}${tab('items', '창고')}${tab('clues', '단서')}</div>`;
+      let h = `<div class="j-tabs" style="align-items:center">${tab('pc', '일지')}${tab('items', '창고')}${tab('clues', '자료')}</div>`;
       if (V === 'shop') return '';   // 상점은 기록실과 따로 (위쪽 상점 탭) — 기록실 하위 탭을 보여 주지 않아요
       if (V === 'pc') {
         const pcs = (state.boardTex.pcs || []).filter(p => !p.off); if ((state.jPc == null || !pcs.some(p => p.id === state.jPc)) && pcs.length) state.jPc = pcs[0].id;
@@ -10438,6 +10438,19 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       return '공용 가방 ' + nm + ' +' + cnt;
     }
     function r20GotNote(why, at) { let d = at && at.d ? String(at.d).slice(0, 40) : ''; if (!d) try { d = __gameDate(); } catch (e) {} const pl = at && at.p ? String(at.p).slice(0, 40) : ''; return [d, pl, why || 'Roll20'].filter(Boolean).join(' · '); }
+    function r20ClueApply(D) {   // Roll20 핸드아웃 → 기록실 '자료' 판 ('Roll20 자료' 줄, PC 표시). 같은 id면 내용만 바꿔요 (변형본 → 탁본·노트 원문)
+      if (!D || !D.id) return; const K = s => String(s || '').replace(/\s+/g, '').toLowerCase(), P = (state.boardTex.pcs || []).filter(p => p && !p.off), k = K(D.pc);
+      const pc = P.find(x => K(x.name) === k || K(x.r20) === k) || null, kind = ['단서', '편지', '지도', '그림'].indexOf(D.kind) >= 0 ? D.kind : '단서';
+      const txt = '[' + kind + '] ' + String(D.title || '').slice(0, 80) + (D.exact ? (D.how ? ' (' + String(D.how).slice(0, 10) + ')' : '') : ' (기억)') + '\n' + String(D.text || '').slice(0, 4000) + (D.img && /^https:\/\//.test(D.img) ? '\n그림: ' + String(D.img).slice(0, 300) : '');
+      const d = mbData('clue'); let lane = d.lanes.find(l => l.r20);
+      if (!lane) { lane = { id: 'l_r20_' + Date.now().toString(36), session: Math.max(0, ...d.lanes.map(l => Number(l.session) || 0)) + 1, label: 'Roll20 자료', h: MB_LANE_H, r20: 1 }; d.lanes.push(lane); }
+      const li = d.lanes.indexOf(lane), cols = Math.max(1, Math.floor((MB_PAGE - 170) / 220)), id = String(D.id).slice(0, 80), ex = d.cards.find(c => c.r20c === id);
+      if (ex) { if (ex.text === txt) return; if (!D.exact && ex.r20x) return; ex.text = txt; ex.r20x = D.exact ? 1 : 0; }
+      else d.cards.push({ id: 'k_' + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), r20c: id, r20x: D.exact ? 1 : 0, pc: pc ? pc.id : '', text: txt, x: 0, y: 0, w: 200, h: 150, z: ++mbTopZ, paper: '', done: false, qids: [], lane: li, lid: lane.id });
+      const mine = d.cards.filter(c => c.lid === lane.id); lane.h = Math.max(MB_LANE_H, Math.ceil(mine.length / cols) * 170 + 70);
+      const top = mbLaneTops(d)[li]; mine.forEach((c, i) => { if (!c.gbPlaced) { c.x = 150 + (i % cols) * 220; c.y = top + 56 + Math.floor(i / cols) * 170; c.gbPlaced = 1; } });
+      persistState(); try { renderMini('clue'); } catch (e) {} showToast('Roll20 → 자료: ' + (pc ? (pc.name || 'PC') + ' · ' : '') + String(D.title || '').slice(0, 30) + (D.exact ? '' : ' (기억)'));
+    }
     function r20WanderOpen() { const L = shopsList().filter(s => s && s.wander), s = L.find(x => x.off);
       if (!s) { showToast(L.length ? '떠돌이 상인이 이미 열려 있어요.' : 'Roll20에서 떠돌이 상인을 만났는데, 저널에 준비된 상인이 없어요. 상점 → 떠돌이 상인에서 골라 주세요.'); return; }
       s.off = false; persistState(); try { renderShop(); } catch (e) {} showToast('Roll20 만남 → 떠돌이 상인 「' + (s.name || '') + '」을(를) 열었어요.'); }
@@ -10537,6 +10550,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (d.type === 'date' && d.key) r20Wait(() => r20ApplyDate(String(d.key), true));   // 2026-12-01: Roll20 날짜가 바뀌면 확장이 바로 보내요 (묻지 않고 맞춤)
       if (d.type === 'jr' && d.t === 'st' && d.d) r20Wait(() => r20StApply(d.d));   // 2026-12-01: Roll20 큰 부상·영감·탈것·고용인 → 캐릭터 시트
       if (d.type === 'jr' && d.t === 'wander') r20Wait(() => r20WanderOpen());   // 2026-12-01: Roll20 [떠돌이 만남] → 준비된 상인 열기
+      if (d.type === 'jr' && d.t === 'clue' && d.d) r20Wait(() => r20ClueApply(d.d));   // 2026-12-01: Roll20 핸드아웃 → 기록실 '자료'
       if (d.type === 'log') r20Wait(() => r20LogImport(d));
       if (d.type === 'npcReveal' && d.id) r20RevealReq(String(d.id));
       if (d.type === 'r20page' && d.id) { window.__r20Page = { id: String(d.id), name: String(d.name || '').slice(0, 120), t: Date.now() };   // 2026-11-30: Roll20 플레이어 페이지 → 지도 파티 토큰 따라가기
