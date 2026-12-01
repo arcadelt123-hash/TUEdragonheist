@@ -4,6 +4,7 @@
 import { makeShim } from './r20shim.js';
 import * as D5 from './dnd5e.js';
 import { isModCmd } from './cmds.js';
+import { chatLogDialog } from './chatlog.js';
 const MID = 'wdh-journal';
 const DEF_URL = 'https://arcadelt123-hash.github.io/TUEdragonheist/';
 const PHYS = new Set(['weapon', 'equipment', 'consumable', 'tool', 'loot', 'container', 'backpack']);
@@ -50,8 +51,8 @@ function barDraw() {
   let el = document.getElementById('wdhj-bar');
   if (!el) {
     el = document.createElement('div'); el.id = 'wdhj-bar';
-    el.innerHTML = '<span class="dot" title="저널 연결"></span><button data-a="open">저널</button><button data-a="log">세션 로그</button><span class="q"></span>';
-    el.addEventListener('click', (e) => { const a = e.target?.dataset?.a; if (a === 'open') jOpen(); if (a === 'log') logSend(); });
+    el.innerHTML = '<span class="dot" title="저널 연결"></span><button data-a="open">저널</button><button data-a="log">세션 로그</button><button data-a="clog">채팅 로그</button><span class="q"></span>';
+    el.addEventListener('click', (e) => { const a = e.target?.dataset?.a; if (a === 'open') jOpen(); if (a === 'log') logSend(); if (a === 'clog') chatLogDialog(sessStart); });
     document.body.appendChild(el);
   }
   const on = !!(J.win && !J.win.closed && J.ready);
@@ -250,7 +251,7 @@ function hookChat() {
       return false;
     }
     if (game.user.isGM && t === '!장착확인') { eqSend(); return false; }
-    if (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리'].includes(t)) return modCmdGm(t);
+    if (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리', '!채팅로그'].includes(t)) return modCmdGm(t);
     if (S('mod') && isModCmd(t)) { modSend(t); return false; }
     if (S('ooc') && t.length > 1 && !/^!\s*$/.test(t)) { oocSend(t.slice(1).trim()); return false; }
     return true;
@@ -262,7 +263,7 @@ function hookChat() {
     if (uid !== game.user.id || doc.flags?.[MID]) return true;
     if (doc.rolls?.length) return true;
     const t = String(doc.content || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim(); if (!t.startsWith('!')) return true;
-    if (/^!(약속|질문)\s/.test(t) || (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리', '!장착확인'].includes(t))) return true;
+    if (/^!(약속|질문)\s/.test(t) || (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리', '!장착확인', '!채팅로그'].includes(t))) return true;
     if (!isModCmd(t) || !S('mod')) {   // 잡담: chatMessage 훅을 못 거친 경우에도 여기서 PL 이름 잡담으로 바꿔요
       if (!S('ooc') || /^!(약속|질문)\s/.test(t) || /^!\s*$/.test(t)) return true;
       const ST = CONST.CHAT_MESSAGE_STYLES || {};
@@ -330,6 +331,7 @@ function modCmdGm(t) {
     if (t === '!저널') { jOpen(); return false; }
     if (t === '!세션시작') { game.settings.set(MID, 'sessStart', Date.now()); lsSet(LS.att, { t: Date.now(), s: Date.now(), m: {} }); ui.notifications.info('세션 시작을 표시했어요. 이 뒤 채팅이 세션 로그가 돼요.'); if (S('mod')) modSend(t); return false; }
     if (t === '!세션로그') { logSend(); return false; }
+    if (t === '!채팅로그') { chatLogDialog(sessStart); return false; }
     if (t === '!세션정리') { logSend(); game.settings.set(MID, 'sessStart', 0); if (S('mod')) modSend(t); return false; }
     return true;
   }
@@ -428,5 +430,5 @@ Hooks.once('ready', () => {
   if (!game.user.isGM) return;
   bagSeed(); barDraw(); attTick(); setInterval(attTick, 60000);
   if (J.q.length && isMain()) ui.notifications.info('저널로 보낼 것이 ' + J.q.length + '건 남아 있어요. [저널]을 누르면 보내요.');
-  globalThis.wdhJournal = { open: jOpen, send: jSend, logSend, bagSeed, eqSend, stSend, jn, state: () => ({ ready: J.ready, queued: J.q.length, items: B.qty.size }) };
+  globalThis.wdhJournal = { chatLog: () => chatLogDialog(sessStart), open: jOpen, send: jSend, logSend, bagSeed, eqSend, stSend, jn, state: () => ({ ready: J.ready, queued: J.q.length, items: B.qty.size }) };
 });
