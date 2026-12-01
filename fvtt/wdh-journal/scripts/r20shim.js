@@ -141,11 +141,12 @@ export function makeShim(opts) {
       const has = a.statuses?.has(id); if (on.has(id) !== !!has && CONFIG.statusEffects.some((e) => e.id === id)) { try { await a.toggleStatusEffect(id, { active: on.has(id) }); } catch (e) { console.warn('[Mod] 상태', id, e); } }
     }
   }
-  const tokW = (t) => wrap('graphic', t.id, (p) => {
+  const tid = (t) => t.getFlag?.(MID, 'r20id') || t.id;
+  const tokW = (t) => wrap('graphic', tid(t), (p) => {
     const sc = t.parent, g = GRID(sc), w = (t.width || 1) * g, h = (t.height || 1) * g, a = t.actor;
     const hp = a?.system?.attributes?.hp, ac = a?.system?.attributes?.ac;
     switch (p) {
-      case '_id': case 'id': return t.id; case '_type': return 'graphic'; case '_subtype': return 'token'; case '_pageid': return sc?.id || '';
+      case '_id': case 'id': return tid(t); case '_type': return 'graphic'; case '_subtype': return 'token'; case '_pageid': return sc?.id || '';
       case 'name': return t.name; case 'represents': return t.actorId || ''; case 'left': return t.x + w / 2; case 'top': return t.y + h / 2;
       case 'width': return w; case 'height': return h; case 'rotation': return t.rotation || 0; case 'layer': return t.hidden ? 'gmlayer' : 'objects';
       case 'imgsrc': return t.texture?.src || ''; case 'isdrawing': return false; case 'showname': return t.displayName >= 30;
@@ -170,10 +171,55 @@ export function makeShim(opts) {
     else if (p === 'has_night_vision') t.update({ 'sight.enabled': true, 'sight.visionMode': v ? 'darkvision' : 'basic' }); else if (p === 'night_vision_distance') t.update({ 'sight.range': +v || 0 }); else if (p === 'tint_color') t.setFlag(MID, 'tint', v);
     else if (p === 'imgsrc') t.update({ 'texture.src': v }); else t.setFlag(MID, 'g_' + p, v);
   }, () => t.delete());
-  const FAKE = {};   // Mod가 만든 그림·선·글자 (Foundry 맵에는 안 그려요)
-  const fakeW = (o) => wrap(o._type, o.id, (p) => (p === '_id' || p === 'id') ? o.id : (o[p] ?? ''), (p, v) => { o[p] = v; }, () => { delete FAKE[o.id]; });
+  // Mod가 만든 그림(graphic)·선(path)·글자(text) → Foundry 타일·그림(Drawing). 토큰(subtype token)은 진짜 토큰으로.
+  // Roll20 좌표(가운데 기준, 70px 칸)를 그 장면 칸 크기에 맞춰 바꿔요. 다시 불러와도 이어지게 문서 깃발에 Roll20 값과 id를 남겨요.
+  const FAKE = {};
+  const fakeW = (o) => wrap(o._type, o.id, (p) => (p === '_id' || p === 'id') ? o.id : (p === '_pageid' ? (o._pageid || o.pageid || '') : (o[p] ?? '')), (p, v) => { o[p] = v; fkSync(o); }, () => { delete FAKE[o.id]; fkDel(o); });
+  const fkScene = (o) => game.scenes.get(o._pageid || o.pageid) || game.scenes.active || game.scenes.viewed;
+  const fkK = (sc) => GRID(sc) / 70;
+  const fkPts = (o) => { let P = []; try { P = JSON.parse(o.path || '[]'); } catch (e) {} const pts = []; for (const seg of P) { const n = seg.slice(1).map(Number); for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]); } return { pts, curve: P.some((x) => /[QC]/i.test(x[0])) }; };
+  function fkData(o) {
+    const sc = fkScene(o), k = fkK(sc), w = (+o.width || 70) * k, h = (+o.height || 70) * k, x = (+o.left || 0) * k - w / 2, y = (+o.top || 0) * k - h / 2;
+    const hidden = o.layer === 'gmlayer', flags = { [MID]: { r20: Object.assign({}, o, { _doc: undefined }) } };
+    if (o._type === 'graphic') return { kind: 'Tile', d: { texture: { src: o.imgsrc || '' }, x, y, width: w, height: h, rotation: +o.rotation || 0, hidden, sort: o.layer === 'map' ? -1000 : 1000, flags } };
+    if (o._type === 'text') { const fs = Math.round((+o.font_size || 16) * k), tw = Math.max(40, String(o.text || '').length * fs * 0.62), th = fs * 1.4;
+      return { kind: 'Drawing', d: { x: (+o.left || 0) * k - tw / 2, y: (+o.top || 0) * k - th / 2, shape: { type: 'r', width: tw, height: th }, text: String(o.text || ''), fontSize: fs, textColor: o.color || '#ffffff', fillAlpha: 0, strokeAlpha: 0, strokeWidth: 0, hidden, flags } }; }
+    const { pts, curve } = fkPts(o); const col = o.stroke && o.stroke !== 'transparent' ? o.stroke : '#000000', fill = o.fill && o.fill !== 'transparent' ? o.fill : null;
+    const style = { strokeColor: col, strokeWidth: Math.max(1, Math.round((+o.stroke_width || 3) * k)), strokeAlpha: 1, fillType: fill ? 1 : 0, fillColor: fill || '#000000', fillAlpha: fill ? 0.35 : 0, hidden, flags };
+    if (curve && Math.abs(w - h) < 2) return { kind: 'Drawing', d: Object.assign({ x, y, shape: { type: 'e', width: w, height: h } }, style) };
+    if (!pts.length) return { kind: 'Drawing', d: Object.assign({ x, y, shape: { type: 'r', width: w, height: h } }, style) };
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), mx = Math.min(...xs), my = Math.min(...ys), bw = (Math.max(...xs) - mx) || 1, bh = (Math.max(...ys) - my) || 1;
+    const sx = (+o.width ? w / bw : k), sy = (+o.height ? h / bh : k); const W = bw * sx, Hh = bh * sy;
+    return { kind: 'Drawing', d: Object.assign({ x: (+o.left || 0) * k - W / 2, y: (+o.top || 0) * k - Hh / 2, shape: { type: 'p', width: W, height: Hh, points: pts.flatMap((p) => [(p[0] - mx) * sx, (p[1] - my) * sy]) } }, style) };
+  }
+  async function fkMake(o) {
+    if (!isMain()) return; const sc = fkScene(o); if (!sc) return;
+    try {
+      if (o._type === 'graphic' && (o.subtype === 'token' || o.represents)) {   // 진짜 토큰
+        const k = fkK(sc), w = (+o.width || 70) * k, h = (+o.height || 70) * k, a = game.actors.get(o.represents);
+        let td = a ? (await a.getTokenDocument({ x: (+o.left || 0) * k - w / 2, y: (+o.top || 0) * k - h / 2, hidden: o.layer === 'gmlayer' })).toObject() : { name: o.name || '토큰', texture: { src: o.imgsrc || '' }, x: (+o.left || 0) * k - w / 2, y: (+o.top || 0) * k - h / 2, hidden: o.layer === 'gmlayer' };
+        if (o.name) td.name = o.name; if (o.imgsrc && !a) td.texture = { src: o.imgsrc }; td.width = w / GRID(sc); td.height = h / GRID(sc); td.displayName = o.showname ? 30 : 0;
+        td.flags = Object.assign({}, td.flags, { [MID]: { r20id: o.id } });
+        const [t] = await sc.createEmbeddedDocuments('Token', [td]); if (t) { MEM.tokId = MEM.tokId || {}; MEM.tokId[o.id] = t.id; o._doc = t; delete FAKE[o.id]; W.delete('graphic:' + o.id); if (o._q) { const q = o._q; delete o._q; tokW(t).set(q); } }
+        return;
+      }
+      const { kind, d } = fkData(o); const [doc] = await sc.createEmbeddedDocuments(kind, [d]); o._doc = doc; if (o._dirty) { o._dirty = false; fkSync(o); }
+    } catch (e) { console.warn('[Mod] 맵 그림 만들기', o._type, e); }
+  }
+  const FK_T = new Map();
+  function fkSync(o) {
+    if (o._doc?.documentName === 'Token') return;   // 토큰은 tokW가 맡아요
+    if (!o._doc) { o._dirty = true; return; }
+    clearTimeout(FK_T.get(o.id)); FK_T.set(o.id, setTimeout(() => { FK_T.delete(o.id); const { d } = fkData(o); o._doc.update(d).catch((e) => console.warn('[Mod] 맵 그림 고치기', e)); }, 30));
+  }
+  function fkDel(o) { const d = o._doc; if (d && d.parent) d.delete().catch(() => {}); }
+  // 다시 불러왔을 때: 깃발이 남은 타일·그림을 Mod 객체로 되살려요
+  for (const sc of game.scenes) for (const coll of [sc.tiles, sc.drawings]) for (const d of coll) { const r = d.getFlag(MID, 'r20'); if (r && r.id && !FAKE[r.id]) FAKE[r.id] = Object.assign({}, r, { _doc: d }); }
+  // 만들어지는 중인 토큰: 만들어지기 전 set은 모아 뒀다가 넘겨요
+  const fkTokW = (o) => { if (!(o._type === 'graphic' && (o.subtype === 'token' || o.represents))) return fakeW(o);
+    return wrap('graphic', o.id, (p) => o._doc ? tokW(o._doc).get(p) : ((p === '_id' || p === 'id') ? o.id : (o[p] ?? '')), (p, v) => { if (o._doc) tokW(o._doc).set(p, v); else { o[p] = v; (o._q = o._q || {})[p] = v; } }, () => { if (o._doc) o._doc.delete().catch(() => {}); delete FAKE[o.id]; }); };
   const allToks = () => { const L = []; for (const sc of game.scenes) for (const t of sc.tokens) L.push(tokW(t)); return L; };
-  const getTok = (id) => { for (const sc of game.scenes) { const t = sc.tokens.get(id); if (t) return tokW(t); } return null; };
+  const getTok = (id) => { for (const sc of game.scenes) { const t = sc.tokens.get(id) || sc.tokens.find((x) => x.getFlag(MID, 'r20id') === id); if (t) return tokW(t); } return null; };
 
   // page ← Scene
   const pageW = (sc) => wrap('page', sc.id, (p) => ({ _id: sc.id, id: sc.id, name: sc.navName || sc.name, width: sc.dimensions ? sc.dimensions.sceneWidth / GRID(sc) : 0, height: sc.dimensions ? sc.dimensions.sceneHeight / GRID(sc) : 0, scale_number: sc.grid?.distance || 5, scale_units: sc.grid?.units || 'ft', snapping_increment: 1, archived: false, showgrid: true })[p], (p, v) => { if (p === 'name') sc.update({ name: v }); }, () => {});
@@ -233,7 +279,7 @@ export function makeShim(opts) {
       case 'character': return getChar(id);
       case 'attribute': { const o = MEM.attr[id]; if (o) return attrW(o); if (String(id).startsWith('store_')) { const a = game.actors.get(String(id).slice(6)); return a ? storeW(a) : null; } return W.get('attribute:' + id) || null; }
       case 'handout': return hoById(id);
-      case 'graphic': return getTok(id) || (FAKE[id] ? fakeW(FAKE[id]) : null);
+      case 'graphic': { const real = (MEM.tokId || {})[id]; const o = FAKE[id]; return getTok(id) || (real && getTok(real)) || (o ? (o._doc?.documentName === 'Token' ? tokW(o._doc) : fakeW(o)) : null); }
       case 'path': case 'pathv2': case 'text': return FAKE[id] ? fakeW(FAKE[id]) : null;
       case 'page': { const sc = game.scenes.get(id); return sc ? pageW(sc) : null; }
       case 'jukeboxtrack': return allSnd().find((x) => x.id === id) || null;
@@ -250,7 +296,7 @@ export function makeShim(opts) {
       case 'handout': return hoCreate(props);
       case 'ability': { const o = Object.assign({ id: nid() }, props); MEM.ability[o.id] = o; return byType('ability').find((x) => x.id === o.id); }
       case 'macro': { const o = Object.assign({ id: nid() }, props); MEM.macro[o.id] = o; return byType('macro').find((x) => x.id === o.id); }
-      case 'graphic': case 'path': case 'pathv2': case 'text': { const o = Object.assign({ id: nid(), _type: type }, props); FAKE[o.id] = o; return fakeW(o); }
+      case 'graphic': case 'path': case 'pathv2': case 'text': { const o = Object.assign({ id: nid(), _type: type === 'pathv2' ? 'path' : type }, props); FAKE[o.id] = o; fkMake(o); return fkTokW(o); }
       default: { const o = Object.assign({ id: nid(), _type: type }, props); FAKE[o.id] = o; return fakeW(o); }
     }
   }
