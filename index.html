@@ -10438,6 +10438,9 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       return '공용 가방 ' + nm + ' +' + cnt;
     }
     function r20GotNote(why, at) { let d = at && at.d ? String(at.d).slice(0, 40) : ''; if (!d) try { d = __gameDate(); } catch (e) {} const pl = at && at.p ? String(at.p).slice(0, 40) : ''; return [d, pl, why || 'Roll20'].filter(Boolean).join(' · '); }
+    function r20WanderOpen() { const L = shopsList().filter(s => s && s.wander), s = L.find(x => x.off);
+      if (!s) { showToast(L.length ? '떠돌이 상인이 이미 열려 있어요.' : 'Roll20에서 떠돌이 상인을 만났는데, 저널에 준비된 상인이 없어요. 상점 → 떠돌이 상인에서 골라 주세요.'); return; }
+      s.off = false; persistState(); try { renderShop(); } catch (e) {} showToast('Roll20 만남 → 떠돌이 상인 「' + (s.name || '') + '」을(를) 열었어요.'); }
     function r20StApply(D) {   // Roll20 상태 → 각 PC 시트 detail.r20st (바뀐 것만 저장)
       if (!D || !D.pcs) return; const K = s => String(s || '').replace(/\s+/g, '').toLowerCase(), P = (state.boardTex.pcs || []).filter(p => p && !p.off); let ch = false;
       Object.keys(D.pcs).forEach(nm => { const k = K(nm), p = P.find(x => K(x.name) === k || K(x.r20) === k); if (!p) return; const o = D.pcs[nm] || {};
@@ -10533,6 +10536,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (d.type === 'bag' && d.data) r20Wait(() => r20BagApply(d.data));
       if (d.type === 'date' && d.key) r20Wait(() => r20ApplyDate(String(d.key), true));   // 2026-12-01: Roll20 날짜가 바뀌면 확장이 바로 보내요 (묻지 않고 맞춤)
       if (d.type === 'jr' && d.t === 'st' && d.d) r20Wait(() => r20StApply(d.d));   // 2026-12-01: Roll20 큰 부상·영감·탈것·고용인 → 캐릭터 시트
+      if (d.type === 'jr' && d.t === 'wander') r20Wait(() => r20WanderOpen());   // 2026-12-01: Roll20 [떠돌이 만남] → 준비된 상인 열기
       if (d.type === 'log') r20Wait(() => r20LogImport(d));
       if (d.type === 'npcReveal' && d.id) r20RevealReq(String(d.id));
       if (d.type === 'r20page' && d.id) { window.__r20Page = { id: String(d.id), name: String(d.name || '').slice(0, 120), t: Date.now() };   // 2026-11-30: Roll20 플레이어 페이지 → 지도 파티 토큰 따라가기
