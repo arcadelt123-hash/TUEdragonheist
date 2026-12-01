@@ -278,6 +278,15 @@ function oocSend(text) {
   const ST = CONST.CHAT_MESSAGE_STYLES || {};
   ChatMessage.create({ content: esc(text).replace(/\n/g, '<br>'), speaker: { alias: game.user.name, scene: game.user.viewedScene }, style: ST.OOC ?? 1, flags: { [MID]: { ooc: 1 } } });
 }
+// 잡담 메시지는 한 줄로: 머리줄·포트레잇을 숨기고 'PL이름 내용'만
+Hooks.on('renderChatMessageHTML', (m, el) => {
+  if (!m.flags?.[MID]?.ooc || !el) return;
+  el.classList.add('wdhj-ooc');
+  if (el.querySelector('.wdhj-ooc-line')) return;
+  const d = document.createElement('div'); d.className = 'wdhj-ooc-line';
+  d.innerHTML = `<b>${esc(m.speaker?.alias || m.author?.name || '')}</b>${m.content || ''}`;
+  el.appendChild(d);
+});
 function modCmdGm(t) {
   {
     if (t === '!저널') { jOpen(); return false; }

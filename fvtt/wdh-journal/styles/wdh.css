@@ -10,3 +10,8 @@
 .wdhj-card table { width: 100%; border: none; background: transparent; margin: 0; font-size: 12px; }
 .wdhj-card td { border: none; padding: 1px 2px; }
 .wdhj-card td:first-child { color: #7a5a30; width: 40%; }
+/* 잡담(!글): 한 줄로 작게 — 포트레잇·머리줄 없이 'PL이름 내용' */
+.chat-message.wdhj-ooc { padding: 2px 6px !important; margin: 1px 0 !important; min-height: 0 !important; background: rgba(0,0,0,.04); border: none !important; box-shadow: none !important; }
+.chat-message.wdhj-ooc > *:not(.wdhj-ooc-line) { display: none !important; }
+.chat-message.wdhj-ooc .wdhj-ooc-line { font-size: var(--font-size-13, 13px); line-height: 1.35; color: var(--color-text-primary, inherit); opacity: .85; word-break: break-word; }
+.chat-message.wdhj-ooc .wdhj-ooc-line b { font-weight: bold; margin-right: 5px; }
