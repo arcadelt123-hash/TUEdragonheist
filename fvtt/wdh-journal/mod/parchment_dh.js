@@ -8922,7 +8922,7 @@ on('ready', () => {
   let jlStSig = JL.stSig || '';
   setInterval(() => { try { if (JL.st === false) return; const d = jlSt(), sig = JSON.stringify(d); if (sig === jlStSig) return; jlStSig = JL.stSig = sig; extQ({ op: 'jr', t: 'st', d }); } catch (e) {} }, 30000);
   // --- 핸드아웃 → 저널 기록실 '자료': PL에게 새로 보인 순간 그 PC 칸에. 여가 블록(탁본·노트)이 있으면 __leiClue 결과(원문/변형본)를 써요
-  const JL_HO_SKIP = /^(전진 시계|하우스룰|미니|상점 정리|전투 순서|행동판|세션 기록|시간배경|짧은휴식|긴휴식|몬스터 도감|여가|턴|불침번)/;
+  const JL_HO_SKIP = /^(전진 시계|하우스룰|미니|상점 정리|전투 순서|행동판|세션 기록|시간배경|짧은휴식|긴휴식|몬스터 도감|여가|턴|불침번|현재 상태|파티 현황판|발견|전리품|굴림표|DUMP )/;   // Foundry판: Mod가 만드는 판·목록은 자료로 안 보내요
   const jlHoKind = nm => /편지|letter|쪽지|서신/i.test(nm) ? '편지' : /지도|map/i.test(nm) ? '지도' : /그림|초상|portrait|image/i.test(nm) ? '그림' : '단서';
   const jlHoTxt = h => String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
   const jlHoSend = (ho, chs, exactOnly) => { try { const nm = String(ho.get('name') || ''), img = String(ho.get('avatar') || '');
