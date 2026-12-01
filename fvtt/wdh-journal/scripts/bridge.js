@@ -253,6 +253,14 @@ function hookChat() {
     if (S('mod')) { modSend(t); return false; }
     return true;
   });
+  // 채팅 입력이 chatMessage 훅을 건너뛰는 경우(다른 모듈·버전 차이)에도 !명령이 채팅에 그냥 올라가지 않게, 만들어지기 직전에 한 번 더 잡아요
+  Hooks.on('preCreateChatMessage', (doc, data, o, uid) => {
+    if (uid !== game.user.id || !S('mod') || doc.flags?.[MID]) return true;
+    if (doc.rolls?.length) return true;
+    const t = String(doc.content || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim(); if (!t.startsWith('!')) return true;
+    if (/^!(약속|질문)\s/.test(t) || (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리', '!장착확인'].includes(t))) return true;
+    modSend(t); return false;
+  });
 }
 function modCmdGm(t) {
   {

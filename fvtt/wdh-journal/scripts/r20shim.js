@@ -18,6 +18,8 @@ export function makeShim(opts) {
   // 평일드하: Mod는 저널 주소로 게임(드하/판델버)을 가려요. 처음엔 평일 저널 주소를 넣어 둬요.
   state.ParchmentCards = state.ParchmentCards || {};
   if (!state.ParchmentCards.journalUrl && opts.journalUrl) state.ParchmentCards.journalUrl = opts.journalUrl;
+  // Foundry에서는 GM이 모든 귓속말을 이미 봐요 → Mod의 'GM에게 사본' 귓속말은 겹치니까 처음엔 꺼 둬요 (!pc set modspy on 으로 켜기)
+  const PCS = state.ParchmentCards; if (PCS.fvSeed !== 1) { PCS.modspy = false; PCS.spy = false; PCS.fvSeed = 1; }
   let lastSaved = JSON.stringify({ state, mem: MEM });
   const save = async (force) => { if (!isMain()) return; const s = JSON.stringify({ state, mem: MEM }); if (!force && s === lastSaved) return; lastSaved = s; try { await game.settings.set(MID, 'r20state', JSON.parse(s)); } catch (e) { console.error('[Mod] 저장 실패', e); } };
   setInterval(save, 8000); window.addEventListener('beforeunload', () => save(true));
@@ -263,7 +265,12 @@ export function makeShim(opts) {
     fire('chat:message', { type: 'api', who, playerid: u.id, content: String(content || ''), selected: selected.length ? selected : undefined, inlinerolls: [] });
   }
   Hooks.on('createChatMessage', (m) => {
-    if (!isMain() || m.flags?.[MID]?.mod) return; if (/^\s*!/.test(m.content || '')) return;
+    if (!isMain() || m.flags?.[MID]?.mod) return;
+    const bang = String(m.content || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+    if (bang.startsWith('!')) {   // PL 화면이 !명령을 잡지 못하고 채팅으로 올렸으면: GM 화면이 대신 Mod에 넘기고 그 글은 지워요
+      if (!(m.rolls && m.rolls.length) && !/^!(약속|질문)\s/.test(bang) && !m.flags?.[MID]) { apiMsg({ uid: (m.author || m.user)?.id, content: bang, sel: [] }); m.delete().catch(() => {}); }
+      return;
+    }
     const u = m.author || m.user; const who = m.speaker?.alias || u?.name || '';
     const type = (m.whisper && m.whisper.length) ? 'whisper' : (m.rolls && m.rolls.length ? 'general' : 'general');
     const ir = (m.rolls || []).map((r) => ({ expression: r.formula, results: { total: r.total, rolls: r.dice.map((d) => ({ type: 'R', dice: d.number, sides: d.faces, results: d.results.map((x) => ({ v: x.result })) })) } }));
