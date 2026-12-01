@@ -9059,6 +9059,19 @@ on('ready', () => {
 
   // ---- 낚시 (두 게임) ----
   const LE_FTOOL = /낚시\s*(도구|대|세트)|낚싯대|fishing\s*tackle/i, LE_FIT = '물고기 (식량 반 일치)', LE_FSALT = '절인 물고기 (식량 반 일치)';
+  /* v2.10.94 (486): 낚시 물고기 종류 — 지형 × 계절 (fgTer/fgSeason, 마을이면 판달린 개울 · 드하는 워터딥 항구) */
+  const LE_FSP = {
+    '개울': { all: ['송어', '송어', '피라미', '모래무지'], 봄: ['무지개송어'], 여름: ['농어'], 가을: ['연어'], 겨울: ['얼음 밑 송어'] },
+    '강': { all: ['잉어', '농어', '메기', '피라미'], 봄: ['강꼬치고기'], 여름: ['붕어'], 가을: ['장어'], 겨울: ['모샘치'] },
+    '늪': { all: ['장어', '메기', '붕어'], 봄: ['강꼬치고기'], 여름: ['가물치'], 가을: ['미꾸라지'], 겨울: ['얼음 밑 잉어'] },
+    '바다': { all: ['청어', '고등어', '대구', '넙치'], 봄: ['전갱이'], 여름: ['고등어'], 가을: ['강어귀 연어', '바다장어'], 겨울: ['대구', '가자미'] },
+    '찬물': { all: ['곤들매기', '송어'], 봄: ['빙어'], 여름: ['곤들매기'], 가을: ['연어'], 겨울: ['빙어', '얼음 밑 대구'] },
+    '언더다크': { all: ['눈 없는 동굴 물고기', '눈 없는 동굴 물고기', '창백한 동굴 장어'] } };
+  const LE_FWT = { '숲': '개울', '언덕': '개울', '산': '찬물', '계곡': '개울', '초원': '강', '들판': '강', '농지': '강', '정글': '강', '사막': '강', '황야': '개울', '늪': '늪', '습지': '늪', '해안': '바다', '설원': '찬물', '툰드라': '찬물', '언더다크': '언더다크' };
+  const leFWater = () => { let t = ''; try { t = fgTer(); } catch (e) {} if (LE_FWT[t]) return LE_FWT[t]; return LE_DH ? '바다' : '개울'; };
+  const leFSpecies = (n, tot) => { const w = leFWater(), T = LE_FSP[w] || LE_FSP['개울']; let s = ''; try { s = fgSeason(); } catch (e) {} const L = T.all.concat(w === '언더다크' ? [] : (T[s] || []));
+    const out = {}; for (let i = 0; i < n; i++) { let sp = L[randomInteger(L.length) - 1]; if (i === 0 && tot >= 18) sp = '큰 ' + sp; else if (tot <= 11 && randomInteger(2) === 1) sp = '작은 ' + sp; out[sp] = (out[sp] || 0) + 1; } return { w, out }; };
+  const leFName = sp => `${sp} (식량 반 일치)`;
   const LE_FJUNK = [['낡은 장화 한 짝'], ['물풀 뭉치'], ['녹슨 갈고리'], ['부러진 노 조각 (단단한 나무 1)', '부러진 노 조각 (단단한 나무)'], ['작은 게 (식량 대신 못 써요)'], ['누군가 잃어버린 낚시찌']];
   const LE_FRARE = [['병 속에 든 쪽지', '병 속에 든 쪽지', '쪽지 내용을 정해 주세요.'], ['진주가 든 조개 (장신구 재료)', '진주가 든 조개 (진주층·장신구 재료)'], ['엄청 큰 물고기! 식량 3일치, 자랑거리', '엄청 큰 물고기 (식량 3일치)'],
     ['물에 빠진 동전 주머니', null], ['반짝이는 비늘 (장신구 재료)', '반짝이는 비늘 (장신구 재료)'], ['오래된 반지', '오래된 반지', '반지 값을 정해 주세요.']];
@@ -9071,12 +9084,15 @@ on('ready', () => {
     else if (r.tot <= 9) { const j = LE_FJUNK[randomInteger(6) - 1]; h += `입질이 없어요. 대신 건진 것: <b>${esc(j[0])}</b>`; if (j[1]) jbagPush(nm, j[1], 1, '낚시', true); }
     else { n = r.tot >= 15 ? randomInteger(4) : randomInteger(2); h += `물고기 <b>${n}마리</b> (마리당 식량 반 일치, 오늘 안 먹으면 상해요)`;
       if (r.tot >= 20) { const k = randomInteger(6), x = LE_FRARE[k - 1]; if (k === 4) { const sp = leDN(2, 6); h += `<br>그리고 <b>${x[0]}</b>: ${sp} sp`; dtPay(ch, sp * 10, '낚시'); } else { h += `<br>그리고 <b>${esc(x[0])}</b>`; jbagPush(nm, x[1], 1, '낚시', true); } if (x[2]) gm = `${esc(nm)}의 낚시: ${esc(x[1])} — ${x[2]}`; } }
-    if (n) { jbagPush(nm, LE_FIT, n, '낚시', true); const F = LE.fish[ch.id] = LE.fish[ch.id] || { d: leToday(), n: 0 }; if (F.d !== leToday()) { F.d = leToday(); F.n = 0; } F.n += n;
+    if (n) { const FS = leFSpecies(n, r.tot); Object.keys(FS.out).forEach(sp => jbagPush(nm, leFName(sp), FS.out[sp], '낚시', true)); const F = LE.fish[ch.id] = LE.fish[ch.id] || { d: leToday(), n: 0 }; if (F.d !== leToday()) { F.d = leToday(); F.n = 0; F.sp = {}; } F.sp = F.sp || {}; Object.keys(FS.out).forEach(sp => { F.sp[sp] = (F.sp[sp] || 0) + FS.out[sp]; }); F.n += n;
+      h += `<br>잡은 것 (${FS.w}): ${Object.keys(FS.out).map(sp => `<b>${esc(sp)}</b>${FS.out[sp] > 1 ? ' ×' + FS.out[sp] : ''}`).join(', ')}`;
       h += `<br>${btn('소금으로 절이기', `!여가 절임 ${ch.id}`, LE_C)}<span style="font-size:11px;"> 소금 1개 → 3일 보관</span>`; }
     toAll(leCard(ch, h)); if (gm) toGM(line('', gm, LE_C)); leLog(`${nm} 낚시 ${r.tot}${n ? ` · 물고기 ${n}` : ''}`); if (n) leTopFish(ch, LE.fish[ch.id].n); };
   const leSalt = (ch) => { const F = LE.fish[ch.id], s = leHas(ch, /소금|salt/i); if (!F || !F.n) return leTell(ch, leCard(ch, '오늘 잡은 날물고기가 없어요.'));
     if (!s) return leTell(ch, leCard(ch, '가방에 소금이 없어요.'));
-    const n = Math.min(F.n, (leHas(ch, new RegExp('^' + LE_FIT.replace(/[()]/g, '\\$&'))) || [0, F.n])[1]); jbagPush(ch.get('name'), s[0], -1, '절임', true); jbagPush(ch.get('name'), LE_FIT, -n, '절임', true); jbagPush(ch.get('name'), LE_FSALT, n, '절임', true); F.n = 0;
+    let n = 0; if (F.sp && Object.keys(F.sp).length) { Object.keys(F.sp).forEach(sp => { const k = F.sp[sp]; if (!k) return; jbagPush(ch.get('name'), leFName(sp), -k, '절임', true); jbagPush(ch.get('name'), leFName('절인 ' + sp.replace(/^(큰|작은) /, '')), k, '절임', true); n += k; }); F.sp = {}; }
+    else { n = Math.min(F.n, (leHas(ch, new RegExp('^' + LE_FIT.replace(/[()]/g, '\\$&'))) || [0, F.n])[1]); jbagPush(ch.get('name'), LE_FIT, -n, '절임', true); jbagPush(ch.get('name'), LE_FSALT, n, '절임', true); }
+    jbagPush(ch.get('name'), s[0], -1, '절임', true); F.n = 0;
     toAll(leCard(ch, `물고기 ${n}마리를 소금에 절였어요. 3일 동안 상하지 않아요.`)); };
 
   // ---- 거리 공연 (두 게임) ----
