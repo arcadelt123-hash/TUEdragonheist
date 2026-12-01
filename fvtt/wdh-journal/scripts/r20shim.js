@@ -19,7 +19,7 @@ export function makeShim(opts) {
   state.ParchmentCards = state.ParchmentCards || {};
   if (!state.ParchmentCards.journalUrl && opts.journalUrl) state.ParchmentCards.journalUrl = opts.journalUrl;
   // Foundry에서는 GM이 모든 귓속말을 이미 봐요 → Mod의 'GM에게 사본' 귓속말은 겹치니까 처음엔 꺼 둬요 (!pc set modspy on 으로 켜기)
-  const PCS = state.ParchmentCards; if ((PCS.fvSeed || 0) < 1) { PCS.modspy = false; PCS.spy = false; } if ((PCS.fvSeed || 0) < 2) { PCS.psOn = false; } PCS.fvSeed = 2;   // 행동판(미니 시트 핸드아웃)은 Foundry 시트가 있어서 끔
+  const PCS = state.ParchmentCards; if ((PCS.fvSeed || 0) < 1) { PCS.modspy = false; PCS.spy = false; } if ((PCS.fvSeed || 0) < 2) { PCS.psOn = false; } if ((PCS.fvSeed || 0) < 3) { PCS.ammo = false; } PCS.fvSeed = 3;   // 탄약은 dnd5e가 시트에서 직접 줄여요   // 행동판(미니 시트 핸드아웃)은 Foundry 시트가 있어서 끔
   let lastSaved = JSON.stringify({ state, mem: MEM });
   const save = async (force) => { if (!isMain()) return; const s = JSON.stringify({ state, mem: MEM }); if (!force && s === lastSaved) return; lastSaved = s; try { await game.settings.set(MID, 'r20state', JSON.parse(s)); } catch (e) { console.error('[Mod] 저장 실패', e); } };
   setInterval(save, 8000); window.addEventListener('beforeunload', () => save(true));

@@ -287,6 +287,44 @@ Hooks.on('renderChatMessageHTML', (m, el) => {
   d.innerHTML = `<b>${esc(m.speaker?.alias || m.author?.name || '')}</b>${m.content || ''}`;
   el.appendChild(d);
 });
+// Mod의 '저널에 반영'(#r20bag=…) → Foundry에서는 PC 시트에 바로 넣어요. 시트가 바뀌면 가방 동기화가 저널로 보내요.
+// 미확인·식별·다운타임 기록은 시트로 표현이 안 돼서 저널로 바로 보내요.
+const CUR_RE = /^\s*(\d+)\s*(pp|gp|ep|sp|cp)\s*$/i;
+function bagActor(pc) {
+  const nm = String(pc || '').trim(); if (!nm) return null;
+  if (/^(공용 가방|공용)$/.test(nm)) return game.actors.find((a) => a.type === 'group') || game.actors.find((a) => (a.ownership?.default ?? 0) >= 3 && a.type === 'character') || null;
+  return game.actors.getName(nm) || game.actors.find((a) => jn(a) === nm) || null;
+}
+async function bagFindItem(name) {
+  const lo = name.toLowerCase(); const w = game.items.find((i) => i.name.toLowerCase() === lo); if (w) return w.toObject();
+  for (const pk of game.packs.filter((p) => p.documentName === 'Item')) { try { const ix = await pk.getIndex(); const e = ix.find((x) => String(x.name).toLowerCase() === lo); if (e) return (await pk.getDocument(e._id)).toObject(); } catch (e) {} }
+  return null;
+}
+async function modBag(o, msg) {
+  const done = [], direct = [];
+  for (const e of o.ev || []) {
+    if (e.unid || e.ident) { direct.push(e); continue; }
+    const a = bagActor(e.pc), n = +e.n || 0; if (!n) continue;
+    if (!a) { direct.push(e); continue; }
+    const cm = CUR_RE.exec(String(e.item));
+    try {
+      if (cm) { const k = cm[2].toLowerCase(), cur = +a.system.currency?.[k] || 0; await a.update({ [`system.currency.${k}`]: Math.max(0, cur + n * (+cm[1])) }); }
+      else {
+        const it = a.items.find((i) => i.name === e.item) || a.items.find((i) => i.name.toLowerCase() === String(e.item).toLowerCase());
+        if (it) { const q = Math.max(0, (+it.system.quantity || 0) + n); if (q > 0) await it.update({ 'system.quantity': q }); else await it.delete(); }
+        else if (n > 0) { const d = (await bagFindItem(String(e.item))) || { name: String(e.item), type: 'loot', img: 'icons/svg/item-bag.svg' }; delete d._id; d.system = Object.assign({}, d.system, { quantity: n }); await a.createEmbeddedDocuments('Item', [d]); }
+      }
+      done.push(`${a.name} ${n > 0 ? '+' : '−'}${Math.abs(n)} ${e.item}`);
+    } catch (err) { console.error('[wdh] 가방 반영', e, err); direct.push(e); }
+  }
+  if (direct.length || (o.dt && o.dt.length)) jSend({ type: 'bag', data: Object.assign({}, o, { ev: direct }) });
+  try { await msg.update({ content: `<div class="wdhj-card"><b>가방 반영</b><br>${done.map(esc).join('<br>') || ''}${direct.length || o.dt?.length ? `<br><span style="font-size:11px">저널로 바로 보냄: ${direct.length + (o.dt?.length || 0)}건</span>` : ''}</div>` }); } catch (e) {}
+}
+Hooks.on('createChatMessage', (m) => {
+  if (!isMain() || !m.flags?.[MID]?.mod) return; const c = String(m.content || ''); const mm = /#r20bag=([^"'<\s]+)/.exec(c); if (!mm) return;
+  let o = null; try { o = JSON.parse(decodeURIComponent(mm[1].replace(/&amp;/g, '&'))); } catch (e) { return; }
+  modBag(o, m);
+});
 function modCmdGm(t) {
   {
     if (t === '!저널') { jOpen(); return false; }
