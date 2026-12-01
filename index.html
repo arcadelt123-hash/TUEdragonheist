@@ -10519,6 +10519,30 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       try { const fr = document.getElementById('gmb-fr'); if (fr && fr.contentWindow && fr.contentWindow.gbInbox) fr.contentWindow.gbInbox(); } catch (e) {}
       if (AUTH_S.gm && !plView()) showToast('Roll20 ' + (D.k === 'p' ? '약속' : '질문') + ' → GM 보드: ' + String(D.t).slice(0, 40));
     }
+    function r20QstNorm(t) { return String(t || '').replace(/[\s「」『』"'()\[\]·.,!?~-]/g, '').toLowerCase(); }
+    function r20QstApply(D) {   // Roll20 !퀘스트 받음|완료|실패 이름 → 저널 퀘스트 상태. 완료는 타임라인 맨 앞 후보로
+      const st = D.st === 'fail' ? 'fail' : D.st === 'done' ? 'done' : 'take', want = r20QstNorm(D.n); if (!want) return;
+      const L = (state.quests || []).filter(q => q && !q.deleted && !q.trash);
+      let hit = L.filter(q => r20QstNorm(q.title) === want);
+      if (!hit.length) hit = L.filter(q => r20QstNorm(q.title).startsWith(want));
+      if (!hit.length) hit = L.filter(q => r20QstNorm(q.title).includes(want) || (want.length > 3 && want.includes(r20QstNorm(q.title))));
+      if (!hit.length) { showToast('Roll20 퀘스트: "' + D.n + '"를 저널에서 못 찾았어요.'); return; }
+      if (hit.length > 1) hit.sort((a, b) => (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1) || String(a.title).length - String(b.title).length);
+      const q = hit[0]; q.tags = Array.isArray(q.tags) ? q.tags : [];
+      if (st === 'take') { q.status = 'active'; q.tags = q.tags.filter(t => t !== '실패'); delete q.tlCand; }
+      else { q.status = 'completed'; if (st === 'fail') { if (!q.tags.includes('실패')) q.tags.push('실패'); } else q.tags = q.tags.filter(t => t !== '실패');
+        if (!(state.timeline && state.timeline.nodes && state.timeline.nodes[q.id])) q.tlCand = Date.now(); }
+      persistState(); try { renderQuests(); } catch (e) {} try { if (state.viewMode === 'timeline') renderTimeline(); } catch (e) {}
+      showToast('Roll20 → 퀘스트 "' + (q.title || '') + '" ' + (st === 'take' ? '진행 중' : st === 'fail' ? '실패' : '완료') + (q.tlCand ? ' · 타임라인 후보에 올렸어요' : '') + (hit.length > 1 ? ' (비슷한 이름 ' + hit.length + '개 중 하나)' : ''));
+    }
+    function r20SellDo(D) {   // Roll20 GM 카드에서 [승인]/[거절] → 저널을 열지 않고 처리 (저널 GM 화면이 켜져 있으면 바로, 아니면 다음에 열 때)
+      if (!AUTH_S.gm) return; const rid = String(D.rid); try { sellReqInject(); } catch (e) {}
+      const b = state.boardTex || {}, q = (b.sellReq || []).find(r => r.id === rid);
+      if (!q) { showToast('Roll20: 그 요청은 이미 처리됐거나 없어요.'); return; }
+      const pv = typeof plView === 'function' && plView(); if (pv) { showToast('Roll20 승인·거절은 GM 화면에서만 돼요.'); return; }
+      if (q.kind === 'buy') return shopBuyDecide(rid, !!D.ok, true);
+      if (D.ok) shopSellApprove(rid, Number(q.price) || 0); else shopSellReject(rid);
+    }
     function r20SessApply(D) {   // Roll20 세션 기록(전투·쓰러짐·발견·소모품…)을 보관하고 GM이면 세션 정리 창을 열어요
       try { const L = JSON.parse(localStorage.getItem('r20Sess') || '[]').filter(x => x && x.id !== D.id).slice(-5); L.push(Object.assign({}, D, { t: Date.now() })); localStorage.setItem('r20Sess', JSON.stringify(L)); } catch (e) {}
       if (AUTH_S.gm && !plView()) r20Wait(() => { try { sessSumOpen(); } catch (e) {} });
@@ -10621,7 +10645,9 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (d.type === 'jr' && d.t === 'eq' && d.d && d.d.pcs) r20Wait(() => r20EqApply(d.d.pcs));   // 2026-12-01: Roll20 !장착확인 → 저널 가방 장착과 비교
       if (d.type === 'jr' && d.t === 'bak' && d.d && d.d.s) r20Wait(() => r20BakSave(d.d));   // 2026-12-01: Roll20 Mod 상태 백업 → gm/modbak
       if (d.type === 'jr' && d.t === 'pub' && d.d && d.d.id) r20Wait(() => r20PubApply(String(d.d.id)));   // 2026-12-01: Roll20 [공개] → GM 보드 박스를 저널에 공개
-      if (d.type === 'jr' && d.t === 'ask' && d.d && d.d.t) r20AskApply(d.d);   // 2026-12-01: Roll20 !약속·!질문 → GM 보드 질문·약속 목록
+      if (d.type === 'jr' && d.t === 'ask' && d.d && d.d.t) r20AskApply(d.d);
+      if (d.type === 'jr' && d.t === 'qst' && d.d && d.d.n) r20Wait(() => r20QstApply(d.d));   // 2026-12-01: Roll20 !퀘스트 받음·완료·실패 → 퀘스트 상태 (완료는 타임라인 후보)
+      if (d.type === 'jr' && d.t === 'sell' && d.d && d.d.rid) r20Wait(() => r20SellDo(d.d));   // 2026-12-01: Roll20 판매·구매 요청 카드 [승인]·[거절]   // 2026-12-01: Roll20 !약속·!질문 → GM 보드 질문·약속 목록
       if (d.type === 'jr' && d.t === 'sess' && d.d) r20SessApply(d.d);   // 2026-12-01: Roll20 !세션정리 → 저널 세션 정리 한 장
       if (d.type === 'jr' && d.t === 'carto' && d.d && d.d.rid) r20TripPush({ rid: String(d.d.rid).replace(/[^\w]/g, ''), carto: 1, only: 1, t: Date.now() });   // 2026-12-01: Roll20 !지도 그림 → 그 경로를 겹선으로
       if (d.type === 'jr' && d.t === 'at' && d.d) r20Wait(() => r20PlaceApply(d.d));   // 2026-12-01: Roll20 장소 → 지도 파티 토큰
@@ -12222,12 +12248,12 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
       const old = document.getElementById('tl-scroll');
       const sx = old ? old.scrollLeft : 0, sy = old ? old.scrollTop : 0;
 
-      const unplaced = state.quests.filter(q => !tl.nodes[q.id]);
+      const unplaced = state.quests.filter(q => !tl.nodes[q.id]).sort((a, b) => (b.tlCand || 0) - (a.tlCand || 0));   // 2026-12-01: Roll20 !퀘스트 완료 → 맨 앞 후보
       const placedIds = Object.keys(tl.nodes);
 
       const tray = unplaced.length
         ? unplaced.map(q => `
-            <div class="tl-mini" title="${escapeHtml(q.title || '제목 없음')} — 타임라인에 올리기" onclick="tlPlaceQuest('${q.id}'); persistState(); renderTimeline();">${questTileHtml(q)}</div>`).join('')
+            <div class="tl-mini${q.tlCand ? ' tl-cand' : ''}" style="${q.tlCand ? 'outline:2px solid #b8893a;outline-offset:2px;border-radius:8px;' : ''}" title="${escapeHtml(q.title || '제목 없음')} — 타임라인에 올리기" onclick="tlPlaceQuest('${q.id}'); persistState(); renderTimeline();">${questTileHtml(q)}</div>`).join('')
         : '';
 
       const hint = tlConnectMode
