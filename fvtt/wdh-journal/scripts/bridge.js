@@ -59,7 +59,9 @@ function barDraw() {
 }
 
 // ---------- ① 가방: 아이템 수량 · 돈 ----------
-const isPc = (a) => a && ((a.type === 'character' && a.hasPlayerOwner) || a.type === 'group');
+// 변신(폴리모프·야수 형상 등)으로 생긴 임시 액터는 빼요
+const isTf = (a) => !!(a?.isPolymorphed || a?.flags?.dnd5e?.isPolymorphed || a?.flags?.dnd5e?.originalActor);
+const isPc = (a) => a && !isTf(a) && ((a.type === 'character' && a.hasPlayerOwner) || a.type === 'group');
 // Foundry 이름 → 저널 PC 이름 (설정 'PC 이름 짝'). 그룹 액터는 저널 공용 가방으로 보내요.
 function jn(a) {
   if (a && typeof a === 'object') { if (a.type === 'group') return '공용 가방'; a = a.name; }
