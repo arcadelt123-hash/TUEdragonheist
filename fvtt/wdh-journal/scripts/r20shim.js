@@ -19,7 +19,7 @@ export function makeShim(opts) {
   state.ParchmentCards = state.ParchmentCards || {};
   if (!state.ParchmentCards.journalUrl && opts.journalUrl) state.ParchmentCards.journalUrl = opts.journalUrl;
   // Foundry에서는 GM이 모든 귓속말을 이미 봐요 → Mod의 'GM에게 사본' 귓속말은 겹치니까 처음엔 꺼 둬요 (!pc set modspy on 으로 켜기)
-  const PCS = state.ParchmentCards; if (PCS.fvSeed !== 1) { PCS.modspy = false; PCS.spy = false; PCS.fvSeed = 1; }
+  const PCS = state.ParchmentCards; if ((PCS.fvSeed || 0) < 1) { PCS.modspy = false; PCS.spy = false; } if ((PCS.fvSeed || 0) < 2) { PCS.psOn = false; } PCS.fvSeed = 2;   // 행동판(미니 시트 핸드아웃)은 Foundry 시트가 있어서 끔
   let lastSaved = JSON.stringify({ state, mem: MEM });
   const save = async (force) => { if (!isMain()) return; const s = JSON.stringify({ state, mem: MEM }); if (!force && s === lastSaved) return; lastSaved = s; try { await game.settings.set(MID, 'r20state', JSON.parse(s)); } catch (e) { console.error('[Mod] 저장 실패', e); } };
   setInterval(save, 8000); window.addEventListener('beforeunload', () => save(true));
@@ -230,7 +230,7 @@ export function makeShim(opts) {
 
   // ---------- Campaign ----------
   let TURN_CUSTOM = null;
-  const turnorder = () => { const c = game.combat; if (!c) return TURN_CUSTOM || '[]'; const L = c.turns.map((x) => ({ id: x.tokenId || '', pr: x.initiative ?? '', custom: x.tokenId ? '' : x.name, _pageid: c.scene?.id || '' })); return JSON.stringify(L.slice(c.turn || 0).concat(L.slice(0, c.turn || 0))); };
+  const turnorder = () => { const c = game.combat; if (!c) return TURN_CUSTOM || '[]'; const L = c.turns.map((x) => ({ id: x.token ? tid(x.token) : (x.tokenId || ''), pr: x.initiative ?? '', custom: x.tokenId ? '' : x.name, _pageid: c.scene?.id || '' })); return JSON.stringify(L.slice(c.turn || 0).concat(L.slice(0, c.turn || 0))); };
   const campaign = wrap('campaign', 'root', (p) => {
     switch (p) {
       case 'playerpageid': return game.scenes.active?.id || ''; case 'turnorder': return turnorder();
@@ -394,7 +394,12 @@ export function makeShim(opts) {
   Hooks.on('updateActor', (a, ch) => { if (foundry.utils.hasProperty(ch, 'system.attributes.exhaustion')) smFire(a); });
   for (const sc of game.scenes) for (const t of sc.tokens) { try { SM_LAST.set(t.id, smNorm(smGet(t))); } catch (e) {} }
   Hooks.on('deleteToken', (t) => { if (isMain()) fire('destroy:graphic', tokW(t)); });
-  const turnFire = () => { if (isMain()) fire('change:campaign:turnorder', campaign, { turnorder: '' }); };
+  // 라운드는 Foundry 전투가 세요: Mod의 라운드 표시(S.tmk)를 Foundry 값에 맞춘 뒤 알려요
+  let lastOrder = '';
+  const turnFire = () => { if (!isMain()) return;
+    try { const c = game.combat, P = state.ParchmentCards; if (c && P) { P.tmk = P.tmk || {}; const T = c.turns || [], key = (x) => (x ? (x.token ? tid(x.token) : (x.tokenId || '')) + '|' + (x.tokenId ? '' : x.name) : '');
+      P.tmk.first = key(T[0]); P.tmk.last = key(T[c.turn || 0]); P.tmk.round = Math.max(1, c.round || 1); } } catch (e) {}
+    const prev = lastOrder; lastOrder = turnorder(); fire('change:campaign:turnorder', campaign, { turnorder: prev }); };
   for (const k of ['updateCombat', 'createCombatant', 'deleteCombatant', 'updateCombatant', 'deleteCombat', 'createCombat']) Hooks.on(k, turnFire);
   Hooks.on('updateScene', (sc, ch) => { if (isMain() && ch.active) fire('change:campaign:playerpageid', campaign, {}); });
   Hooks.on('userConnected', (u) => { if (isMain()) fire('change:player:_online', player(u), {}); });

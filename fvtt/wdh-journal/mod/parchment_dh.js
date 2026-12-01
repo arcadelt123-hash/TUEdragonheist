@@ -9353,7 +9353,7 @@ on('ready', () => {
   // 탁본·노트: 핸드아웃을 PL에게 보이면 모두에게 [탁본 뜨기] [노트에 적기] 카드. 누군가 성공하면 저널 '자료'에 원문, 아무도 안 하면 조금 변형된 기억.
   //  저널로 보내는 일은 저널 연동 블록(472)이 해요: 그쪽이 globalThis.__leiClue(hid, text)를 부르고, 성공하면 여기서 globalThis.__leiClueDone(hid)를 불러요.
   LE.clue = LE.clue || {};
-  const LE_NOTAK = /^(미니 |미니|전투 순서|몬스터 도감|여가|세션 기록|턴|불침번|전진 시계|하우스룰|현재 상태|파티 현황판|DUMP )/;
+  const LE_NOTAK = /^(미니 |미니|전투 순서|몬스터 도감|여가|세션 기록|턴|불침번|전진 시계|하우스룰|현재 상태|파티 현황판|DUMP |행동판)/;
   const leSeed = str => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return () => { h = (h * 1103515245 + 12345) | 0; return ((h >>> 8) & 0xffff) / 0x10000; }; };
   const leAlter = (text, hid) => { const rnd = leSeed('clue|' + hid); let t = String(text || ''); let nNum = 0;
     t = t.replace(/\d+/g, m => { if (nNum >= 2 || rnd() < 0.4) return m; nNum++; const v = +m, d = 1 + Math.floor(rnd() * 3); return String(Math.max(0, rnd() < 0.5 ? v - d : v + d)); });
