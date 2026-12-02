@@ -10706,6 +10706,11 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
           const e = ev.find(x => /세션|session|d&d|dnd|판델버|하이스트|heist/i.test(String(x.title || ''))) || ev[0]; if (e) next = { title: String(e.title || '').slice(0, 60), start: String(e.start), allDay: !!e.allDay }; } catch (e) {}
         window.fvPost({ type: 'fvInfo', quests, next, wander }); } catch (e) {} };
       window.fvInfoNow = go; setTimeout(go, 30000); setInterval(go, 10 * 60000);
+      // 2026-12-02: 공개 전 인물 이름 → Foundry 모듈. 같은 이름 토큰이 맵에 올라오면 GM에게 [공개]를 물어요 (Roll20에서는 확장이 하던 일)
+      let npcLast = ''; const npcGo = () => { try { if (!(AUTH_S && AUTH_S.gm && !plView())) return; gmDataWatch(); if (!GMD.ok) return;
+        const list = gmNpcList().map(n => ({ id: String(n.id), n: String(n.name || '').slice(0, 80) })).filter(x => x.n).slice(0, 400), j = JSON.stringify(list);
+        if (j === npcLast) return; npcLast = j; window.fvPost({ type: 'gmNpcs', list }); } catch (e) {} };
+      setTimeout(npcGo, 8000); setInterval(npcGo, 20000); setInterval(() => { npcLast = ''; }, 10 * 60000);
     })();
     window.addEventListener('message', e => {
       if (e.source !== window && !fvFrom(e)) return; const d = e.data; if (!d || d.src !== 'r20jh-ext') return;

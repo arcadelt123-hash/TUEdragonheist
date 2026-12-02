@@ -8,7 +8,7 @@ import { chatLogDialog } from './chatlog.js';
 const MID = 'wdh-journal';
 const DEF_URL = 'https://arcadelt123-hash.github.io/TUEdragonheist/';
 const PHYS = new Set(['weapon', 'equipment', 'consumable', 'tool', 'loot', 'container', 'backpack']);
-const LS = { q: 'wdhj_q', att: 'wdhj_att', music: 'wdhj_music' };
+const LS = { q: 'wdhj_q', att: 'wdhj_att', music: 'wdhj_music', npcs: 'wdhj_npcs' };
 
 const S = (k) => game.settings.get(MID, k);
 const isMain = () => game.user?.isGM && (!game.users.activeGM || game.users.activeGM.id === game.user.id);
@@ -68,6 +68,7 @@ function shopIn(cmd) {
 window.addEventListener('message', (e) => {
   if (e.origin !== jOrigin() || !isMain()) return; const d = e.data; if (!d || d.src !== 'r20jh-journal') return;
   if (typeof d.cmd === 'string') { if (/^!상점반영 /.test(d.cmd)) return void shopIn(d.cmd.slice(0, 100000)); if (/^!(장면|몬스터|이름공개|여행) [^\n]{1,80}$/.test(d.cmd)) modSend(d.cmd); return; }
+  if (d.type === 'gmNpcs' && Array.isArray(d.list)) { NPC.list = d.list.filter((x) => x && x.id && x.n).slice(0, 400).map((x) => ({ id: String(x.id).slice(0, 60), n: String(x.n).slice(0, 80) })); lsSet(LS.npcs, NPC.list); return; }
   const G = SHIM && SHIM.G; if (!G) return; const c = G.findObjs({ type: 'character', name: EXT_NM })[0]; if (!c) return;
   if (d.type === 'modRestore' && d.v && d.v.s) { const v = d.v; extAttr(G, c, 'jl_restore', '').set('current', JSON.stringify({ id: String(v.id || '').slice(0, 24), at: +v.at || Date.now(), why: String(v.why || '').slice(0, 40), s: String(v.s) })); return; }
   if (d.type === 'fvInfo') { const at = extAttr(G, c, 'jl_info', ''); let y = {}; try { y = JSON.parse(at.get('current') || '{}') || {}; } catch (x) {}
@@ -271,6 +272,30 @@ async function logSend() {
 // ---------- ④ 파티 위치 (활성 장면) ----------
 function pageSend(sc) { if (!sc || !S('page')) return; jSend({ type: 'r20page', id: sc.id, name: sc.navName || sc.name }); }
 function hookScene() { Hooks.on('updateScene', (sc, ch) => { if (isMain() && ch.active === true) pageSend(sc); }); }
+
+// ---------- ⑤ 공개 전 인물 토큰 → 저널 공개 묻기 (Roll20에서는 확장이 하던 일) ----------
+// 저널(GM)이 공개 전 인물 이름 목록을 보내 두면, 같은 이름 토큰이 맵에 올라올 때 [공개]를 물어요. 공개하면 저널 인물 도감으로 옮기고 이름표도 보이게 해요.
+const NPC = { list: lsGet(LS.npcs, []), asked: new Set() };
+const npcKey = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
+function hookNpcReveal() {
+  Hooks.on('createToken', (tok, o, uid) => {
+    if (!isMain() || uid !== game.user.id && !game.users.get(uid)?.isGM) return;
+    const ks = [npcKey(tok.name), npcKey(tok.actor?.name)].filter(Boolean); if (!ks.length) return;
+    const n = (NPC.list || []).find((x) => ks.includes(npcKey(x.n))); if (!n || NPC.asked.has(n.id)) return;
+    NPC.asked.add(n.id); setTimeout(() => npcAsk(n), 400);
+  });
+}
+async function npcAsk(n) {
+  const content = `<p>「${esc(n.n)}」 토큰이 맵에 올라왔어요. 저널 인물 도감에 공개할까요?</p><p style="font-size:12px;opacity:.75">공개하면 PL에게 보이고, 맵의 같은 이름 토큰 이름표도 보이게 돼요. 저널 창이 닫혀 있으면 열 때 반영해요.</p>`;
+  let ok = false;
+  try {
+    const DV = foundry.applications?.api?.DialogV2;
+    ok = DV ? await DV.confirm({ window: { title: '인물 공개' }, content, yes: { label: '공개' }, no: { label: '나중에' }, rejectClose: false }) : await Dialog.confirm({ title: '인물 공개', content });
+  } catch (e) { ok = false; }
+  if (!ok) return;
+  jSend({ type: 'npcReveal', id: n.id }); NPC.list = NPC.list.filter((x) => x.id !== n.id); lsSet(LS.npcs, NPC.list);
+  ui.notifications.info(`「${n.n}」 공개를 저널로 보냈어요.`);
+}
 
 // ---------- 채팅 명령 (GM) ----------
 function hookAsk() {
@@ -489,7 +514,7 @@ Hooks.once('init', () => {
   game.settings.register(MID, 'r20state', { scope: 'world', config: false, type: Object, default: {} });
 });
 Hooks.once('ready', () => {
-  hookBag(); hookMusic(); hookScene(); hookChat(); hookAsk(); hookModLinks();
+  hookBag(); hookMusic(); hookScene(); hookChat(); hookAsk(); hookModLinks(); hookNpcReveal();
   modLoad();
   if (!game.user.isGM) return;
   bagSeed(); barDraw(); attTick(); setInterval(attTick, 60000);
