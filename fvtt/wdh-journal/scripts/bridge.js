@@ -86,8 +86,8 @@ function barDraw() {
   let el = document.getElementById('wdhj-bar');
   if (!el) {
     el = document.createElement('div'); el.id = 'wdhj-bar';
-    el.innerHTML = '<span class="dot" title="저널 연결"></span><button data-a="open">저널</button><button data-a="log">세션 로그</button><button data-a="clog">채팅 로그</button><span class="q"></span>';
-    el.addEventListener('click', (e) => { const a = e.target?.dataset?.a; if (a === 'open') jOpen(); if (a === 'log') logSend(); if (a === 'clog') chatLogDialog(sessStart); });
+    el.innerHTML = '<span class="dot" title="저널 연결"></span><button data-a="open">저널</button><button data-a="log">세션 로그</button><button data-a="clog">채팅 로그</button><button data-a="sw" title="play ↔ test 서버 바꾸기 (전환 페이지, 아이디 gm)">서버 전환</button><span class="q"></span>';
+    el.addEventListener('click', (e) => { const a = e.target?.dataset?.a; if (a === 'open') jOpen(); if (a === 'log') logSend(); if (a === 'clog') chatLogDialog(sessStart); if (a === 'sw') window.open('https://play.thedragonheist.com/switch', 'wdh-switch'); });
     document.body.appendChild(el);
   }
   const on = !!(J.win && !J.win.closed && J.ready);
