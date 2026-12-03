@@ -699,7 +699,7 @@ on('ready', () => {
     const pend = AMMO_PEND[name];
     if (itemKind(item) === 'ammo' && pend && pend.item === item && Date.now() - pend.t < 20000) { /* v2.7.8: 탄약은 명중 카드에만 적어요 */ }
     else sendIt();
-    jbagPush(name, item, -1, '사용');
+    jbagPush(name, item, -1, '사용'); try { if (typeof globalThis.__crBtl === 'function') globalThis.__crBtl(name, item); } catch (e) {}
   };
   // 탄약은 공격 굴림에서만, 물약 등은 어떤 굴림이든(같은 아이템 3초 안 중복은 1번만) 셉니다
   const recent = {};
@@ -930,7 +930,7 @@ on('ready', () => {
           for (const ch of chs) for (const it of await sheetInventory(ch.id)) if (itemKind(it.name) === 'scroll') rows.push(`<div><b>${esc(ch.get('name'))}</b> ${esc(it.name)} ${smallBtn('읽기', `!두루마리 ${scrollQ(ch.get('name'))}|${scrollQ(it.name)}`)}</div>`);
           const html = scrollBox(rows.join('') || '가방에 두루마리가 없어요.'); gm ? toGM(html) : toWho(msg, html); })().catch(e => log(SCRIPT + ' scroll ' + e));
       }
-      if (!who || !mine(who)) return toWho(msg, line('', '내 캐릭터의 두루마리만 쓸 수 있어요.', '#777'));
+      if (!who || !(mine(who) || (sub === '대상' && parts[3] === '굴림' && (t0 => !!t0 && canControl(t0, msg.playerid))(getObj('graphic', parts[2]))))) return toWho(msg, line('', '내 캐릭터의 두루마리만 쓸 수 있어요.', '#777'));
       if (sub === '연결') { if (!gm) return; const sp = spellOf(parts[2]); if (!sp) return toGM(line('', `'${esc(parts[2] || '')}' 주문을 주문표에서 못 찾았어요. 영어 이름 그대로 적어 주세요.`, T.red)); S.scrollLink[who + '|' + item] = sp.n; return toGM(line('✓', `${esc(item)} → ${esc(sp.n)} 연결`, T.green)); }
       if (sub === '사용') return (async () => {
         const I = await scrollInfo(who, item); if (!I.sp) return scrollCard(who, item, msg);
@@ -953,6 +953,8 @@ on('ready', () => {
         if (D.k === 'a') { const ac = await midiAc(tok), d = randomInteger(20), tot = d + st[1], hit = d === 20 || (d !== 1 && ac != null && tot >= ac);
           return toAll(scrollBox(`<b>${esc(sp.n)}</b> → <b>${tn}</b><br>주문 명중 d20 ${d} +${st[1]} = <b>${tot}</b>${ac != null ? ` vs AC ${ac}` : ''} → <b style="color:${hit ? '#2e5e1e' : '#8a1c1c'};">${d === 20 ? '치명타!' : hit ? '명중' : '빗나감'}</b>` +
             (hit ? `<div style="margin-top:5px;">${icoBtn(ICO_H, `!두루마리 피해 ${q}|${d === 20 ? '치명' : '전부'}`, '피해 굴리기', d === 20 ? D.dice.replace(/^(\d+)d/, (x, n) => (2 * +n) + 'd') : D.dice)}</div>` : ''))); }
+        if (D.k === 's' && isPcTok(tok) && parts[3] !== '굴림') return sendFor(tok, scrollBox(`<b>${esc(sp.n)}</b> → <b>${tn}</b><br>${esc(D.ab)} 내성 DC ${st[0]}<div style="margin-top:5px;">${btn('내성 굴리기', `!두루마리 대상 ${q}|굴림`, '#e0761b')}</div>`));   // v2.10.82
+        if (D.k === 's' && parts[3] === '굴림') { S.scrollDone = S.scrollDone || {}; if (S.scrollDone[msg.content] && Date.now() - S.scrollDone[msg.content] < 600000) return; S.scrollDone[msg.content] = Date.now(); }
         if (D.k === 's') { const b = await saveBonus(tok, D.ab), d = randomInteger(20), tot = d + b, ok = tot >= st[0];
           const how = ok ? (D.half === '절반' ? '절반' : '없음') : '전부';
           return toAll(scrollBox(`<b>${esc(sp.n)}</b> → <b>${tn}</b><br>${esc(D.ab)} 내성 d20 ${d} ${b >= 0 ? '+' : ''}${b} = <b>${tot}</b> vs DC ${st[0]} → <b style="color:${ok ? '#2e5e1e' : '#8a1c1c'};">${ok ? '성공' : '실패'}</b>` +
@@ -1152,6 +1154,22 @@ on('ready', () => {
     return e.left ? `${e.left}라운드` : '';
   };
   // 시전자의 집중이 끝남(깨짐/지속 끝/쓰러짐) → 그 집중으로 건 상태 전부 해제
+  // v2.10.82 단편: 적(=PC 아닌 토큰)이 굴린 내성·상태이상은 GM에게만 보내고 [모두 보이기] 버튼 (!pc set npcsavehide off 로 끄기)
+  const gmHold = html => { S.hold = S.hold || {}; const now = Date.now(); Object.keys(S.hold).forEach(k => { if (now - S.hold[k].t > 6 * 3600000) delete S.hold[k]; });
+    const k = now.toString(36) + randomInteger(999); S.hold[k] = { h: html, t: now }; toGM(html + `<div style="margin:-2px 0 4px;text-align:right;">${smallBtn('모두 보이기', `!보이기 ${k}`)}</div>`); };
+  const npcSay = (tok, html) => (S.npcsavehide === false || isPcTok(tok)) ? sendFor(tok, html) : gmHold(html);
+  const CONC_PEND = {};   // v2.10.82: 집중 내성 [굴리기] 대기 (토큰 id → { dc, t })
+  on('chat:message', msg => { try { if (msg.type !== 'api') return; const a = String(msg.content || '').trim().split(/\s+/);
+    if (a[0] === '!보이기') { if (!playerIsGM(msg.playerid)) return; const x = S.hold && S.hold[a[1]]; if (!x) return toGM(line('', '이미 보였거나 너무 오래된 메시지예요.', '#777')); delete S.hold[a[1]]; return toAll(x.h); }
+    if (a[0] === '!pc' && a[1] === 'set' && a[2] === 'npcsavehide') { if (!playerIsGM(msg.playerid)) return; S.npcsavehide = a[3] !== 'off'; return toGM(line('', `적 내성·상태이상 GM에게만: <b>${S.npcsavehide ? '켜짐' : '꺼짐'}</b>`, '#777')); }
+    if (a[0] !== '!집중굴림') return; const tok = getObj('graphic', a[1]); if (!tok) return;
+    if (!playerIsGM(msg.playerid) && !canControl(tok, msg.playerid)) return toWho(msg, line('', '내 캐릭터의 집중 내성만 굴릴 수 있어요.', '#777'));
+    const p = CONC_PEND[tok.id]; if (!p) return toWho(msg, line('', '이미 굴렸거나 기다리는 집중 내성이 없어요.', '#777')); delete CONC_PEND[tok.id];
+    (async () => { const b = +(await saveBonus(tok, '건강').catch(() => 0)) || 0; let ex = 0; if (a[2] === '1') { const ch = getObj('character', tok.get('represents')); try { ex = ch ? (+(await abilMod(ch, '지능')) || 0) : 0; } catch (e) {} }
+      const d = randomInteger(20), tot = d + b + ex, ok = tot >= p.dc;
+      npcSay(tok, line('⏱', `<b>${esc(tokName(tok))}</b> 집중 내성 — ${d} ${b >= 0 ? '+' : '−'}${Math.abs(b)}${ex ? ` +${ex} 칼날노래` : ''} = <b>${tot}</b> vs DC ${p.dc} · <b style="color:${ok ? T.green : T.red};">${ok ? '집중 유지' : '집중 깨짐'}</b>`, ok ? T.green : T.red));
+      if (!ok) breakConcentration(tok, '깨짐 (내성 실패)'); })().catch(e => log(SCRIPT + ' 집중굴림: ' + e));
+  } catch (e) { log(SCRIPT + ' 집중굴림: ' + e); } });
   const breakConcentration = (caster, why) => {
     const linked = S.effects.filter(e => e.src === caster.id);
     S.effects = S.effects.filter(e => e.src !== caster.id && !(e.t === caster.id && e.k === CONC.k));
@@ -1215,8 +1233,8 @@ on('ready', () => {
     if (!isNaN(old) && cur < old && cur > 0 && hasMarker(tok, 'stopwatch')) {
       const dmg = old - cur, dc = Math.max(10, Math.floor(dmg / 2));   // v2.10.56: 2014 규칙은 상한 없음
       const bsg = (() => { try { const ch = getObj('character', tok.get('represents')); const v = ch && storeOf(ch); return !!(v && Object.values(((v.integrants || {}).integrants) || {}).some(x => x && x.type === 'Effect' && /bladesong/i.test(String(x.name || '')) && x._active === true)); } catch (e) { return false; } })();   // v2.9.6: 칼날노래 중이면 지능 수정치 더하기
-      sendFor(tok, line('⏱', `<b>${esc(tokName(tok))}</b> 집중 유지 — <b>건강 내성 DC ${dc}</b> (피해 ${dmg})${bsg ? ' <span style="color:#6b3d8a;">칼날노래: 굴림에 <b>+지능 수정치</b></span>' : ''} ` +
-        btn('실패: 집중 깨짐', `!상태 집중해제 ${tok.id}`, '#777').replace('padding:2px 8px', 'padding:0 5px').replace('font-size:12px', 'font-size:11px'), T.blue));
+      CONC_PEND[tok.id] = { dc, t: Date.now() }; sendFor(tok, line('⏱', `<b>${esc(tokName(tok))}</b> 집중 유지 — <b>건강 내성 DC ${dc}</b> (피해 ${dmg})${bsg ? ' <span style="color:#6b3d8a;">칼날노래: 굴림에 <b>+지능 수정치</b></span>' : ''} ` +
+        btn('굴리기', `!집중굴림 ${tok.id}${bsg ? ' 1' : ''}`, '#e0761b').replace('padding:2px 8px', 'padding:0 5px').replace('font-size:12px', 'font-size:11px') + ' ' + btn('실패: 집중 깨짐', `!상태 집중해제 ${tok.id}`, '#777').replace('padding:2px 8px', 'padding:0 5px').replace('font-size:12px', 'font-size:11px'), T.blue));
     }
   };
   on('change:graphic', (tok, prev) => {
@@ -2553,11 +2571,12 @@ on('ready', () => {
   const psQueue = cid => { if (!S.psOn || (!S.psHo[cid] && !S.msHo[cid])) return; clearTimeout(psTimer[cid]); psTimer[cid] = setTimeout(() => { const ch = getObj('character', cid); if (!ch) return; if (S.psHo[cid]) psSync(ch); if (S.msHo[cid]) msSync(ch); }, 1200); };
   on('change:attribute', a => { try { if (a.get('name') === 'store') psQueue(a.get('characterid')); } catch (e) {} });
   on('change:graphic', t => { try { const cid = t.get('represents'); if (cid && (S.psHo[cid] || S.msHo[cid])) psQueue(cid); } catch (e) {} });
+  const psOut = async (ch, pid, action, sid) => { try { PS_PEND[ch.get('name')] = { pid, t: Date.now() }; const r = await psTimeout(performAction({ characterId: ch.id, action, args: [sid, 'output'], playerId: pid }), 15000); if (r && r.error) { log(SCRIPT + ' psOut: ' + action + ' ' + String(r.error).slice(0, 200)); return false; } return true; } catch (e) { log(SCRIPT + ' psOut: ' + e); return false; } };   // v2.10.40 단편: 시트 원래 카드
   const psFake = (ch, pid, o) => { const nm = ch.get('name');
     const html = `<div class="dnd-2024"><div class="dnd-2024__header dnd-2024__header--Normal"><div class="meta__character-name">${esc(nm)}</div><div class="meta__header-subtitle">${esc(o.lvl || '')}</div><div class="header__title">${esc(o.title)}</div><div class="header__subtitle">${esc(o.sub || '')}</div></div>` +
       (o.heal != null ? `<div class="heal__breakdown">Heal Breakdown <span class="die__total die__total--preferred" data-result="${o.heal}">${o.heal}</span></div>` : '') + `<div class="dnd-2024__body">${esc(o.text || '')}</div></div>`;
     const m = { type: 'general', who: nm, playerid: pid, content: html, psFake: true };
-    if (!playerIsGM(pid) && !S.pc) { const t = casterTok(ch), hh = line('', `<b>${esc(nm)}</b> — <b>${esc(o.title)}</b>${o.lvl ? ` <span style="font-size:11px;">(${esc(o.lvl)})</span>` : ''}`, T.blue); if (t) sendFor(t, hh); else toAll(hh); }   // 굴림 다시 그리기가 꺼져 있으면 알림 한 줄
+    if (!S.pc) { const t = casterTok(ch), hh = line('', `<b>${esc(nm)}</b> — <b>${esc(o.title)}</b>${o.lvl ? ` <span style="font-size:11px;">(${esc(o.lvl)})</span>` : ''}`, T.blue); if (t) sendFor(t, hh); else toAll(hh); }   // 굴림 다시 그리기가 꺼져 있으면 알림 한 줄
     CHAT_H.forEach(f => { try { const r = f(m); if (r && r.catch) r.catch(e => log(SCRIPT + ' psFake: ' + e)); } catch (e) { log(SCRIPT + ' psFake: ' + (e && e.stack || e)); } }); };
   const psHealRoll = async (ch, I, id) => { const hl = psChild(I, id, 'Healing')[0]; if (!hl) return null; let t = 0; for (let i = 0; i < (+hl._diceCount || 1); i++) t += randomInteger(parseInt(String(hl.diceSize || 'd4').replace(/\D/g, ''), 10) || 4);
     if (hl.ability === 'auto') { const sab = psNum(await GC(ch.id, 'spell_attack_bonus')), pb = psNum(await GC(ch.id, 'pb')); if (sab != null && pb != null) t += sab - pb; } return t + (+hl._bonus || 0); };
@@ -2603,6 +2622,10 @@ on('ready', () => {
           if (fm[key]) { const old = getObj('ability', fm[key]); if (old) old.remove(); delete fm[key]; }
           else { const it = I.find(x => x.shortID === id && x.type === (k === 'atk' ? 'Attack' : k === 'cast' ? 'Spell' : 'Resource')); if (!it) return; fm[key] = createObj('ability', { characterid: ch.id, name: String(it.name).slice(0, 40), action: `!ps ${ch.id} ${k} ${id}`, istokenaction: true }).id; }
           await msSync(ch); return; }
+        if (kind === 'mi') { S.mi = S.mi || {}; const n = +S.mi[ch.id] || 0, t = casterTok(ch), say = h => { if (t) sendFor(t, h); else toAll(h); }, nm = esc(ch.get('name'));   // v2.10.40 거울 분신(Mirror Image)
+          if (!n) return toWho(msg, line('', `<b>${nm}</b> — 남은 분신이 없다.`, '#777'));
+          const ds = Array.from({ length: n }, () => randomInteger(6)), hit = ds.some(d => d >= 3); if (hit) S.mi[ch.id] = n - 1; if (!S.mi[ch.id]) delete S.mi[ch.id];
+          return say(line('', `<b>${nm}</b> — 분신 판정 d6×${n}: ${ds.join(', ')} → ${hit ? `<b>분신이 대신 맞고 사라졌다</b> (남은 분신 ${n - 1})` : '<b>3 이상이 없어 공격이 나에게 간다</b>'}` + (hit && n - 1 > 0 ? ` <a href="!ps ${ch.id} mi x" style="background-color:#3d5a8a;color:#fff;padding:1px 7px;border-radius:3px;border:none;">또 맞으면 판정</a>` : ''), hit ? T.green : T.red)); }
         if (kind === 'rest') return;   // v2.10.22: 휴식은 PL이 시트에서 직접 (예전 미니 시트 링크는 무시)
         if (kind === 'adv') { if (!/^(adv|dis)$/.test(arg)) return; const cur = S.msAdv[ch.id]; if (cur && cur.m === arg) delete S.msAdv[ch.id]; else S.msAdv[ch.id] = { m: arg, t: Date.now() }; await msSync(ch); return; }
         if (kind === 'roll' || kind === 'atk') PS_PEND[ch.get('name')] = { pid, t: Date.now() };
@@ -2613,10 +2636,24 @@ on('ready', () => {
           if (L > 0) { const sl = (await psSlots(ch)).filter(x => !x.pact && x.l >= L && x.left > 0).sort((a, b) => a.l - b.l)[0]; if (!sl) return toWho(msg, line('', `<b>${esc(sp.name)}</b> — 남은 주문 슬롯이 없어요.`, T.red));
             await psTimeout(setSheetItem(ch.id, `lvl${sl.l}_slots_expended`, sl.t - sl.left + 1), 8000); used = sl.l; }
           const heal = await psHealRoll(ch, I, sp._id), desc = strip(String(sp.description || '')).replace(/\s+/g, ' ').slice(0, 700);
+          if (/^mirror image$/i.test(String(sp.name || ''))) { S.mi = S.mi || {}; S.mi[ch.id] = 3; const t = casterTok(ch), h = line('', `<b>${esc(ch.get('name'))}</b> — 거울 분신 3개 (1분). 공격이 명중하면 판정: 분신마다 d6, 3 이상이 하나라도 나오면 분신 하나가 대신 맞고 사라진다. <a href="!ps ${ch.id} mi x" style="background-color:#3d5a8a;color:#fff;padding:1px 7px;border-radius:3px;border:none;">명중 때 분신 판정</a>`, T.blue); if (t) sendFor(t, h); else toAll(h); }
+          if (heal === null && await psOut(ch, pid, `repeating_spell-${L || 'cantrip'}`, arg)) { psQueue(ch.id); return; }
           psFake(ch, pid, { title: sp.name, lvl: L ? `Level ${used || L}` : 'Cantrip', sub: heal != null ? 'Healing' : (sp.school || ''), heal, text: `Casting Time: ${sp.castingTime || ''} Range: ${sp.range || ''} Duration: ${sp.duration || ''} Spell Description ${desc} Spell Details` }); psQueue(ch.id); return; }
         if (kind === 'res') { const r = I.find(x => x.type === 'Resource' && x.shortID === arg); if (!r) return; const v = +r.value || 0; if (v <= 0) return toWho(msg, line('', `<b>${esc(r.name)}</b> — 남은 횟수가 없어요.`, T.red));
-          const wr = await psTimeout(setComputed({ characterId: ch.id, property: 'repeating_resource', args: [arg, v - 1], playerId: pid }), 8000); if (wr === '__timeout') log(SCRIPT + ' ps: 자원 쓰기 응답 없음 ' + r.name);
+          let use = 1; const loh = /^lay on hands$/i.test(String(r.name || ''));
+          if (loh) { const n = parseInt(w[4], 10); if (!(n > 0)) { const bs = [1, 5, 10, v].filter((x, i, a) => x <= v && a.indexOf(x) === i).map(x => `<a href="!ps ${ch.id} res ${arg} ${x}" style="background-color:#7a5a20;color:#fff;padding:1px 7px;border-radius:3px;border:none;">${x === v && x > 10 ? '전부 ' : ''}${x}</a>`).join(' ');
+            return toWho(msg, line('', `<b>${esc(ch.get('name'))}</b> — 신성한 손길: 몇 점 쓸까요? (남은 ${v})<br>${bs}<br><span style="font-size:11px;">5점을 쓰면 회복 대신 중독 상태 하나를 없앨 수 있다.</span>`, T.blue)); } use = Math.min(n, v); }
+          const wr = await psTimeout(setComputed({ characterId: ch.id, property: 'repeating_resource', args: [arg, String(v - use)], playerId: pid }), 8000);   // v2.10.40: 숫자 0은 시트가 'index or ID' 오류로 거부
+          { const t = casterTok(ch), say = h => { if (t) sendFor(t, h); else toAll(h); };
+            if (loh) say(line('', `<b>${esc(ch.get('name'))}</b> — 신성한 손길 <b>${use}</b>점 (남은 ${v - use})`, T.green));
+            if (/^stone'?s endurance$/i.test(String(r.name || ''))) { const d = randomInteger(12), cm = psNum(await GC(ch.id, 'constitution_mod')) || 0; say(line('', `<b>${esc(ch.get('name'))}</b> — 돌의 인내 (반응): 받은 피해를 <b>${Math.max(0, d + cm)}</b> 줄인다 (d12 ${d} ${cm >= 0 ? '+' : '−'} ${Math.abs(cm)})`, T.green)); }
+            if (/^radiant soul$/i.test(String(r.name || ''))) { const pf = I.find(x => x._id === r.parentID), pb = /your level/i.test(String((pf && pf.description) || '')) ? (psNum(await GC(ch.id, 'level')) || 1) : (psNum(await GC(ch.id, 'pb')) || 2); say(line('', `<b>${esc(ch.get('name'))}</b> — 광휘의 영혼 (1분): 비행 속도 = 걷기 속도. 내 차례마다 한 번, 공격이나 주문 피해에 광휘 피해 <b>+${pb}</b>.`, T.blue)); }
+            const rg = /^harness divine power$/i.test(String(r.name || '')) ? '신성한 힘 끌어내기' : /^spell-refueling ring$/i.test(String(r.name || '')) ? '주문 재충전 반지' : '';
+            if (rg) { const pb = psNum(await GC(ch.id, 'pb')) || 2, lim = rg === '주문 재충전 반지' ? 3 : Math.ceil(pb / 2), sl = (await psSlots(ch)).filter(x => !x.pact && x.l <= lim && x.left < x.t).sort((p, q) => q.l - p.l)[0];
+              if (sl) { await psTimeout(setSheetItem(ch.id, `lvl${sl.l}_slots_expended`, Math.max(0, sl.t - sl.left - 1)), 8000); say(line('', `<b>${esc(ch.get('name'))}</b> — ${rg}: <b>${sl.l}레벨</b> 주문 슬롯 1개를 되찾았다 (${sl.left + 1}/${sl.t})`, T.green)); }
+              else say(line('', `<b>${esc(ch.get('name'))}</b> — ${rg}: 되찾을 ${lim}레벨 이하 슬롯이 없다 (모두 남아 있음)`, '#777')); } } if (wr === '__timeout') log(SCRIPT + ' ps: 자원 쓰기 응답 없음 ' + r.name);
           const heal = await psHealRoll(ch, I, r._id), par = I.find(x => x._id === r.parentID), desc = strip(String((par && par.description) || r.description || '')).replace(/\s+/g, ' ').slice(0, 500);
+          if (heal === null && par && par.type === 'Features' && par.shortID && await psOut(ch, pid, 'repeating_trait', par.shortID)) { psQueue(ch.id); return; }
           psFake(ch, pid, { title: r.name, sub: heal != null ? 'Healing' : 'Feature', heal, text: desc }); psQueue(ch.id); return; }
       })().catch(e => { log(SCRIPT + ' ps: ' + (e && e.stack || e)); toWho(msg, line('', '행동판 처리 중 오류가 났어요. GM에게 알려 주세요.', T.red)); });
     } catch (e) { log(SCRIPT + ' ps: ' + e); } });
@@ -3511,7 +3548,7 @@ on('ready', () => {
     const prev = old ? old.prev : LPROPS.reduce((m, k) => { const v = tok.get(k); if (v !== undefined) m[k] = v; return m; }, {});
     S.lights = S.lights.filter(x => x.t !== tok.id);
     S.lights.push({ t: tok.id, k: kind, left: LIGHTS[kind].sec, prev, low: false, ch: tok.get('represents') || '' });
-    lightApply(tok, LIGHTS[kind]);
+    lightApply(tok, LIGHTS[kind]); g488Col(tok, kind);   // v2.10.488 빛 색
   };
   const lightOff = tok => {
     const e = S.lights.find(x => x.t === tok.id);
@@ -3983,7 +4020,7 @@ on('ready', () => {
       let r;
       if (!a.ready) r = { t: t.id, d: null, b: null, total: null, ok: null, pend: true };   // v2.6.4: 자리 확정 전에는 안 굴려요
       else if (a.abil !== '없음' && S.aoePcRoll !== false && isPcTok(t)) r = { t: t.id, d: null, b: null, total: null, ok: null, wait: true };   // v2.5.5: PC는 귓속말로 직접 굴림
-      else { const b = a.abil === '없음' ? 0 : await saveBonus(t, a.abil); const d = randomInteger(20), total = d + b; r = { t: t.id, d, b, total, ok: a.abil !== '없음' && total >= a.dc }; }
+      else { const b = a.abil === '없음' ? 0 : await saveBonus(t, a.abil); const d = a.abil === '없음' ? randomInteger(20) : sv489D(t, { title: a.name, abil: a.abil, cs: (aoeCsOf(a) || []).map(x => x.ko || x.m) }), total = d + b; r = { t: t.id, d, b, total, ok: a.abil !== '없음' && total >= a.dc }; }
       // v2.9.2: 제외는 자리를 옮기거나 [시전]해도 그대로 · 대상 선택 주문은 아군을 미리 제외 · 제외된 PC에게는 내성 요청 안 함
       const ex = o ? !!o.ex : aoeChoiceEx(a, caster, t);
       if (ex) { r.ex = true; if (!o) { r.auto = true; try { pickMark(t, 'ex', true); } catch (e) {} } if (r.wait) { r.wait = false; r.askLater = true; } }
@@ -4025,7 +4062,7 @@ on('ready', () => {
       `<b style="color:${x.ok ? T.green : T.red};">${x.ok ? '성공' : '실패'}</b>${how ? ` <span style="font-size:11px;color:${T.muted};">${esc(how)}</span>` : ''}`, x.ok ? T.green : T.red));
     toGM(aoeCard());
   };
-  const aoeRollFor = async (x, how) => { const t = tokById(x.t); if (!t) return; const b = await saveBonus(t, S.aoe.abil), d = randomInteger(20); aoeSaveDone(x, d, b, d + b, how); };
+  const aoeRollFor = async (x, how) => { const t = tokById(x.t); if (!t) return; const b = await saveBonus(t, S.aoe.abil), d = sv489D(t, { title: S.aoe.name, abil: S.aoe.abil, cs: (aoeCsOf(S.aoe) || []).map(c => c.ko || c.m) }); aoeSaveDone(x, d, b, d + b, how); };
   const featCache = {};
   const featHas = (charName, re) => { const ch = findChar(charName); if (!ch) return false; const k = ch.id + re.source, c = featCache[k]; if (c && Date.now() - c.t < 60000) return c.v;
     let v = false; try { v = findObjs({ type: 'attribute', characterid: ch.id }).some(at => re.test(String(at.get('current') || '').slice(0, 2000000)) || re.test(String(at.get('name') || ''))); } catch (e) { v = false; }
@@ -5889,13 +5926,13 @@ on('ready', () => {
   } catch (e) { log(SCRIPT + ' 쓰러진 적: ' + e); } });
   // --- 시간대 밝기
   const TOD_LV = [0.5, 1, 1, 1, 0.5, 0.3, 0, 0, 0, 0, 0];
-  const todKey = () => Campaign().get('playerpageid') + '|' + CAL.tod;
+  const todKey = () => Campaign().get('playerpageid') + '|' + CAL.tod + (/안개/.test(String(CAL.weather || '')) && (S.g488 || {}).wxLight !== false ? '|fog' : '');   // v2.10.488 안개
   if (S.todLast === undefined) S.todLast = todKey();   // 처음 깔 때는 지금 맵을 안 바꿔요
   const todApply = force => { try {
     if (S.todLight === false) return; const pid = Campaign().get('playerpageid'), pg = getObj('page', pid); if (!pg) return; const key = todKey(); if (!force && S.todLast === key) return; S.todLast = key;
     if (S.todPages[pid] === undefined) S.todPages[pid] = !!(pg.get('dynamic_lighting_enabled') && pg.get('daylight_mode_enabled'));
     if (!S.todPages[pid] || !pg.get('dynamic_lighting_enabled')) return;
-    const lv = TOD_LV[CAL.tod] == null ? 1 : TOD_LV[CAL.tod];
+    const lv = (TOD_LV[CAL.tod] == null ? 1 : TOD_LV[CAL.tod]) * (/안개/.test(String(CAL.weather || '')) && (S.g488 || {}).wxLight !== false ? 0.75 : 1);
     if (lv <= 0) pg.set({ daylight_mode_enabled: false }); else pg.set({ daylight_mode_enabled: true, daylightModeOpacity: lv });
     toGM(line('', `${esc(pg.get('name'))} 밝기 — ${esc(TODS[CAL.tod] || '')}: <b>${lv <= 0 ? '밤 (Daylight 끔)' : Math.round(lv * 100) + '%'}</b> ${smallBtn('이 맵은 그대로 두기', '!밝기 끔')}`, '#555'));
   } catch (e) { log(SCRIPT + ' 밝기: ' + e); } };
@@ -6930,9 +6967,16 @@ on('ready', () => {
     // --- 극한 날씨 (DMG 2014): 혹한 = 1시간마다 건강 내성 DC 10, 폭염 = DC 5부터 1시간마다 +1. 실패마다 탈진 1
     const XW = { '혹한': { dc: h => 10, why: '방한 장비가 있거나 냉기 저항·면역이면 자동 성공 · 추위에 적응한 생물도' },
                  '폭염': { dc: h => 5 + h, why: '물을 충분히 마시면 자동 성공 · 평갑·중갑이나 두꺼운 옷은 불리 · 화염 저항·면역이면 자동 성공' } };
+    const XW_PEND = {}; let XW_SEQ = 0;   // v2.10.82: PL이 직접 굴림
     globalThis.__xwBtn = w => XW[w] ? ' ' + smallBtn('건강 내성 굴리기', `!극한 ${w} ?{몇 시간?|1}`) : '';
     on('chat:message', msg => { try {
       if (msg.type !== 'api') return; const a = String(msg.content || '').trim().split(/\s+/); if (a[0] !== '!극한') return;
+      if (a[1] === '굴림') { const Q = XW_PEND[a[2]]; if (!Q) return toWho(msg, line('', '이미 굴렸거나 지난 요청이에요.', '#777')); const ch = getObj('character', Q.cid); if (!ch) return;
+        if (!playerIsGM(msg.playerid) && !String(ch.get('controlledby') || '').split(',').some(x => x === 'all' || x === msg.playerid)) return toWho(msg, line('', '내 캐릭터만 굴릴 수 있어요.', '#777')); delete XW_PEND[a[2]];
+        (async () => { const t = casterTok(ch), sb = (t ? await saveBonus(t, '건강') : 0) - globalThis.__exhPen(ch); let fail = 0; const rs = [];
+          for (let h = 0; h < Q.hrs; h++) { const d = randomInteger(20), tot = d + (+sb || 0), dc = XW[Q.w].dc(h), ok = tot >= dc; if (!ok) fail++; rs.push(`<span style="color:${ok ? T.green : T.red};">${tot}</span>`); }
+          toAll(line('', `<b>${esc(ch.get('name'))}</b> ${Q.w} 건강 내성 ${rs.join(' · ')}${fail ? ` → <b style="color:${T.red};">탈진 +${fail}</b>` : ' → 버팀'}`, fail ? T.red : T.green));
+          if (fail && t) toGM(line('', `${esc(ch.get('name'))} ${smallBtn('탈진 +' + fail, `!극한 적용 ${t.id} ${fail}`)}<br><span style="font-size:11px;">${XW[Q.w].why} — 해당하면 적용하지 마세요.</span>`, T.blue)); })().catch(e => log(SCRIPT + ' 극한: ' + e)); return; }
       if (!playerIsGM(msg.playerid)) return;
       if (a[1] === '적용') {   // !극한 적용 <토큰> <n>
         const t = getObj('graphic', a[2]), n = Math.max(0, parseInt(a[3], 10) || 0); if (!t || !n || !EXH) return;
@@ -6946,6 +6990,7 @@ on('ready', () => {
         const rows = [], gm = [];
         for (const ch of pcs) {
           { const gear = globalThis.__xwGear ? globalThis.__xwGear(ch, w) : ''; if (gear) { rows.push(`<div style="font-size:12px;"><b>${esc(ch.get('name'))}</b> ${esc(gear)} 있음 → <b style="color:${T.green};">자동 성공</b></div>`); continue; } }   /* v2.10.65: 방한복·물 */
+          if (S.xwPcRoll !== false) { const k = Date.now().toString(36) + (++XW_SEQ); XW_PEND[k] = { cid: ch.id, w, hrs }; rows.push(`<div style="font-size:12px;"><b>${esc(ch.get('name'))}</b> ${smallBtn(`건강 내성 ${hrs}번 굴리기`, `!극한 굴림 ${k}`)}</div>`); continue; }   // v2.10.82
           const t = casterTok(ch); const sb = (t ? await saveBonus(t, '건강') : 0) - globalThis.__exhPen(ch); let fail = 0; const rs = [];
           for (let h = 0; h < hrs; h++) { const d = randomInteger(20), tot = d + (+sb || 0), dc = XW[w].dc(h), ok = tot >= dc; if (!ok) fail++; rs.push(`<span style="color:${ok ? T.green : T.red};">${tot}</span>`); }
           rows.push(`<div style="font-size:12px;"><b>${esc(ch.get('name'))}</b> ${rs.join(' · ')}${fail ? ` → <b style="color:${T.red};">탈진 +${fail}</b>` : ' → 버팀'}</div>`);
@@ -6953,7 +6998,7 @@ on('ready', () => {
         }
         const dcTxt = w === '혹한' ? 'DC 10' : `DC 5부터 시간마다 +1 (${5}~${5 + hrs - 1})`;
         toAll(box(head(`${w} · ${hrs}시간 · 건강 내성 ${dcTxt}`, T.enemy) + body(rows.join('') || '<div style="font-size:12px;">파티 캐릭터가 없어요</div>', 'padding:5px 10px;')));
-        toGM(line('', (gm.length ? gm.join('<br>') + '<br>' : '모두 버텼어요.<br>') + `<span style="font-size:11px;">${XW[w].why} — 해당 PC는 적용하지 마세요.</span>`, T.blue));
+        toGM(line('', (gm.length ? gm.join('<br>') + '<br>' : S.xwPcRoll !== false ? 'PL이 각자 굴리면 탈진 버튼이 여기로 와요.<br>' : '모두 버텼어요.<br>') + `<span style="font-size:11px;">${XW[w].why} — 해당 PC는 적용하지 마세요.</span>`, T.blue));
       })().catch(e => log(SCRIPT + ' 극한: ' + e));
     } catch (e) { log(SCRIPT + ' 극한: ' + e); } });
   })();
@@ -8029,21 +8074,21 @@ on('ready', () => {
     alch: ['연금술 도구', '지능', /연금술|alchemist/i], poison: ['독 제조 도구', '지능', /독\s*제조|poisoner/i], smith: ['대장 도구', '근력', /대장|smith'?s\s*tools/i],
     call: ['서예가 도구', '민첩', /서예|calligrapher/i] };
   // 재료 종류 (판델버 제작표 문서 "재료는 종류로 셈해요"). 특별 재료(CR_SP)는 그 재료를 콕 집은 줄에만 써요.
-  const CR_NOT = /갑옷|armor|도구|tools?\b|kit\b|키트|화살통|물주머니|quiver|waterskin|화살|arrows?\b|볼트|bolts?\b|짧은활|긴활|bow\b|물약|potion|활시위|장식|목걸이|펜던트|부적|망토|연고|화염병|연막탄/i;
-  const CR_SP = /그리폰|히포그리프|흰\s*사슴|바다\s*진주|에테르|얼음\s*속\s*수정|검은\s*연꽃|파이어\s*라이컨|유황|등불\s*버섯/;
+  const CR_NOT = /갑옷|armor|도구|tools?\b|kit\b|키트|화살통|물주머니|quiver|waterskin|화살(?!깃|촉)|arrows?\b|볼트|bolts?\b|짧은활|긴활|bow\b|물약|potion|활시위|장식|목걸이|펜던트|부적|망토|연고|화염병|연막탄/i;
+  const CR_SP = /(그리폰|히포그리프)\s*깃털|흰\s*사슴|바다\s*진주|에테르|얼음\s*속\s*수정|검은\s*연꽃|파이어\s*라이컨|유황|등불\s*버섯/;
   const CR_K = { hard: ['단단한 나무', /주목|판자|옹이|옥이|거북\s*등|고래\s*뼈|단단한\s*나무/],
     stick: ['가지', /가지|갈대|유목|떠내려온\s*노|지팡이|장작|부서진\s*상자|트릴리맥\s*줄기/],
-    feather: ['깃털', /깃털|날개\s*막/], big: ['큰 새 깃털', /(매|독수리|갈매기|왜가리)\s*깃털|큰\s*새/],
-    tip: ['촉 재료', /고철|쇳조각|못\b|편자|부싯돌|흑요석|뼈|조개|상어\s*이빨|로테\s*뿔|촉\s*재료/], bone: ['뼈나 조개껍데기', /뼈|조개/],
+    feather: ['깃털', /깃털|솜털|날개\s*막/], big: ['큰 새 깃털', /(매|독수리|갈매기|왜가리)\s*깃털|큰\s*새/],
+    tip: ['촉 재료', /고철|쇳조각|쇳돌|화살촉|버클|못(?=$|\s|\()|편자|부싯돌|흑요석|뼈|조개|상어\s*이빨|로테\s*뿔|촉\s*재료/], bone: ['뼈나 조개껍데기', /뼈|조개/],
     cord: ['끈', /힘줄|거미줄|섬유|낚싯줄|그물|양털\s*실|끈/], silk: ['거미줄 실', /거미줄/],
-    hide: ['가죽', /가죽|마구|장갑|트릴리맥\s*갓/], oil: ['기름·송진', /송진|밀랍|지방|기름|양초\s*토막|이탄/],
+    hide: ['가죽', /가죽|마구(?!\s*(버클|고리))|장갑|트릴리맥\s*갓/], oil: ['기름·송진', /송진|밀랍|지방|기름|양초\s*토막|이탄/],
     heal: ['치유 약초', /은잎풀|국화\s*약초|버드나무\s*껍질|로즈힙|캐모마일|블루캡|치유\s*약초/], bitter: ['쓴 약초', /쓴뿌리|편모\s*뿌리|해마|두꺼비\s*피부|파이어\s*라이컨|구아노|쓴\s*약초/],
-    salt: ['소금·보존', /소금|해초/], gem: ['장신구 재료', /진주층|상어\s*이빨|수정|바다\s*유리|호박|구리성|화석|알록달록한\s*깃털|장신구\s*재료/], meat: ['고기', /고기|토끼|물고기|연어|장어|물새|사냥감|meat/i],
-    cloth: ['천', /천막|앞치마|양말|리본|모자|양털\s*뭉치|그물\s*조각|천\b|천\s*조각|헝겊/], bottle: ['빈 병', /병/], noise: ['소리 나는 것', /방울|조개|사슬\s*고리|단추/],
-    spore: ['버섯 포자 가루나 이탄', /포자|이탄/], sporeOnly: ['버섯 포자 가루', /포자/], straw: ['마른 짚', /짚/], food: ['약초·음식', /약초|은잎풀|쓴뿌리|버섯|열매|베리|뿌리|알\b|고기|생선|식량|잎/],
+    salt: ['소금·보존', /소금|해초/], gem: ['장신구 재료', /진주층|상어\s*이빨|수정|바다\s*유리|빛나는\s*호박|호박\s*조각|구리성|\(장신구\)|불가사리|묵주\s*알|잠자리\s*날개|말\s*갈기|에델바이스|화석|알록달록한\s*깃털|장신구\s*재료/], meat: ['고기', /고기|토끼|물고기|연어|장어|물새(?!\s*깃털)|사냥감|송어|피라미|모래무지|농어|잉어|메기|붕어|강꼬치|청어|고등어|대구|넙치|전갱이|가자미|곤들매기|빙어|모샘치|가물치|미꾸라지|meat/i],
+    cloth: ['천', /(?<!은빛\s*)(양|짐승|산양|수달)\s*털(?!\s*실)|천막|앞치마|양말|리본|모자|양털\s*뭉치|그물\s*조각|(^|\s)천($|\s*\()|천\s*조각|헝겊/], bottle: ['빈 병', /병/], noise: ['소리 나는 것', /방울|조개|사슬\s*고리|단추/],
+    spore: ['버섯 포자 가루나 이탄', /포자|이탄/], sporeOnly: ['버섯 포자 가루', /포자/], straw: ['마른 짚', /짚/], food: ['약초·음식', /약초|은잎풀|쓴뿌리|버섯|열매|베리|뿌리|(?<!묵주\s*)알(?=$|\s|\()|^호박($|\s*\()|고기|생선|식량|잎/],
     pshell: ['진주층 조개', /진주층/], shark: ['상어 이빨', /상어\s*이빨/], tusk: ['엄니', /엄니/], horn: ['뿔', /(사슴|산양)?\s*뿔/], crystal: ['수정 조각', /수정/],
     // 특별 재료
-    arrow: ['화살', /^(화살|arrows?)(\s*\(.*\))?$/i, 1], griffon: ['그리폰 깃털', /그리폰/, 1], gh: ['그리폰·히포그리프 깃털', /그리폰|히포그리프/, 1],
+    arrow: ['화살', /^(화살|arrows?)(\s*\(.*\))?$/i, 1], griffon: ['그리폰 깃털', /그리폰\s*깃털/, 1], gh: ['그리폰·히포그리프 깃털', /(그리폰|히포그리프)\s*깃털/, 1],
     glow: ['등불버섯', /등불\s*버섯/, 1], fire: ['파이어 라이컨', /파이어\s*라이컨/, 1], ether: ['에테르 섞인 수정', /에테르/, 1], ice: ['얼음 속 수정', /얼음\s*속\s*수정/, 1],
     lotus: ['검은 연꽃 꽃잎', /검은\s*연꽃/, 1], sulfur: ['유황 가루', /유황/, 1], toad: ['독 있는 두꺼비 피부', /두꺼비\s*피부/], whorn: ['흰 사슴 뿔', /흰\s*사슴\s*뿔/, 1], pearl: ['바다 진주', /바다\s*진주/, 1] };
   // 제작표: [이름, [[종류, 개수]], 도구 키('' = 도구 없음), DC(0 = 자동), 저녁 수(4 = 하루), [결과 이름, 개수], gp, 옵션 {town: 판달린에서만, arc: 비전학 필요, spell: 주문 대신}]
@@ -8132,7 +8177,7 @@ on('ready', () => {
   const crEvUse = (ch, n) => { const d = crToday(), e = CR.ev[ch.id]; CR.ev[ch.id] = e && e.d === d ? { d, n: e.n + n } : { d, n }; };
   // 재료 고르기: 종류마다 가방 줄에서 개수만큼 (같은 줄을 두 번 쓰지 않음)
   const crPick = (ch, rc) => { const bag = crBag(ch), left = bag.map(x => x[1]), use = [], miss = [];
-    rc[1].forEach(([k, n]) => { const K = CR_K[k]; let need = n; bag.forEach((x, i) => { if (!need || !left[i] || !K[1].test(x[0])) return; if (!K[2] && (CR_NOT.test(x[0]) || CR_SP.test(x[0]))) return;
+    rc[1].forEach(([k, n]) => { const K = CR_K[k]; let need = n; bag.forEach((x, i) => { if (!need || !left[i] || !K[1].test(x[0])) return; if (!K[2] && (CR_NOT.test(x[0]) || crSpX(x[0]))) return;
         const t = Math.min(need, left[i]); left[i] -= t; need -= t; use.push([x[0], t]); });
       if (need) miss.push(`${K[0]} ${need}`); });
     const M = {}; use.forEach(([nm, n]) => { M[nm] = (M[nm] || 0) + n; }); return { ok: !miss.length, miss, use: Object.entries(M) }; };
@@ -8143,9 +8188,9 @@ on('ready', () => {
   const crEvTxt = rc => crOpt(rc).town ? '판달린 하루' : rc[4] >= 4 ? `${rc[4] / 4}일 (저녁 ${rc[4]})` : `저녁 ${rc[4]}`;
   const crAuto = rc => !rc[2] || rc[3] <= 10;
   // --- 판델버 제작표 카드
-  const crTblCard = ch => { const evL = crEvLeft(ch), w = CR.wip[ch.id], rows = CR_T.map((rc, i) => { if (typeof globalThis.__crKnown === 'function' && globalThis.__crKnown(ch, rc[0], i) === false) return { ok: false, hide: true, h: '' }; const p = crPick(ch, rc), tool = rc[2], O = crOpt(rc), hasT = crHasTool(ch, tool), town = !O.town || crTown();
+  const crTblCard = ch => { const evL = crEvLeft(ch), w = CR.wip[ch.id], rows = CR_T.map((rc, i) => { if (crHid(ch, rc, i)) return { ok: false, hide: true, h: '' }; const p = crPick(ch, rc), tool = rc[2], O = crOpt(rc), hasT = crHasTool(ch, tool), town = !O.town || crTown();
       const why = !p.ok ? p.miss.join(', ') : !hasT ? `${CR_TOOL[tool][0]} 없음` : !town ? '판달린에서만' : '';
-      const meta = `${tool ? CR_TOOL[tool][0] : '도구 없이'} · ${crAuto(rc) ? '판정 없음' : `DC ${rc[3]}${crProf(ch, tool) ? ' (숙련: 유리)' : ''}`} · ${crEvTxt(rc)}${rc[6] ? ` · ${rc[6]} gp` : ''}${O.arc ? ' · 비전학 숙련' : ''}${O.spell ? ` · 날마다 ${O.spell} 준비` : ''}`;
+      const meta = `${tool ? CR_TOOL[tool][0] : '도구 없이'} · ${crAuto(rc) ? '판정 없음' : `DC ${rc[3]}${crProf(ch, tool) ? ' (숙련: 유리)' : ''}`} · ${crEvTxt(rc)}${rc[6] ? ` · ${rc[6]} gp` : ''}${O.arc ? ' · 비전학 숙련' : ''}${O.spell ? ` · 날마다 ${O.spell} 준비` : ''}${crTrHint(ch, rc, p)}`;
       return { ok: !why, h: why ? `${esc(rc[0])} <span style="font-size:10px;">(${esc(why)})</span>` : `<div style="margin:2px 0;">${btn(esc(rc[0]), `!제작 만듦 ${ch.id} ${i}`, CR_C)} <span style="font-size:11px;">${esc(meta)}</span></div>` }; });
     const ok = rows.filter(r => r.ok).map(r => r.h).join(''), no = rows.filter(r => !r.ok && !r.hide).map(r => r.h).join(' · ');
     const wipH = w ? `<div style="font-size:12px;">진행 중: <b>${esc(CR_T[w.r][0])}</b> ${w.n}/${CR_T[w.r][4]} 저녁 ${btn('이어서', `!제작 만듦 ${ch.id} ${w.r}`, CR_C)} ${smallBtn('그만두기', `!제작 그만 ${ch.id}`)}</div>` : '';
@@ -8160,7 +8205,7 @@ on('ready', () => {
     const cont = open.map(r => btn(`이어서 ${esc(r.name)}`, `!제작 작업|${ch.id}|${r.ck || 'gear'}|?{며칠 일할까요?|1}|${qsafe(r.name)}|0|?{조수|없음,1|1명,2}`, '#5a4a2a')).join('');
     return `<div style="font-size:12px;margin:6px 0 2px;"><b>긴 작업 (2024 규칙)</b>${DT.n ? ` · 다운타임 ${DT.left[ch.id] || 0}일 남음` : ''}</div><div>${crLongBtns(ch)}${cont}</div>` +
       `<div style="font-size:11px;color:${T.muted};">장비: 값÷10일, 재료비 절반 · ${CR.tbl && CR.pot ? '' : '치유 물약 1일 25 gp (약초상 도구) · '}스크롤: 비전학이나 서예가 도구, 날마다 주문 준비 · 마법 물품: 비전학 + 도구. 비용은 시작할 때 내요.</div>`; };
-  const crCard = ch => box(body(`<div style="font-size:13px;"><b>제작</b> · ${esc(ch.get('name'))}</div>` + (CR.tbl ? crTblCard(ch) : '') + crLongCard(ch), 'padding:6px 10px;'));
+  const crCard = ch => box(body(`<div style="font-size:13px;"><b>제작</b> · ${esc(ch.get('name'))}</div>` + (CR.tbl ? crTblCard(ch) : '') + crLongCard(ch) + (CR.tbl ? crBtlCard(ch) : '') + (typeof globalThis.__svBtn === 'function' ? globalThis.__svBtn(ch) : ''), 'padding:6px 10px;'));
   // --- 2024 긴 작업 (다운타임 기록 DT.rec에 같이 쌓여 저널 시트로 가요)
   const crPlan = (ck, name, val) => { if (ck === 'gear') { const p = Math.max(0, parseFloat(val) || 0); if (!(p > 0)) return null; return { days: Math.max(1, Math.ceil(p / 10)), gp: Math.floor(p / 2), t: `장비 · 값 ${crGp(p)}` }; }
     if (ck === 'pot') return { days: 1, gp: 25, t: '약초상 도구 · 25 gp' };
@@ -8189,7 +8234,7 @@ on('ready', () => {
     if (inDt) return dtNote(ch, h);
     crTell(ch, line('', h, CR_C)); toGM(line('', `${h}<br><span style="font-size:11px;">다운타임 밖이라 날짜는 그대로예요.</span> ${btn(`날짜 ${use}일 넘기기`, `!시간 ${use}`, T.blue)}`, CR_C)); };
   // --- 판델버 제작표: 저녁 작업 + 도구 판정
-  const crMake = async (msg, ch, i) => { const rc = CR_T[i]; if (!rc) return; if (!CR.tbl) return toWho(msg, line('', '이 게임에서는 제작표를 쓰지 않아요.', '#777'));
+  const crMake = async (msg, ch, i) => { const rc = CR_T[i]; if (!rc) return; if (!crBookOk(ch, rc)) return crTell(ch, line('', `${esc(crBookOf(rc))}이(가) 있어야 만들 수 있어요.`, '#777')); if (!CR.tbl) return toWho(msg, line('', '이 게임에서는 제작표를 쓰지 않아요.', '#777'));
     const who = `<b>${esc(ch.get('name'))}</b>`, tool = rc[2], O = crOpt(rc);
     if (O.town && !crTown()) return crTell(ch, line('', `${esc(rc[0])}는 판달린에서 하루를 통째로 써야 만들어요.`, '#777'));
     if (!crHasTool(ch, tool)) return crTell(ch, line('', `${CR_TOOL[tool][0]}가 없어서 못 만들어요. 바르텐 상점에서 살 수 있어요.`, '#777'));
@@ -8203,8 +8248,8 @@ on('ready', () => {
     const useTxt = pk.use.map(([n, k]) => `${esc(n)} ${k}`).join(', ') + (rc[6] ? `${pk.use.length ? ', ' : ''}${rc[6]} gp` : '');
     const take = list => { list.forEach(([n, k]) => jbagPush(ch.get('name'), n, -k, '제작 재료', true)); };
     const spellTxt = O.spell ? `<br><span style="font-size:11px;">마지막 날 ${esc(O.spell)}을(를) 한 번 시전해서 담아요 (레벨 있는 주문이면 슬롯을 써요).</span>` : '';
-    const win = (out, extra) => { take(pk.use); if (rc[6]) dtPay(ch, -rc[6] * 100, '제작 재료'); jbagPush(ch.get('name'), rc[5][0], out, '제작', true); try { if (typeof globalThis.__crMade === 'function') globalThis.__crMade(ch, rc[0], out); } catch (e) {}
-      return `<b style="color:${T.green};">성공</b> → ${esc(rc[5][0])} ${out}${extra || ''}<br><span style="font-size:11px;">재료: ${useTxt || '없음'} · 가방은 GM 확인 뒤 반영</span>${spellTxt}`; };
+    const onm = crOutName(rc, pk.use), win = (out, extra) => { take(pk.use); if (crBtlRc(rc)) CR.btl[onm] = crOpt(rc).btl && crOpt(rc).btl !== '빈 병' ? crOpt(rc).btl : 1; if (rc[6]) dtPay(ch, -rc[6] * 100, '제작 재료'); jbagPush(ch.get('name'), onm, out, '제작', true); try { if (typeof globalThis.__crMade === 'function') globalThis.__crMade(ch, rc[0], out); } catch (e) {}
+      return `<b style="color:${T.green};">성공</b> → ${esc(onm)} ${out}${extra || ''}<br><span style="font-size:11px;">재료: ${useTxt || '없음'} · 가방은 GM 확인 뒤 반영</span>${spellTxt}`; };
     if (crAuto(rc)) return toAll(line('', `${who} — ${esc(rc[0])} 완성 (판정 없음)<br>${win(rc[5][1])}`, CR_C));
     const T0 = CR_TOOL[tool], prof = crProf(ch, tool), mod = await abilMod(ch, T0[1]), d1 = randomInteger(20), d2 = randomInteger(20), d = prof ? Math.max(d1, d2) : d1, tot = d + mod, dc = rc[3], gap = dc - tot;
     let res;
@@ -8217,9 +8262,165 @@ on('ready', () => {
     `판델버 제작표(저녁 작업): <b>${CR.tbl ? '켬' : '끔'}</b> ${smallBtn(CR.tbl ? '끄기' : '켜기', `!제작 설정 표 ${CR.tbl ? '끔' : '켬'}`)}<br>` +
     `2024 치유 물약(25 gp·1일): <b>${CR.pot ? (CR.tbl ? '켬 (제작표가 켜져 있어 약초 물약이 대신)' : '켬') : '끔'}</b> ${smallBtn(CR.pot ? '끄기' : '켜기', `!제작 설정 물약 ${CR.pot ? '끔' : '켬'}`)}<br>` +
     `!제작 명령: <b>${CR.on ? '켬' : '끔'}</b> ${smallBtn(CR.on ? '끄기' : '켜기', `!제작 설정 명령 ${CR.on ? '끔' : '켬'}`)}<br>` +
+    `핸드아웃 재료·레시피: ${crHoSum()} ${smallBtn('보기', '!제작 핸드아웃')}<br>` +
     `도구 숙련은 시트에서 찾고, 못 찾으면 ${btn('숙련 정하기', `!제작 숙련 ?{캐릭터|${dtPcs().map(c => `${qsafe(c.get('name'))},${c.id}`).join('|')}} ?{도구|${Object.keys(CR_TOOL).map(k => `${CR_TOOL[k][0]},${k}`).join('|')}}`, CR_C)}` +
     `<div style="font-size:11px;color:${T.muted};">${Object.keys(CR.prof).map(id => { const c = getObj('character', id); const L = Object.keys(CR.prof[id]).map(k => `${CR_TOOL[k] ? CR_TOOL[k][0] : k} ${CR.prof[id][k] ? '○' : '×'}`); return c && L.length ? `${esc(c.get('name'))}: ${L.join(', ')}` : ''; }).filter(Boolean).join('<br>')}</div>`, CR_C);
   globalThis.__crOpen = ch => crTell(ch, crCard(ch));
+  // --- 분해 (FVTT Fabricate의 salvage를 우리 식으로): 탐험 잡동사니·고철·망가진 물건을 제작 재료로. 판델버 제작표가 켜진 게임만.
+  //  도구 없으면 기본만(판정 없음). 맞는 도구가 있으면 DC 10 판정(숙련이면 유리): 성공 → 덤, 자연 20 → 덤 + 숨은 것 하나. 실패해도 기본은 나와요(잃는 것 없음).
+  //  저녁 작업을 쓰지 않아요. 가방 한 줄(같은 이름 묶음)을 통째로 분해해요. 나오는 이름은 제작 재료 종류(CR_K)에 맞게.
+  const CR_SV = [ // [이름표, 가방 이름 규칙, 기본 [[이름, 개수]], 도구 키('' = 판정 없음), 덤]
+    ['부러진 화살', /(버려진|부러진)\s*화살/, [['촉 재료', 1]], 'wood', [['화살', 1]]],
+    ['낚싯대', /낚싯대/, [['장작', 1], ['낚싯줄', 1]], 'wood', [['낚싯줄', 1]]],
+    ['쇠붙이', /녹슨|고장\s*난[^,]*덫|편자|수염\s*고리|사슬\s*고리|쇠테|도끼날|곡괭이\s*머리|랜턴/, [['고철', 1]], 'smith', [['고철', 1]]],
+    ['곧은 나무', /비버\s*둥지/, [['단단한 나무 조각', 1]], '', []],
+    ['나무 조각', /나무\s*(숟가락|숙가락|국자|팽이|인형)|노\s*손잡이|바퀴살|곡괭이\s*자루|양치기\s*지팡이/, [['장작', 1]], 'wood', [['단단한 나무 조각', 1]]],
+    ['가죽', /장갑\s*한\s*짝|(진흙|절은|짝\s*잃은|갇힌)[^,(]*장화|장화\s*한\s*짝|가죽\s*끈|터진\s*수통/, [['가죽 조각', 1]], 'leather', [['가죽 조각', 1]]],
+    ['천', /앞치마|허수아비\s*모자|연\s*조각/, [['천 조각', 1]], 'weave', [['끈', 1]]],
+    ['실·밧줄', /실뭉치|그물\s*조각|밧줄\s*(끝|10)/, [['끈', 2]], 'weave', [['끈', 1]]],
+    ['뼈', /해골|산양\s*머리/, [['뼈', 2]], '', []],
+    ['빈 병', /빈\s*술병|병\s*속\s*편지/, [['빈 병', 1]], '', []],
+    ['유리', /유리\s*조각/, [['바다 유리 조각', 1]], '', []],
+    ['조개', /깨진\s*소라/, [['조개껍데기 조각', 1]], '', []],
+    ['버섯 그릇', /버섯\s*껍질\s*그릇/, [['버섯 포자 가루', 1]], '', []],
+    ['박쥐 똥', /박쥐\s*똥/, [['박쥐 구아노', 1]], 'herb', [['박쥐 구아노', 1]]],
+    ['횃불 그루터기', /횃불\s*그루터기/, [['송진 찌꺼기', 1]], '', []]];
+  const CR_SVL = ['반짝이는 구리 조각 (장신구 재료)', '작은 수정 조각', '오래된 쪽지 (GM에게 보여 주세요)', '녹 밑의 옛 단추', '질긴 힘줄'];
+  const svRow = nm => CR_SV.find(r => r[1].test(nm)) || null;
+  const svList = ch => crBag(ch).map((x, i) => ({ i, nm: x[0], n: x[1], r: svRow(x[0]) })).filter(x => x.r);
+  const svOut = (L, n) => L.map(([nm, k]) => `${esc(nm)} ${k * n}`).join(', ');
+  const svCard = ch => { const L = svList(ch);
+    const rows = L.map(x => { const tool = x.r[3], hasT = tool && crHasTool(ch, tool);
+      const more = !tool ? '' : hasT ? ` · ${CR_TOOL[tool][0]} 판정 DC 10${crProf(ch, tool) ? ' (숙련: 유리)' : ''} → 성공하면 ${svOut(x.r[4], x.n)} 더` : ` · <span style="color:${T.muted};">${CR_TOOL[tool][0]}가 있으면 더 나와요</span>`;
+      return `<div style="margin:2px 0;font-size:12px;">${esc(x.nm)} ×${x.n} → ${svOut(x.r[2], x.n)}<span style="font-size:11px;">${more}</span> ${btn('분해', `!제작 분해 ${ch.id} ${x.i}`, CR_C)}</div>`; }).join('');
+    return box(body(`<div style="font-size:13px;"><b>분해</b> · ${esc(ch.get('name'))}</div>` + (rows || `<div style="font-size:12px;">분해할 잡동사니가 없어요.</div>`) +
+      `<div style="font-size:11px;color:${T.muted};">잡동사니·고철·망가진 물건을 재료로 바꿔요. 저녁 작업을 쓰지 않고, 실패해도 기본은 나와요. 자연 20이면 안에서 뭔가 하나 더 나와요.</div>`, 'padding:6px 10px;')); };
+  const svDo = async (msg, ch, bi) => { const x = svList(ch).find(y => y.i === bi); if (!x) return crTell(ch, svCard(ch));
+    const who = `<b>${esc(ch.get('name'))}</b>`, r = x.r, tool = r[3], n = x.n; let got = r[2].map(([nm, k]) => [nm, k * n]), how = '판정 없음', extra = '';
+    if (tool && crHasTool(ch, tool)) { const T0 = CR_TOOL[tool], prof = crProf(ch, tool), mod = await abilMod(ch, T0[1]), d1 = randomInteger(20), d2 = randomInteger(20), d = prof ? Math.max(d1, d2) : d1, tot = d + mod;
+      how = `${T0[0]} ${d}${mod >= 0 ? '+' : ''}${mod} = ${tot} / DC 10${prof ? ' (유리)' : ''}`;
+      if (tot >= 10) { got = got.concat(r[4].map(([nm, k]) => [nm, k * n])); extra = ` <b style="color:${T.green};">성공 · 덤</b>`; } else extra = ' 기본만';
+      if (d === 20) { const L = CR_SVL[randomInteger(CR_SVL.length) - 1]; got.push([L, 1]); extra += ` · 자연 20! 안에서 <b>${esc(L)}</b>이(가) 나왔어요`; } }
+    const M = {}; got.forEach(([nm, k]) => { M[nm] = (M[nm] || 0) + k; });
+    jbagPush(ch.get('name'), x.nm, -n, '분해', true); Object.entries(M).forEach(([nm, k]) => jbagPush(ch.get('name'), nm, k, '분해', true));
+    return toAll(line('', `${who} — ${esc(x.nm)} ×${n} 분해 (${esc(how)})${extra}<br>→ ${Object.entries(M).map(([nm, k]) => `${esc(nm)} ${k}`).join(', ')}<br><span style="font-size:11px;">가방은 GM 확인 뒤 반영</span>`, CR_C)); };
+  globalThis.__svBtn = ch => { if (!CR.tbl) return ''; const k = svList(ch).length; return k ? `<div style="margin-top:3px;font-size:11px;">분해할 수 있는 잡동사니 ${k}개 ${smallBtn('분해', `!제작 분해 ${ch.id}`)}</div>` : ''; };
+  // --- 핸드아웃 재료·레시피 (12/3): GM 핸드아웃 '제작 재료·레시피 (GM)'의 GM 메모 한 줄에 하나씩. '#'로 시작하는 줄은 안 읽어요.
+  //  재료 | 가방 이름(쉼표로 여러 개) | 종류 | 특성(쉼표) | 특별      → 종류가 처음 보는 이름이면 새 종류. '특별'이면 그 종류를 콕 집은 레시피에만 써요.
+  //  레시피 | 이름 | 종류 2 + 종류 1 | 도구 | DC 12 | 저녁 1 (하루·2일) | 특성: 효과 · 특성: 효과 | 용기: 빈 병 | 책: 책 이름 | → 결과 10 | 5 gp | 판달린
+  //    이름이 기본 제작표에 있으면 그 줄을 바꿔요(지우면 원래대로). 도구 없으면 판정 없음.
+  //  특성 | 특성 이름 | 효과 | 레시피 이름에 들어간 말(없으면 모든 레시피)   → 레시피 줄에 효과를 안 적었을 때 쓰는 기본 효과
+  //  책 | 책 이름 | 레시피 이름, 레시피 이름   → 그 책이 가방이나 시트에 있는 PC에게만 보여요
+  //  특성: 레시피에 쓰인 가방 재료의 특성 중 효과가 정해진 것이 결과 이름 뒤 괄호에 붙어요. 예) 화살 (조용함: 쏴도 숨은 상태 판정 불리 없음)
+  //  빈 병: '용기: 빈 병' 레시피(+ 빈 병 종류를 쓰는 기본 레시피)의 결과와 물약·약병·플라스크는 굴림으로 쓰거나 [씀]을 누르면 빈 병이 돌아와요.
+  const CR_HO = '제작 재료·레시피 (GM)', CR_K0 = {}, CR_T0 = CR_T.slice(), CR_TN = CR_T.length;
+  Object.keys(CR_K).forEach(k => { CR_K0[k] = CR_K[k].slice(); });
+  CR.btl = CR.btl || {};
+  const HO = { sp: null, mt: [], te: {}, book: {}, err: [], n: { k: 0, m: 0, r: 0, o: 0, t: 0, b: 0 }, id: '', at: 0 };
+  const CR_BTL = /물약|potion|약병|vial|플라스크|flask|화염병|연막탄|해독제|antitoxin|성수|holy\s*water/i;
+  const crRx = w => String(w).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
+  const crSqz = s => String(s || '').replace(/\s+/g, '');
+  const crSpX = nm => CR_SP.test(nm) || !!(HO.sp && HO.sp.test(nm));
+  const crKind = lab => { const L = crSqz(lab); return Object.keys(CR_K).find(k => k === lab.trim()) || Object.keys(CR_K).find(k => crSqz(CR_K[k][0]) === L) || null; };
+  const crToolK = t => { const s = String(t || '').trim(); if (!s) return null; return Object.keys(CR_TOOL).find(k => k === s || crSqz(CR_TOOL[k][0]) === crSqz(s)) || Object.keys(CR_TOOL).find(k => CR_TOOL[k][2].test(s)) || null; };
+  const crHoTxt = html => String(html || '').replace(/<br\s*\/?>|<\/(p|div|li|h\d|pre)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const crNumTail = s => { const m = String(s).trim().match(/^(.*?)\s+(\d+)$/); return m ? [m[1].trim(), parseInt(m[2], 10)] : [String(s).trim(), 1]; };
+  const crHoParse = txt => {
+    Object.keys(CR_K).forEach(k => { if (!CR_K0[k]) delete CR_K[k]; else CR_K[k] = CR_K0[k].slice(); });
+    CR_T.length = 0; CR_T0.forEach(r => CR_T.push(r));
+    HO.sp = null; HO.mt = []; HO.te = {}; HO.book = {}; HO.err = []; HO.n = { k: 0, m: 0, r: 0, o: 0, t: 0, b: 0 };
+    const sp = [], R = []; let hk = 0;
+    String(txt || '').split('\n').map(s => s.trim()).filter(s => s && !/^(#|\/\/)/.test(s)).forEach(s => {
+      const f = s.split('|').map(x => x.trim()), kind = (f[0] || '').replace(/[:：]$/, '');
+      if (!/^(재료|레시피|특성|책)$/.test(kind)) return;
+      try {
+        if (kind === '재료') { const names = (f[1] || '').split(/[,，]/).map(x => x.trim()).filter(Boolean); if (!names.length) throw '가방 이름이 없어요';
+          const rx = names.map(crRx).join('|'), spc = f.slice(2).some(x => /^특별$|\(특별\)/.test(x)), lab = (f[2] || '').replace(/\(특별\)/, '').trim();
+          if (lab && lab !== '특별') { let k = crKind(lab);
+            if (!k) { k = 'h' + (++hk); CR_K[k] = [lab, new RegExp(rx), spc ? 1 : 0]; HO.n.k++; }
+            else { const o = CR_K[k]; CR_K[k] = [o[0], new RegExp(o[1].source + '|' + rx, o[1].flags), o[2]]; }
+            if (spc || CR_K[k][2]) sp.push(rx); }
+          const tr = (f[3] || '').split(/[,，·]/).map(x => x.trim()).filter(x => x && x !== '특별');
+          if (tr.length) HO.mt.push([new RegExp(rx), tr]); HO.n.m++; return; }
+        if (kind === '특성') { if (!f[1] || !f[2]) throw '특성 이름과 효과를 적어 주세요'; HO.te[f[1]] = [f[2], f[3] ? new RegExp(crRx(f[3])) : null]; HO.n.t++; return; }
+        if (kind === '책') { if (!f[1] || !f[2]) throw '책 이름과 레시피를 적어 주세요'; f[2].split(/[,，]/).map(x => x.trim()).filter(Boolean).forEach(r => { HO.book[crSqz(r)] = f[1]; }); HO.n.b++; return; }
+        R.push(f);
+      } catch (e) { HO.err.push(`${s.slice(0, 60)} → ${e}`); } });
+    HO.sp = sp.length ? new RegExp(sp.join('|')) : null;
+    R.forEach(f => { const s = f.join(' | '); try {
+      const name = f[1]; if (!name) throw '레시피 이름이 없어요';
+      const need = [], O = { ho: 1 }; let tool = '', dc = 0, ev = 1, out = null, gp = 0;
+      (f[2] || '').split('+').map(x => x.trim()).filter(x => x && !/^(없음|재료\s*없음)$/.test(x)).forEach(x => { const [lab, n] = crNumTail(x), k = crKind(lab); if (!k) throw `'${lab}' 재료 종류를 몰라요`; need.push([k, n]); });
+      f.slice(3).filter(Boolean).forEach(x => { let m;
+        if ((m = x.match(/^책\s*[:：]\s*(.+)$/))) O.book = m[1].trim();
+        else if ((m = x.match(/^용기\s*[:：]\s*(.+)$/))) O.btl = m[1].trim();
+        else if ((m = x.match(/^(→|->|=>)\s*(.+)$/))) { const [a, b] = crNumTail(m[2]); out = [a, b]; }
+        else if ((m = x.match(/^(\d+)\s*gp$/i))) gp = parseInt(m[1], 10);
+        else if (/^판달린$/.test(x)) { O.town = 1; ev = 4; }
+        else if (/^비전학$/.test(x)) O.arc = 1;
+        else if ((m = x.match(/^저녁\s*(\d+)$/))) ev = parseInt(m[1], 10);
+        else if (/^하루$/.test(x)) ev = 4;
+        else if ((m = x.match(/^(\d+)\s*일$/))) ev = 4 * parseInt(m[1], 10);
+        else if ((m = x.match(/^(.*?)\s*DC\s*(\d+)$/i))) { dc = parseInt(m[2], 10); if (m[1] && !/^(도구\s*없이|없음)$/.test(m[1])) { const t = crToolK(m[1]); if (!t) throw `'${m[1]}' 도구를 몰라요`; tool = t; } }
+        else if (x.includes(':') || x.includes('：')) { O.tr = O.tr || {}; x.split(/[·;]/).forEach(y => { const mm = y.match(/^\s*([^:：]+?)\s*[:：]\s*(.+?)\s*$/); if (mm) O.tr[mm[1]] = mm[2]; }); }
+        else if (/^(도구\s*없이|없음)$/.test(x)) tool = '';
+        else { const t = crToolK(x); if (!t) throw `'${x}'를 못 알아봤어요`; tool = t; } });
+      if (tool && !dc) dc = 10;
+      if (!out) { const [a, b] = crNumTail(name); out = [a, b]; }
+      const at = CR_T0.findIndex(r => crSqz(r[0]) === crSqz(name)), rc = [name, need, tool, dc, ev, out, gp, O];
+      if (at >= 0) { O.ho = 0; O.over = 1; const o = CR_T0[at][7] || {}; if (o.spell && O.spell == null) O.spell = o.spell; CR_T[at] = rc; HO.n.o++; } else { CR_T.push(rc); HO.n.r++; }
+    } catch (e) { HO.err.push(`${s.slice(0, 60)} → ${e}`); } }); };
+  // 특성: 이번에 쓰는 가방 재료의 특성 → 이 레시피에서 정해진 효과
+  const crTrOf = (rc, use) => { const O = crOpt(rc), got = [];
+    HO.mt.forEach(([rx, tr]) => { if (!use.some(([nm]) => rx.test(nm))) return; tr.forEach(t => { const e = (O.tr && O.tr[t]) || (HO.te[t] && (!HO.te[t][1] || HO.te[t][1].test(rc[0])) ? HO.te[t][0] : null); if (e && !got.some(g => g[0] === t)) got.push([t, e]); }); });
+    return got; };
+  const crOutName = (rc, use) => { const g = crTrOf(rc, use); return g.length ? `${rc[5][0]} (${g.map(([t, e]) => `${t}: ${e}`).join(' · ')})` : rc[5][0]; };
+  const crTrHint = (ch, rc, p) => { try { const g = p && p.ok ? crTrOf(rc, p.use) : []; return g.length ? ` · 특성 ${g.map(x => x[0]).join('·')}` : ''; } catch (e) { return ''; } };
+  // 레시피 책
+  const crBookOf = rc => crOpt(rc).book || HO.book[crSqz(rc[0])] || '';
+  const crBookOk = (ch, rc) => { const b = crBookOf(rc); if (!b) return true; const B = crSqz(b); return crAll(ch).some(x => crSqz(x[0]).includes(B)); };
+  const crHid = (ch, rc, i) => !crBookOk(ch, rc) || (!crOpt(rc).ho && typeof globalThis.__crKnown === 'function' && globalThis.__crKnown(ch, rc[0], i) === false);
+  // 빈 병
+  const crBtlRc = rc => !!crOpt(rc).btl || rc[1].some(([k]) => k === 'bottle');
+  const crBtlIs = nm => !!CR.btl[nm] || CR_BTL.test(String(nm || ''));
+  const crBtlNm = nm => { const v = CR.btl[nm]; return typeof v === 'string' ? v : '빈 병'; };
+  const crBtlCard = ch => { const L = crBag(ch).map((x, i) => ({ i, nm: x[0], n: x[1] })).filter(x => crBtlIs(x.nm) && !/^빈\s*병/.test(x.nm));
+    return L.length ? `<div style="margin-top:3px;font-size:11px;">다 쓰면 빈 병이 남는 것: ${L.map(x => `${esc(x.nm)} ×${x.n} ${smallBtn('씀', `!제작 씀 ${ch.id} ${x.i}`)}`).join(' · ')}</div>` : ''; };
+  globalThis.__crBtl = (name, item) => { try { if (!CR.tbl || !crBtlIs(item) || /^빈\s*병/.test(String(item))) return; jbagPush(name, crBtlNm(item), 1, '빈 병', true); } catch (e) {} };
+  const crUse = (msg, ch, bi) => { const x = crBag(ch)[bi]; if (!x || !crBtlIs(x[0])) return crTell(ch, crCard(ch));
+    jbagPush(ch.get('name'), x[0], -1, '사용', true); jbagPush(ch.get('name'), crBtlNm(x[0]), 1, '빈 병', true);
+    return toAll(line('', `<b>${esc(ch.get('name'))}</b> — ${esc(x[0])} 1개를 썼어요 → ${esc(crBtlNm(x[0]))} 1 <span style="font-size:11px;">(가방은 GM 확인 뒤 반영)</span>`, CR_C)); };
+  // 핸드아웃 읽기·만들기
+  const CR_HO_TPL = ['# 제작 재료·레시피 — 한 줄에 하나. # 로 시작하는 줄은 안 읽어요. 고치면 바로 다시 읽어요. GM은 !제작 핸드아웃 으로 결과 확인.',
+    '# 재료 | 가방 이름(쉼표로 여럿) | 종류 | 특성(쉼표로 여럿) | 특별',
+    '# 레시피 | 이름 | 종류 2 + 종류 1 | 도구 | DC 12 | 저녁 1 | 특성: 효과 · 특성: 효과 | 용기: 빈 병 | 책: 책 이름 | → 결과 10 | 5 gp | 판달린',
+    '# 특성 | 특성 이름 | 기본 효과 | 레시피 이름에 들어간 말',
+    '# 책 | 책 이름 | 레시피 이름, 레시피 이름',
+    '# 종류 이름: ' + Object.keys(CR_K0).map(k => CR_K0[k][0]).filter((v, i, a) => a.indexOf(v) === i).join(', '),
+    '# 도구 이름: ' + Object.keys(CR_TOOL).map(k => CR_TOOL[k][0]).join(', '),
+    '# --- 예시 (지우거나 고쳐 쓰세요)',
+    '재료 | 올빼미 깃털 | 깃털 | 조용함',
+    '재료 | 흑요석 | 촉 재료 | 날카로움',
+    '특성 | 조용함 | 쏴도 숨은 상태 판정 불리 없음 | 화살',
+    '특성 | 날카로움 | 첫 명중 피해 +1 | 화살',
+    '# 재료 | 별똥별 조각, 운석 | 별 조각 | 빛 | 특별',
+    '# 레시피 | 별빛 화살 5 | 가지 1 + 별 조각 1 + 깃털 2 | 목공 도구 | DC 13 | 저녁 2 | 빛: 맞으면 1라운드 희미한 빛 | 책: 사냥꾼의 화살 공책',
+    '# 레시피 | 해독제 1 | 쓴 약초 2 + 빈 병 1 | 약초상 도구 | DC 12 | 저녁 1 | 용기: 빈 병',
+    '# 책 | 사냥꾼의 화살 공책 | 장거리 화살 10 (사거리 +20 ft)'];
+  const crHoGet = () => findObjs({ type: 'handout', name: CR_HO })[0] || null;
+  const crHoLoad = (cb, make) => { let h = crHoGet();
+    if (!h && make) { h = createObj('handout', { name: CR_HO, inplayerjournals: '', archived: false }); if (h) h.set('gmnotes', CR_HO_TPL.map(x => `<p>${esc(x)}</p>`).join('')); CR.hoMade = 1; }
+    if (!h) { crHoParse(''); HO.id = ''; return cb && cb(); }
+    HO.id = h.id; h.get('gmnotes', g => { try { crHoParse(crHoTxt(g)); HO.at = Date.now(); } catch (e) { log(SCRIPT + ' 제작 핸드아웃: ' + e); } if (cb) cb(); }); };
+  const crHoSum = () => { const n = HO.n; return HO.id ? `재료 줄 ${n.m} (새 종류 ${n.k}) · 새 레시피 ${n.r} · 바꾼 레시피 ${n.o} · 특성 ${n.t} · 책 ${n.b}${HO.err.length ? ` · <b style="color:${T.red};">못 읽은 줄 ${HO.err.length}</b>` : ''}` : '핸드아웃 없음'; };
+  const crHoCard = () => line('', `<b>제작 재료·레시피 핸드아웃</b>${HO.id ? ` · <a href="http://journal.roll20.net/handout/${HO.id}" style="color:${CR_C};">열기</a>` : ''}<br>${crHoSum()}` +
+    (HO.err.length ? `<div style="font-size:11px;color:${T.red};">${HO.err.slice(0, 10).map(esc).join('<br>')}</div>` : '') +
+    (CR_T.length > CR_TN ? `<div style="font-size:11px;">새 레시피: ${CR_T.slice(CR_TN).map(r => esc(r[0]) + (crBookOf(r) ? ` (책: ${esc(crBookOf(r))})` : '')).join(', ')}</div>` : '') +
+    `<div style="font-size:11px;color:${T.muted};">핸드아웃 GM 메모를 고치면 바로 다시 읽어요. ${smallBtn('다시 읽기', '!제작 핸드아웃')}</div>`, CR_C);
+  let crHoT = null;
+  on('change:handout', h => { if (h && h.get('name') === CR_HO) { clearTimeout(crHoT); crHoT = setTimeout(() => crHoLoad(), 800); } });
+  on('add:handout', h => { if (h && h.get('name') === CR_HO) { clearTimeout(crHoT); crHoT = setTimeout(() => crHoLoad(), 1500); } });
+  crHoLoad(null, CR.tbl && !CR.hoMade);
   globalThis.__crList = () => CR_T.map((rc, i) => ({ i, name: rc[0], need: rc[1].map(([k, n]) => `${CR_K[k][0]} ${n}`).join(' + '), tool: rc[2] ? CR_TOOL[rc[2]][0] : '', dc: rc[3], ev: rc[4], out: rc[5], gp: rc[6] || 0, opt: rc[7] || {} }));   // 제작 도감용   // 다운타임 [제작]
   on('chat:message', msg => { try {
     if (msg.type !== 'api' || !/^!(제작|craft)(?=[\s|]|$)/.test(msg.content || '')) return;
@@ -8235,8 +8436,13 @@ on('ready', () => {
       return crMake(msg, ch, parseInt(w[3], 10)).catch(e => log(SCRIPT + ' 제작: ' + e)); }
     if (sub === '저녁') { if (!gm) return; const ch = getObj('character', w[2]); if (ch) { delete CR.ev[ch.id]; } return toGM(line('', `${esc(ch ? ch.get('name') : '?')} — 오늘 작업 시간을 다시 줬어요.`, CR_C)); }
     if (sub === '모자람') { const ch = getObj('character', w[2]); if (!ch || !crWho(msg, ch)) return;
-      const L = CR_T.map((rc, i) => { if (typeof globalThis.__crKnown === 'function' && globalThis.__crKnown(ch, rc[0], i) === false) return ''; const p = crPick(ch, rc), tool = rc[2], why = !p.ok ? p.miss.join(', ') : !crHasTool(ch, tool) ? CR_TOOL[tool][0] + ' 없음' : (crOpt(rc).town && !crTown()) ? '판달린에서만' : ''; return why ? `${esc(rc[0])} <span style="font-size:10px;">(${esc(why)})</span>` : ''; }).filter(Boolean);
+      const L = CR_T.map((rc, i) => { if (crHid(ch, rc, i)) return ''; const p = crPick(ch, rc), tool = rc[2], why = !p.ok ? p.miss.join(', ') : !crHasTool(ch, tool) ? CR_TOOL[tool][0] + ' 없음' : (crOpt(rc).town && !crTown()) ? '판달린에서만' : ''; return why ? `${esc(rc[0])} <span style="font-size:10px;">(${esc(why)})</span>` : ''; }).filter(Boolean);
       const h = line('', `<b>모자란 것</b> · ${esc(ch.get('name'))}<br><span style="font-size:11px;">${L.join('<br>') || '없어요.'}</span>`, CR_C); return gm ? toGM(h) : crTell(ch, h); }
+    if (sub === '핸드아웃') { if (!gm) return; return crHoLoad(() => toGM(crHoCard()), true); }
+    if (sub === '씀') { const ch = getObj('character', w[2]); if (!ch || !crWho(msg, ch)) return toWho(msg, line('', '내 캐릭터만 쓸 수 있어요.', '#777')); return crUse(msg, ch, parseInt(w[3], 10)); }
+    if (sub === '분해') { const ch = getObj('character', w[2]); if (!ch || !crWho(msg, ch)) return toWho(msg, line('', '내 캐릭터만 분해할 수 있어요.', '#777'));
+      if (!CR.tbl) return toWho(msg, line('', '이 게임에서는 분해를 쓰지 않아요.', '#777'));
+      if (w[3] == null) return gm ? toGM(svCard(ch)) : crTell(ch, svCard(ch)); return svDo(msg, ch, parseInt(w[3], 10)).catch(e => log(SCRIPT + ' 분해: ' + e)); }
     if (sub === '그만') { const ch = getObj('character', w[2]); if (!ch || !crWho(msg, ch)) return; delete CR.wip[ch.id]; return crTell(ch, line('', '하던 제작을 그만뒀어요. 재료는 그대로예요.', '#777')); }
     if (sub === '규칙') return toWho(msg, line('', `<b>제작 규칙</b>${CR.tbl ? '<br>판델버 제작표: 가방 재료(종류로 셈) + 도구가 있어야 해요. 숙련은 없어도 되고, DC 10 이하는 판정 없이 성공, 숙련이 있으면 판정에 유리. 긴 휴식마다 저녁 1회·판달린 하루 4회. 치유 물약 = 치유 약초 3 + 쓴 약초 1 + 20 gp, DC 15, 판달린 하루. 마법 화살은 비전학 숙련 + 특별 재료(또는 주문), 커먼 20 gp·언커먼 80 gp.' : ''}<br>2024: 장비 값÷10일(올림)·재료비 절반(내림)·조수 1명이면 시간 절반${CR.tbl && CR.pot ? '' : ' · 치유 물약 1일 25 gp'} · 스크롤 소마법 1일 15 / 1레벨 1일 25 / 2레벨 3일 100 / 3레벨 5일 150 / 4레벨 10일 1,000 / 5레벨 25일 1,500 gp · 마법 물품 커먼 5일 50 / 언커먼 10일 200 / 레어 50일 2,000 / 베리 레어 125일 20,000 / 레전더리 250일 100,000 gp, 소모품 절반.`, CR_C));
     const ch = w[1] && getObj('character', w[1]); if (ch) { if (!crWho(msg, ch)) return; return gm ? toGM(crCard(ch)) : crTell(ch, crCard(ch)); }
@@ -8246,7 +8452,11 @@ on('ready', () => {
   } catch (e) { log(SCRIPT + ' 제작: ' + e); } });
 
   // ===== v2.10.77 (469): 탐험 발견 · 조우 굴림 · 재료 찾기 · 사냥 부산물 · 몬스터 도감 · 제작 도감 · 짐 무게 =====
-  const XP_D = {"enc":{"판달린 근교":["길 잃은 양치기 아이, 양 세 마리를 찾는 중","순찰 중인 마을 자경단 2명","버려진 오두막, 아궁이에 아직 온기","들개 무리 (전투, 꺼짐: 물어뜯긴 양 울타리)","고블린 정찰병 2~3 (전투, 꺼짐: 작은 발자국과 꺼진 모닥불)","비 오는 오후, 진흙길로 이동 속도 절반","떠돌이 음유시인, 노래 한 곡 듣고 영감 1명","아울베어 (전투, 꺼짐: 쓰러진 나무와 깃털 섞인 털)","밭일하던 농부가 물 한 바가지와 소문 하나","무너진 돌담 아래 옛 경계석 (분위기만)","길가 사당, 누군가 꽃을 놓고 감","도망친 돼지를 쫓는 할머니","까마귀 떼가 맴도는 곳에 죽은 사슴 (발견표 1번)","개울 다리가 떠내려감, 근력(운동) DC 10 각자","오크 떠돌이 1 (전투, 꺼짐: 오크 창 자국)","나무꾼 형제, 다음 발견은 숲 표로 굴림","늑대 한 마리가 멀리서 따라오다 밤에 사라짐","진창에 빠진 짐수레, 밀어 주면 식량 1","안개 낀 아침, 반나절 늦게 출발","랜덤 상인"],"트라이보어 길":["짐마차 바퀴가 빠진 상인 부부, 도와주면 할인","순례자 무리, 작은 축복 (다음 판정 한 번 +1d4)","뒤집힌 표지판, 고쳐 세우면 다음 날 길잡이 판정 +2","이동 중인 소 떼, 길을 막아 반나절 지연","노상강도 4 (전투, 꺼짐: 매복 흔적, 우회)","바퀴 자국 끝에 버려진 짐 상자 (발견표 1번)","늙은 마법사가 탄 당나귀, 물약 하나를 팜","랜덤 상인","역마 전령이 급히 지나감, 소식 하나","길가 여관 터, 지금은 빈 우물","하프링 가족 캠프, 저녁을 나눠 먹음 (식량 1 아낌)","늑대 4 (전투, 꺼짐: 멀리서 울음)","다리 통행세 받는 사설 경비 (1인 2 sp, 흥정 가능)","뒤집힌 수레 아래 갇힌 개 한 마리","젠타림 순찰대 3, 통행증 요구 (전투 가능, 꺼짐: 말로 해결)","비가 길을 씻어냄, 이동 속도 절반","버그베어 1 (전투, 꺼짐: 큰 발자국과 찢긴 짐 꾸러미)","길가 묘비, 읽으면 오래된 사연 (분위기)","엘프 여행자 둘, 숲 소식","마부가 태워 줌, 반나절 단축"],"네버윈터 숲":["나무에 걸린 엘프식 새집, 안에 쪽지","사슴을 쫓는 사냥꾼, 덫 위치를 알려 줌","오래된 엘프 돌기둥, 손대면 하룻밤 조용히 잠","숲 정령의 장난, 장비 하나가 나뭇가지에 걸림","늑대 3 (전투, 꺼짐: 밤새 울음, 짧은 휴식 1회 방해)","거대 거미 (전투, 꺼짐: 고치에 싸인 사슴, 거미줄 실)","버섯 고리, 그 안에서 쉬면 꿈 (GM 떡밥 자유)","랜덤 상인 (숲길 약초상)","유니콘 발자국 같은 흔적 (확인 불가)","쓰러진 거목이 길을 막음, 돌아가면 반나절","픽시 둘이 길을 바꿔 놓음, 생존 DC 12 실패 시 반나절 헤맴","나무 위 은둔자, 차 한 잔과 숲 소문","트윅 블라이트 3 (전투, 꺼짐: 말라 죽은 덤불 길)","오래전 불탄 숲 자국 (분위기)","꿀벌집을 뜯는 곰, 기다리면 밀랍 1","개울 속 반짝이는 것 (쓸모없는 발견표 1번)","엘프 순찰자가 지켜보다 사라짐","사티로스 피리 소리, 따라가면 춤판","아울베어 둥지 근처 (전투, 꺼짐: 깨진 알껍데기)","짙은 안개, 길잡이 판정 불리"],"소드 산맥":["바위틈에서 길 잃은 염소 떼","길을 묻는 드워프 광부","무너진 망루, 비를 피할 수 있음","산양 사냥 중인 그리폰 그림자가 지나감","오크 사냥조 (전투, 꺼짐: 오크식 창 자국과 버려진 화살)","낙석 구간, 민첩 내성 DC 12 각자 굴림 (실패 1d6)","숯쟁이 야영지, 연기 기둥","힐 자이언트 (전투, 꺼짐: 거대한 발자국만)","소나기(겨울엔 눈보라), 하루 이동 절반","산양 사냥꾼이 고기를 나눠 줌 (식량 1)","버려진 광산 입구 (안에서 쓸모없는 발견표 1번)","하피 2 (전투, 꺼짐: 멀리서 들리는 노랫소리)","좁은 벼랑길, 짐 많은 사람은 근력(운동) DC 10","드워프 옛 이정표, 읽으면 지름길로 반나절 단축","약초꾼 노파가 은잎풀을 비싸게 삼 (1개 2 sp)","늑대 무리 (전투, 꺼짐: 늑대 똥과 뼈)","굴러 내려온 통나무 자국 (분위기)","페리톤 1 (전투, 꺼짐: 하늘의 이상한 그림자)","높은 곳 전망, 다음 날 길잡이 판정 +2","랜덤 상인 (산길 행상)"],"하이 로드 (해안)":["소금 짐을 진 행상, 날씨 이야기를 해 줌","해안 초소 경비병, 통행 기록을 적음","난파선 잔해가 밀려온 해변","갈매기 떼가 먹을 것을 노림, 식량 1 잃을 위험","해적 척후 2 (전투, 꺼짐: 해변에 끌어올린 작은 배)","짙은 안개, 다음 길잡이 판정 불리","표류한 술통 하나 (정체는 GM 마음대로)","랜덤 상인 (어물상)","고깃배가 생선을 나눠 줌 (식량 1)","썰물 때만 드러나는 길, 반나절 단축","사후아긴 2 (전투, 꺼짐: 비늘 섞인 젖은 발자국)","등대지기 노인이 하룻밤 재워 줌","바다 폭풍, 하루 발 묶임","해변에 밀려온 고래 뼈 (뼈 재료)","거대 게 2 (전투, 꺼짐: 모래 위 큰 집게 자국)","네버윈터로 가는 귀족 마차, 하루 호위에 5 gp","갯바위 사이 조개 줍는 아이들","버려진 봉화대, 비 피하기 좋음","바닷새 둥지 절벽 (해안 발견표 1번)","멀리 유령선처럼 보이는 배 (분위기)"],"언더다크":["빛나는 버섯 숲, 하룻밤 희미한 빛","스벌프네블린 광부 둘, 경계하지만 말이 통함","지하 호수, 배 없이는 반나절 돌아감","로테 떼가 지나감, 한 마리 잡으면 식량 2","쿠오토아 정찰 2 (전투, 꺼짐: 끈적한 비늘 흔적)","갈라진 바닥 틈, 민첩 DC 12 각자 (실패 1d6)","드로우 순찰 흔적 (전투 가능, 꺼짐: 발자국만)","포자 구름, 건강 DC 11 실패 시 1시간 몸이 빛남","거대 박쥐 둥지, 소리 내면 날아오름","그림록 2 (전투, 꺼짐: 돌에 긁힌 자국)","어둠 속 북소리, 어디서 나는지 모름","무너진 터널, 반나절 우회","미코니드 무리, 포자로 대화 (평화)","옛 드워프 터널 표시, 다음 길잡이 판정 +2","훅 호러 메아리 (전투, 꺼짐: 딸깍거리는 소리만)","배럴스톡 군락, 물 보충","덫에 걸린 코볼드, 도와달라고 함","오커 젤리 (전투, 꺼짐: 녹아내린 바위 자국)","수정 동굴 (언더다크 발견표 1번)","랜덤 상인 (드워프 떠돌이 상인)"]},"find":{"숲":[["곧은 물푸레 가지 1d6","버드나무 껍질 1 (진통 차, 2 cp)","거미줄 실 1타래","도토리 한 자루 (식량 1)","마른 삭정이 (가지 1d4)"],["송진 1덩이","밀랍 덩어리 1","들꿩 깃털 1d6","주목 가지 1","언 수액 1병 (단맛, 1 cp)"],["은잎풀 1d4","곰보버섯 1d3 (식량 대용)","등불버섯 1d3","느타리버섯 1d4 (식량 대용)","겨우살이 1 (드루이드 초점, 1 sp)"],["짐승 가죽 조각 1","떨어진 사슴뿔 1 (5 sp)","질긴 힘줄 1","멧돼지 엄니 1 (2 sp)","덫에 걸린 토끼 (식량 1)"],["거미줄 실 1타래","둥지 속 새알 1d3","반딧불이 1병 (하룻밤 촛불만한 빛)","개암 한 자루 (식량 1)","딱따구리 깃털 1d4"],["쓴뿌리 1d3","쐐기풀 섬유 (실 1타래)","블루베리 염료 1병 (5 cp)","버섯 포자 가루 (1 cp)","얼음에 갇힌 나뭇잎 (쓸모없음)"],["주목 가지 1","산마늘 1d4 (식량 대용)","꿀꼬리버섯 1d3","야생 사과 1d4","사슴 가죽 1 (1 sp)"],["오래된 엘프 화살촉 1d3 (고철 대용)","어린 물푸레 가지 1d6","올빼미 깃털 1 (화살깃, 2 cp)","단풍나무 판자 1 (단단한 나무, 1 sp)","눈 밑 도토리 다람쥐 창고 (식량 1)"]],"초원·들판":[["회색 거위 깃털 1d6","들메추리 알 1d4","메뚜기 한 자루 (식량 대용)","야생 곡물 이삭 (식량 1)","덫에 걸린 토끼 (식량 1)"],["질긴 힘줄 1","민들레 잎 (식량 대용)","야생 딸기 (식량 대용)","로즈힙 1d4 (감기 차, 1 cp)","마른 로즈힙 1d4"],["은잎풀 1d4","어린 쌑 (최사량용, 1 cp)","야생 귀리 짚 (밧줄 재료 1)","사슴 힘줄 1","얼어붙은 양털 덩이 (2 cp)"],["쇳조각 고철 1d4","양털 한 줄움 (2 cp)","들꿀 1병 (5 cp)","떨어진 사과 1d4","마른 짚 단 (불쏘시개)"],["부싯돌 1d3","메추리 깃털 1d4","들꿩 깃털 1d6","이삭줍기 곡물 (식량 1)","까마귀 깃털 1d4"],["짐승 가죽 조각 1","밀랍 덩어리 1","들꽃 염료 1병 (5 cp)","해바라기 씨 한 자루 (식량 대용)","얼음 밑 개울 조약돌 (투석구 탄 1d10)"],["동전 몇 닢 (1d6 은화)","농부가 빌려 준 낫 (돌려주면 식량 1)","양치기 개가 버린 뼈 (뼈 1)","양파 한 자루 (식량 1)","깨진 패방울 (쓸모없음)"],["달구지가 떨군 편자 (고철 2)","새끼 양 털 (5 cp)","모시풀 섬유 (실 1타래)","호박 1개 (식량 2)","얼어붙은 헛간 열쇠 (1 sp, 어느 문인지 모름)"]],"언덕":[["부싯돌 1d4","물냉이 (식량 대용)","블루베리 (식량 대용)","개암 한 자루 (식량 1)","산양 털 뭉치 (2 cp)"],["주목 가지 1","새알 1d3","매 깃털 1d3","로즈힙 1d4","얼어붙은 산양 고기 (식량 2)"],["은잎풀 1d4","쐐기풀 섬유 (실 1타래)","야생 딸기 (식량 대용)","버섯 1d4 (식량 대용)","특이한 모양 고드름 (쓸모없음)"],["쇳돌 조각 1","헤더 꽃다발 (베개 속, 1 cp)","들꿩 깃털 1d6","산양 뿔 1 (5 sp)","산양 힘줄 1"],["질긴 힘줄 1","어린 물푸레 가지 1d4","구리성 돌멩이 (2 cp)","도토리 한 자루 (식량 1)","얼음 냀 좋은 샘물 (물 보충)"],["쓴뿌리 1d3","밀랍 덩어리 1","가죽 조각 1","야생 자두 (식량 대용)","눈 위 발자국 끝의 토끼 (식량 1)"],["옛 무덤에서 나온 구리 단추 (2 cp)","고사리 순 (식량 대용)","허니문 말벌집의 밀랍 1","국화 약초 (은잎풀 대용 1)","부엉이 깃털 1d3"],["동전 몇 닢 (1d6 은화)","일찍 핀 야생 마늘 (식량 대용)","꼬리 긴 메 깃털 1 (화살깃, 2 cp)","산양이 떨구고 간 방울 (2 cp)","얼음 속 화석 조개 (5 cp)"]],"산":[["부싯돌 1d4","눈 녹은 물가 이끼 (식량 대용)","고산 블루베리 (식량 대용)","잣 한 자루 (식량 1)","지의류 (식량 대용, 맛은 없음)"],["쇳돌 조각 1d3","바위꿩 알 1d3","매 깃털 1d4","독수리 깃털 1 (화살깃, 1 sp)","마멋 가죽 1 (1 sp)"],["매 깃털 1d4","어린 주목 가지 1","야생 양파 (식량 대용)","버섯 1d4 (식량 대용)","얼음 밑 수정 조각 1"],["수정 조각 1","산양 털 뭉치 (2 cp)","산양 힘줄 1","산양 뿔 1 (5 sp)","눈사태가 드러낸 쇳돌 조각 1d3"],["질긴 힘줄 1","얼음 녹은 샘물 소금기 (바다 소금 대용)","바위도마뱀 알 1d3","마멋 기름 (식량 1)","눈에 파묻힌 산양 (식량 2)"],["버려진 곡괭이 머리 (고철 3)","가루 내는 석회석 (회반죽, 1 cp)","산양 젖 (식량 1, 잡으면)","구리 광맥 조각 (고철 2)","고드름 속 박쥐 구아노 (연금술 재료, 5 cp)"],["흑요석 조각 1 (화살촉 대용, 2 cp)","에델바이스 같은 흰 꽃 (장신구 1 cp)","바람에 깎인 나무 옥이 (조각 재료, 1 sp)","드워프 단조 자국 남은 쇠못 (고철 1)","얼어서 갈라진 바위 사이 수정 1"],["동전 몇 닢 (1d4 금화)","누군가 두고 간 밧줄 끝 (10 ft)","그리폰 솜털 1 (2 sp, 희귀 아님)","오래된 드워프 숨울 안표 (쓸모없음)","눈토끼 (식량 1)"]],"늪·습지":[["부들 뿌리 (식량 대용)","물새 알 1d4","가재 (식량 대용)","물밤 (식량 대용)","얼음 밑 물고기 (식량 1)"],["편모 뿌리 풀 (쓴뿌리 대용 1)","부들 순 (식량 대용)","크랜베리 (식량 대용)","줄풀 열매 (식량 대용)","마른 부들 솜 (횃불 심지, 불쏘시개)"],["왜가리 깃털 1d4 (화살깃)","버드나무 가지 1d4 (때감)","거머리 한 병 (연금술사가 1 cp에 삼)","이끼 속 도마뱀 알 1d3","왕가리 뿔털 (2 cp)"],["이탄 덩어리 (뗔감, 1 cp)","개구리 한 자루 (식량 대용)","독 있는 두꺼비 피부 (연금술 재료, 5 cp)","장어 (식량 1)","얼어붙은 물새 (식량 1)"],["갈대 한 단 (바구니·돗, 1 cp)","버드나무 껍질 1 (진통 차, 2 cp)","반딧불이 1병","갈대 섬유 (실 1타래)","얼음에 갇힌 장화 한 짝 (쓸모없음)"],["쓴뿌리 1d3","연꽃 씨 꼬투리 (식량 대용)","도롱뇽 흰 연꽃 (장신구 2 cp)","버섯 1d4 (반은 독, 자연 DC 12)","얼음 밑 연근 (식량 1)"],["가라앉은 녹슨 투구 (고철 2)","물새 깃털 1d6","왕잠자리 날개 (장신구 1 cp)","해오라기 알 1","대구 뚜게 길 (식량 1)"],["동전 몇 닢 (1d6 은화, 진흙 묻음)","거북 등껍데기 (방패 장식, 5 cp)","우렁 가죽 1 (2 cp)","갈색 염료용 오리나무 껍질","물돌이 덤불에 남은 깃털 1d4"]],"계곡·강가":[["곧은 물푸레 가지 1d4","물냉이 (식량 대용)","시냇물 물고기 (식량 1)","야생 사과 1d4","시냇물 물고기 (식량 1)"],["매끄한 강돌 1d10 (투석구 탄)","새알 1d3","산딸기 (식량 대용)","개암 한 자루 (식량 1)","강가 얼음 속 버드나무 가지 1d4"],["회색 거위 깃털 1d4","왕버들 가지 (바구니, 1 cp)","야생 자두 (식량 대용)","도토리 한 자루 (식량 1)","물총새 깃털 1 (장신구 2 cp)"],["은잎풀 1d4","연어 비늘 (후불 장식, 1 cp)","강가 조개 속 진주층 1d3","연어 (식량 2)","눈 밑 쓴뿌리 1d3"],["힘줄 1","민물 조개 (식량 대용)","다슬기 남비 (식량 대용)","수달 털 1 (1 sp)","버려진 낚싯줄 (밧줄 10 ft 대용)"],["방수용 송진 1","버드나무 껍질 1","해오라기 깃털 1d3 (화살깃)","강에 떠내려온 참나무 판자 (1 sp)","얼음에 갇힌 녹슨 도끼날 (고철 2)"],["모래 속 사금 한 톨 (1 cp)","고사리 순 (식량 대용)","내 밑바닥의 녹슨 주석 단추 (쓸모없음)","마른 갈대 단","빙판 위 미끄러진 오리 깃털 1d4"],["동전 몇 닢 (1d6 은화)","비버 둥지에서 나온 곧은 나무 1d6","물가에 떨어진 낙시찌 (쓸모없음)","버섯 1d4","깊은 웅덩이 얼음 밑 장어 (식량 1)"]],"해안":[["바다 소금 1자루","바닷새 알 1d4","해변 완두 (식량 대용)","강어귀 연어 (식량 2)","굴 한 줌 (식량 1)"],["회색 거위 깃털 1d4","갈매기 알 1d4","진주층 조개 1d3","바닷새 깃털 1d6","바다표범 가죽 조각 (2 sp)"],["마른 해초 1d4","어린 미역 (식량 대용)","게 한 마리 (식량 대용)","홍합 한 줌 (식량 1)","얼음 낀 해초 (육포용 해초 1)"],["진주층 조개 1d3","해안 소나무 송진 1","상어 이빨 1d3","유목 1d3","밀려온 고래 지방 덩이 (등잔 기름 2회)"],["유목 1d3","밀려온 그물 조각 (밧줄 10 ft 대용)","해파리 (쓸모없음, 만지면 따끔)","밀려온 노 (가지 1d4)","부서진 배 판자 (참나무 판자, 1 sp)"],["상어 이빨 1d3","불가사리 말린 것 (장신구 1 cp)","바다 유리 조각 (장신구 2 cp)","소라 껍데기 나팔 (5 cp)","얼어붙은 생선 (식량 1)"],["난파선 못 (고철 1d4)","조개껍데기 석회 (회반죽, 1 cp)","마른 미역 다발 (식량 1)","갈매기 깃털 1d6 (화살깃)","해변에 묻힌 깨진 병 (쓸모없음)"],["동전 몇 닢 (2d6 은화)","표류한 빈 병 (2 cp)","거북 알 1d4 (식량 대용)","해마 말린 것 (연금술 재료, 5 cp)","밀려온 고래 뼈 (뼈 1d3)"]],"길 위":[["수레에서 떨어진 곡물 자루 (식량 1)","길가 민들레 잎 (식량 대용)","길가 딸기 (식량 대용)","수레에서 떨어진 사과 1d4","눈 속 빵 조각 (식량 1, 좀 딱딱함)"],["버려진 화살 1d6 (반은 부러짐)","버려진 우산 (쓸모없음)","짐승 털 뭉치 (2 cp)","수레바퀴 쇠테 조각 (고철 2)","언 진흙 속 동전 1d4 cp"],["쇠조각 고철 1d4","떨어진 편자 (고철 2)","말이 벗어 던진 편자 (고철 2)","떨어진 마구 버클 (고철 1)","얼어 부서진 등잔 (쓸모없음)"],["끊어진 마구 가죽 (가죽 조각 1)","행인이 버린 지팡이 (가지 1)","깨진 물병 (쓸모없음)","흘린 소금 한 줌 (바다 소금 대용)","떨어진 장갑 한 짝 (가죽 조각 1)"],["표지석 아래 숨긴 1d6 sp","은잎풀 1d3","그늘 아래 잊힌 모자 (쓸모없음)","덜 익은 호두 한 줌 (식량 대용)","마른 짚 단 (불쏘시개)"],["흘린 양초 토막 (양초 1)","순례자 묵주 알 (장신구 1 cp)","떨어진 밧줄 10 ft","마차에서 떨어진 기름 단지 (등잔 기름 1회)","노점 터에 남은 장작 (가지 1d6)"],["버려진 부서진 상자 (가지 1d4, 못 1)","거위 깃털 1d4","먼지 속 오래된 지도 조각 (쓸모없음)","수레 기름 송진 1","얼음 위 미끄러진 사람의 동전 1d6 cp"],["동전 몇 닢 (2d6 은화)","버려진 마구 고리 (고철 1)","젖은 편지 (읽을 수 없음)","흘린 양털 (2 cp)","눈에 파묻힌 술병 (반쯤 남음)"]],"언더다크":[["블루캡 버섯 1d4 (빻아 빵, 식량 대용)"],["리플바크 버섯 1d3 (고기 맛, 식량 1)"],["트릴리맥 갓 1 (가죽 대용, 가죽 조각 1)"],["파이어 라이컨 1d3 (매운 이끼, 2 cp)"],["배럴스톡 1 (물 보충)"],["등불버섯 1d4"],["수정 조각 1d3"],["유황 가루 1 (불쏘시개, 연금술 재료)"],["거대 거미줄 실 1d3"],["로테 뿔 1 (2 sp)"],["흑요석 조각 1d3 (화살촉 대용)"],["눈 없는 물고기 1d3 (식량 대용)"]]},"junk":{"숲":["이끼 낀 나무 숙가락","사냥꾼이 잃어버린 장갑 한 짝","새가 물어다 둔 반짝이 단추","다람쥐가 숨긴 빈 도토리 껍질 더미","나무에 새긴 연인의 이름","고장 난 녹슨 덫"],"초원·들판":["깨진 우유 단지","허수아비 모자","양 목에 달던 녹슨 방울","아이가 잃어버린 나무 팽이","짚으로 엮은 반지","말라 버린 꽃다발"],"언덕":["무늬가 이상한 돌","옛 무덤의 깨진 토기","부러진 양치기 지팡이","바람에 날려 온 연 조각","구멍 난 녹슨 투구 조각","염소가 씹다 버린 가죽 끈"],"산":["부러진 곡괭이 자루","유리 깨진 빈 랜턴","녹슨 드워프 수염 고리 하나","얼어 터진 수통","누군가 쌓은 돌탑의 돌 하나","뼈만 남은 산양 머리"],"늪·습지":["진흙 범벅 장화","썩은 낚싯대","반쥐 가라앉은 나무 인형","이끼 낀 병 (안에 개구리)","녹슨 냄비","개구리알 한 무더기"],"계곡·강가":["물살에 닳은 유리 조각","떠내려온 나무 국자","부러진 노 손잡이","낙싯바늘 엉킨 실뭉치","물에 젖어 번진 그림","떠내려간 앞치마"],"해안":["깨진 소라 껍데기","녹슨 닻 사슬 한 고리","바다에 절은 장화","병 속 편지 (번져서 못 읽음)","해초에 엉킨 그물 조각","죽은 해파리"],"길 위":["녹슨 편자","짝 잃은 장화","번진 편지 조각","부러진 수레 바퀴살","빈 술병","닳은 주사위 한 개"],"언더다크":["깨진 버섯 껍질 그릇","녹슨 사슬 고리","박쥐 똥 무더기 (냄새)","꺼진 횃불 그루터기","이 빠진 고블린 해골","다른 돌과 똑같은 회색 돌"]},"rare":{"숲":["은자작나무 가지 (25 gp, 활·지팡이 재료)","드라이어드의 도토리 (굿베리 재료 3회)","아울베어 알 (50 gp, 근처에 어미 흔적)","흰 사슴 뿔 (20 gp)","엘프 은실 활시위 (15 gp)","빛나는 호박 (25 gp)"],"초원·들판":["금빛 꽀 한 병 (10 gp)","네잎클로버 (판정 한 번 다시 굴림, GM 승인)","그리폰 깃털","옛 금화가 든 항아리 (2d10 gp)","거대 독수리 알 (40 gp)","흰 말 갈기 다발 (5 gp, 장신구)"],"언덕":["그리폰 깃털 (명중 +1 화살 재료)","고대 무덤의 금 브로치 (25 gp)","히포그리프 깃털 (10 gp)","자수정 원석 (20 gp)","오래된 은 투구 장식 (15 gp)","거대 독수리 알 (40 gp)"],"산":["별철 조각 (무기 은도금 대용)","미스릴 부스러기 조금 (50 gp)","거대 독수리 알 (40 gp)","페리톤 뿔 조각 (15 gp)","에테르 섞인 수정 (10 gp)","그리폰 깃털"],"늪·습지":["검은 연꽃 꽃잎 (독 재료, 25 gp)","트롤 손톱 (연금술 재료, 30 gp)","늪 진주 (25 gp)","도깨비불이 맺힌 유리구슬 (희미한 빛, 15 gp)","오래된 기사 반지 (25 gp)","거대 개구리 알 (연금술, 10 gp)"],"계곡·강가":["사금 덩어리 (2d10 gp)","강 진주 (25 gp)","히포그리프 깃털 (10 gp)","오래된 드워프 망치 머리 (15 gp)","은빛 수달 털 (5 gp)","물 속에서 빛나는 돌 (10 gp)"],"해안":["바다 진주 (50 gp)","산호 가지 (25 gp)","용연향 덩어리 (50 gp)","인어 비늘 (20 gp)","난파선 금화 주머니 (3d10 gp)","거대 조개 진주층 판 (15 gp)"],"길 위":["떨어뜨린 은반지 (10 gp)","상인의 돈주머니 (2d10 gp)","귀족 문장 단추 (5 gp, 돌려주면 사례)","외국 금화 (15 gp)","좋은 와인 한 병 (10 gp)","순례자의 은 성표 (25 gp)"],"언더다크":["에테르 섞인 수정 (비전 초점, 10 gp)","드로우 거미 비단 (25 gp)","미스릴 부스러기 조금 (50 gp)","흑요석 거울 조각 (15 gp)","수정 꽃 (30 gp)","별철 조각"]},"card":{"숲":{"재료":["곧은 물푸레 가지","주목 가지","단풍나무 판자","송진","밀랍","거미줄 실","쐐기풀 섬유","질긴 힘줄","짐승 가죽 조각","사슴 가죽","들꿩 깃털","딱따구리 깃털","올빼미 깃털","오래된 엘프 화살촉","떨어진 사슴뿔","멧돼지 엄니","블루베리 염료","버섯 포자 가루","반딧불이 한 병","겨우살이"],"약초·음식":["은잎풀","쓴뿌리","버드나무 껍질","참나무 혼","새알","곰보버섯","느타리버섯","꿀꼬리버섯","등불버섯","산마늘","고사리 순","산딸기","블루베리","도토리","개암","밤","야생 사과","언 수액","덫에 걸린 토끼","다람쥐 도토리 창고"],"희귀":["은자작나무 가지","드라이어드의 도토리","아울베어 알","흰 사슴 뿔","엘프 은실 활시위","빛나는 호박","흑단 가지","천 년 나무 나이테 조각","픽시의 은방울","마법에 자란 버섯","거대 올빼미 알","사티로스 피리"]},"초원·들판":{"재료":["회색 거위 깃털","메추리 깃털","까마귀 깃털","질긴 힘줄","쇠조각 고철","부싯돌","짐승 가죽 조각","밀랍","양털","새끼 양 털","모시풀 섬유","들꽃 염료","마른 짚","달구지 편자","조약돌","양치기 개가 버린 뼈","동전 몇 닢"],"약초·음식":["은잎풀","캐모마일","들메추리 알","민들레 잎","어린 쌑","들파","메뚜기","야생 딸기","야생 귀리","곡물 이삭","로즈힙","해바라기 씨","떨어진 사과","호박","양파","들꿀","덫에 걸린 토끼","농부가 빌려준 낫"],"희귀":["금빛 꽀 한 병","네잎클로버","그리폰 깃털","옛 금화 항아리","거대 독수리 알","흰 말 갈기","고대 화살촉 한 자루","여왕벌 벌통","기사의 권매 장식"]},"언덕":{"재료":["부싯돌","주목 가지","쇳돌 조각","질긴 힘줄","가죽 조각","매 깃털","메 깃털","부엉이 깃털","산양 털","산양 뿔","밀랍","구리성 돌멩이","무덤 구리 단추","화석 조개","산양 방울","동전 몇 닢"],"약초·음식":["은잎풀","쓴뿌리","국화 약초","헤더 꽃","새알","물냉이","쐐기풀","고사리 순","야생 마늘","블루베리","야생 딸기","야생 자두","개암","도토리","로즈힙","버섯","산양 고기","샘물","덫에 걸린 토끼"],"희귀":["그리폰 깃털","고대 무덤 금 브로치","히포그리프 깃털","자수정 원석","은 투구 장식","거대 독수리 알","호박 조각","옛 왕국 은화"]},"산":{"재료":["부싯돌","쇳돌 조각","수정 조각","흑요석 조각","구리 광맥 조각","곡괭이 머리","드워프 쇠못","석회석","매 깃털","독수리 깃털","바위꿩 깃털","주목 가지","나무 옥이","질긴 힘줄","산양 털·뿔","마멋 가죽","박쥐 구아노","그리폰 솜털","남은 밧줄 끝","동전 몇 닢"],"약초·음식":["에델바이스 같은 흰 꽃","이끼","지의류","바위꿩 알","바위도마뱀 알","고산 블루베리","야생 양파","잣","버섯","산양 젖","산양 고기","마멋 기름","눈토끼","샘물 소금기"],"희귀":["별철 조각","미스릴 부스러기","거대 독수리 알","페리톤 뿔 조각","에테르 섞인 수정","그리폰 깃털","드워프 단조 망치","금 알갱이","작은 루비 원석"]},"늪·습지":{"재료":["갈대","갈대 섬유","버드나무 가지","왜가리 깃털","해오라기 깃털","물새 깃털","이탄","녹슨 투구","거머리","두꺼비 피부","왕잠자리 날개","거북 등껍데기","우렁 가죽","오리나무 껍질 염료","마른 부들 솜","반딧불이","동전 몇 닢"],"약초·음식":["부들 뿌리·순","편모 뿌리 풀","쓴뿌리","버드나무 껍질","물새 알","도마뱀 알","해오라기 알","개구리","가재","장어","크랜베리","물밤","줄풀 열매","연꽃 씨·연근","버섯 (반은 독)","얼어붙은 물새"],"희귀":["검은 연꽃 꽃잎","트롤 손톱","늪 진주","도깨비불이 맺힌 구슬","기사 반지","거대 개구리 알","은 단검","은 성표"]},"계곡·강가":{"재료":["곧은 물푸레 가지","버드나무·왕버들 가지","매끄한 강돌","거위 깃털","해오라기 깃털","물총새 깃털","오리 깃털","힘줄","송진","조개·진주층","연어 비늘","수달 털","사금 한 톨","참나무 판자","녹슨 도끼날","낚싯줄","마른 갈대","비버 둥지 나무","동전 몇 닢"],"약초·음식":["은잎풀","쓴뿌리","시냇물 물고기","연어","민물 조개","물냉이","고사리 순","새알","산딸기","야생 자두","다슬기","야생 사과","개암","도토리","버섯"],"희귀":["사금 덩어리","강 진주","히포그리프 깃털","드워프 망치 머리","은빛 수달 털","빛나는 물돌","가라앉은 은잔","애완용 민물 거북"]},"해안":{"재료":["바다 소금","회색 거위 깃털","바닷새·갈매기 깃털","진주층 조개","상어 이빨","바다 유리","소라 나팔","불가사리","해마","유목","노·배 판자","난파선 못","조개껍데기 석회","소나무 송진","고래 지방·뼈","바다표범 가죽","빈 병","동전 몇 닢"],"약초·음식":["마른 해초","어린 미역","미역 다발","바닷새 알","갈매기 알","거북 알","굴","홍합","게","연어","해변 완두","얼어붙은 생선"],"희귀":["바다 진주","산호 가지","용연향","인어 비늘","난파선 금화 주머니","진주층 판","선장의 나침반","바다거북 등껍데기"]},"길 위":{"재료":["버려진 화살","쇠조각 고철","편자","마구 버클·고리","끊어진 마구 가죽","수레바퀴 쇠테","행인의 지팡이","부서진 상자","노점 터 장작","장갑 한 짝","양초 토막","순례자 묵주 알","밧줄 10 ft","기름 단지","거위 깃털","수레 기름 송진","짐승 털·양털","마른 짚","동전 몇 닢"],"약초·음식":["은잎풀","떨어진 곡물 자루","떨어진 사과","눈 속 빵 조각","길가 민들레","길가 딸기","덜 익은 호두","흘린 소금"],"희귀":["떨어뜨린 은반지","상인의 돈주머니","귀족 문장 단추","외국 금화","좋은 와인","은 성표","향신료 주머니","빈 통행증"]},"언더다크":{"재료":["트릴리맥 줄기·갓","수정 조각","쇳돌 조각","흑요석 조각","거대 거미줄 실","박쥐 날개 막","박쥐 구아노","종유석 조각","드워프 쇠못·광맥","버려진 곡괭이","유황 가루","로테 뿔"],"약초·음식":["블루캡","리플바크","파이어 라이컨","배럴스톡","워터오브 버섯","등불버섯","로테 고기","눈 없는 물고기","동굴 귀뚤라미"],"희귀":["에테르 섞인 수정","미스릴 부스러기","드로우 거미 비단","흑요석 거울 조각","수정 꽃","별철 조각","빛나는 이끼 가루","드워프 옛 금화"]}}};
+  const XP_D = {"enc":{"판달린 근교":["길 잃은 양치기 아이, 양 세 마리를 찾는 중","순찰 중인 마을 자경단 2명","버려진 오두막, 아궁이에 아직 온기","들개 무리 (전투, 꺼짐: 물어뜯긴 양 울타리)","고블린 정찰병 2~3 (전투, 꺼짐: 작은 발자국과 꺼진 모닥불)","비 오는 오후, 진흙길로 이동 속도 절반","떠돌이 음유시인, 노래 한 곡 듣고 영감 1명","아울베어 (전투, 꺼짐: 쓰러진 나무와 깃털 섞인 털)","밭일하던 농부가 물 한 바가지와 소문 하나","무너진 돌담 아래 옛 경계석 (분위기만)","길가 사당, 누군가 꽃을 놓고 감","도망친 돼지를 쫓는 할머니","까마귀 떼가 맴도는 곳에 죽은 사슴 (발견표 1번)","개울 다리가 떠내려감, 근력(운동) DC 10 각자","오크 떠돌이 1 (전투, 꺼짐: 오크 창 자국)","나무꾼 형제, 다음 발견은 숲 표로 굴림","늑대 한 마리가 멀리서 따라오다 밤에 사라짐","진창에 빠진 짐수레, 밀어 주면 식량 1","안개 낀 아침, 반나절 늦게 출발","랜덤 상인"],"트라이보어 길":["짐마차 바퀴가 빠진 상인 부부, 도와주면 할인","순례자 무리, 작은 축복 (다음 판정 한 번 +1d4)","뒤집힌 표지판, 고쳐 세우면 다음 날 길잡이 판정 +2","이동 중인 소 떼, 길을 막아 반나절 지연","노상강도 4 (전투, 꺼짐: 매복 흔적, 우회)","바퀴 자국 끝에 버려진 짐 상자 (발견표 1번)","늙은 마법사가 탄 당나귀, 물약 하나를 팜","랜덤 상인","역마 전령이 급히 지나감, 소식 하나","길가 여관 터, 지금은 빈 우물","하프링 가족 캠프, 저녁을 나눠 먹음 (식량 1 아낌)","늑대 4 (전투, 꺼짐: 멀리서 울음)","다리 통행세 받는 사설 경비 (1인 2 sp, 흥정 가능)","뒤집힌 수레 아래 갇힌 개 한 마리","젠타림 순찰대 3, 통행증 요구 (전투 가능, 꺼짐: 말로 해결)","비가 길을 씻어냄, 이동 속도 절반","버그베어 1 (전투, 꺼짐: 큰 발자국과 찢긴 짐 꾸러미)","길가 묘비, 읽으면 오래된 사연 (분위기)","엘프 여행자 둘, 숲 소식","마부가 태워 줌, 반나절 단축"],"네버윈터 숲":["나무에 걸린 엘프식 새집, 안에 쪽지","사슴을 쫓는 사냥꾼, 덫 위치를 알려 줌","오래된 엘프 돌기둥, 손대면 하룻밤 조용히 잠","숲 정령의 장난, 장비 하나가 나뭇가지에 걸림","늑대 3 (전투, 꺼짐: 밤새 울음, 짧은 휴식 1회 방해)","거대 거미 (전투, 꺼짐: 고치에 싸인 사슴, 거미줄 실)","버섯 고리, 그 안에서 쉬면 꿈 (GM 떡밥 자유)","랜덤 상인 (숲길 약초상)","유니콘 발자국 같은 흔적 (확인 불가)","쓰러진 거목이 길을 막음, 돌아가면 반나절","픽시 둘이 길을 바꿔 놓음, 생존 DC 12 실패 시 반나절 헤맴","나무 위 은둔자, 차 한 잔과 숲 소문","트윅 블라이트 3 (전투, 꺼짐: 말라 죽은 덤불 길)","오래전 불탄 숲 자국 (분위기)","꿀벌집을 뜯는 곰, 기다리면 밀랍 1","개울 속 반짝이는 것 (쓸모없는 발견표 1번)","엘프 순찰자가 지켜보다 사라짐","사티로스 피리 소리, 따라가면 춤판","아울베어 둥지 근처 (전투, 꺼짐: 깨진 알껍데기)","짙은 안개, 길잡이 판정 불리"],"소드 산맥":["바위틈에서 길 잃은 염소 떼","길을 묻는 드워프 광부","무너진 망루, 비를 피할 수 있음","산양 사냥 중인 그리폰 그림자가 지나감","오크 사냥조 (전투, 꺼짐: 오크식 창 자국과 버려진 화살)","낙석 구간, 민첩 내성 DC 12 각자 굴림 (실패 1d6)","숯쟁이 야영지, 연기 기둥","힐 자이언트 (전투, 꺼짐: 거대한 발자국만)","소나기(겨울엔 눈보라), 하루 이동 절반","산양 사냥꾼이 고기를 나눠 줌 (식량 1)","버려진 광산 입구 (안에서 쓸모없는 발견표 1번)","하피 2 (전투, 꺼짐: 멀리서 들리는 노랫소리)","좁은 벼랑길, 짐 많은 사람은 근력(운동) DC 10","드워프 옛 이정표, 읽으면 지름길로 반나절 단축","약초꾼 노파가 은잎풀을 비싸게 삼 (1개 2 sp)","늑대 무리 (전투, 꺼짐: 늑대 똥과 뼈)","굴러 내려온 통나무 자국 (분위기)","페리톤 1 (전투, 꺼짐: 하늘의 이상한 그림자)","높은 곳 전망, 다음 날 길잡이 판정 +2","랜덤 상인 (산길 행상)"],"하이 로드 (해안)":["소금 짐을 진 행상, 날씨 이야기를 해 줌","해안 초소 경비병, 통행 기록을 적음","난파선 잔해가 밀려온 해변","갈매기 떼가 먹을 것을 노림, 식량 1 잃을 위험","해적 척후 2 (전투, 꺼짐: 해변에 끌어올린 작은 배)","짙은 안개, 다음 길잡이 판정 불리","표류한 술통 하나 (정체는 GM 마음대로)","랜덤 상인 (어물상)","고깃배가 생선을 나눠 줌 (식량 1)","썰물 때만 드러나는 길, 반나절 단축","사후아긴 2 (전투, 꺼짐: 비늘 섞인 젖은 발자국)","등대지기 노인이 하룻밤 재워 줌","바다 폭풍, 하루 발 묶임","해변에 밀려온 고래 뼈 (뼈 재료)","거대 게 2 (전투, 꺼짐: 모래 위 큰 집게 자국)","네버윈터로 가는 귀족 마차, 하루 호위에 5 gp","갯바위 사이 조개 줍는 아이들","버려진 봉화대, 비 피하기 좋음","바닷새 둥지 절벽 (해안 발견표 1번)","멀리 유령선처럼 보이는 배 (분위기)"],"언더다크":["빛나는 버섯 숲, 하룻밤 희미한 빛","스벌프네블린 광부 둘, 경계하지만 말이 통함","지하 호수, 배 없이는 반나절 돌아감","로테 떼가 지나감, 한 마리 잡으면 식량 2","쿠오토아 정찰 2 (전투, 꺼짐: 끈적한 비늘 흔적)","갈라진 바닥 틈, 민첩 DC 12 각자 (실패 1d6)","드로우 순찰 흔적 (전투 가능, 꺼짐: 발자국만)","포자 구름, 건강 DC 11 실패 시 1시간 몸이 빛남","거대 박쥐 둥지, 소리 내면 날아오름","그림록 2 (전투, 꺼짐: 돌에 긁힌 자국)","어둠 속 북소리, 어디서 나는지 모름","무너진 터널, 반나절 우회","미코니드 무리, 포자로 대화 (평화)","옛 드워프 터널 표시, 다음 길잡이 판정 +2","훅 호러 메아리 (전투, 꺼짐: 딸깍거리는 소리만)","배럴스톡 군락, 물 보충","덫에 걸린 코볼드, 도와달라고 함","오커 젤리 (전투, 꺼짐: 녹아내린 바위 자국)","수정 동굴 (언더다크 발견표 1번)","랜덤 상인 (드워프 떠돌이 상인)"]},"find":{"숲":[["곧은 물푸레 가지 1d6","버드나무 껍질 1 (진통 차, 2 cp)","거미줄 실 1타래","도토리 한 자루 (식량 1)","마른 삭정이 (가지 1d4)"],["송진 1덩이","밀랍 덩어리 1","들꿩 깃털 1d6","주목 가지 1","언 수액 1병 (단맛, 1 cp)"],["은잎풀 1d4","곰보버섯 1d3 (식량 대용)","등불버섯 1d3","느타리버섯 1d4 (식량 대용)","겨우살이 1 (드루이드 초점, 1 sp)"],["짐승 가죽 조각 1","떨어진 사슴 뿔 1 (5 sp)","질긴 힘줄 1","멧돼지 엄니 1 (2 sp)","덫에 걸린 토끼 (식량 1)"],["거미줄 실 1타래","둥지 속 새알 1d3","반딧불이 1병 (하룻밤 촛불만한 빛)","개암 한 자루 (식량 1)","딱따구리 깃털 1d4"],["쓴뿌리 1d3","쐐기풀 섬유 (실 1타래)","블루베리 염료 1병 (5 cp)","버섯 포자 가루 (1 cp)","얼음에 갇힌 나뭇잎 (쓸모없음)"],["주목 가지 1","산마늘 1d4 (식량 대용)","꿀꼬리버섯 1d3","야생 사과 1d4","사슴 가죽 1 (1 sp)"],["오래된 엘프 화살촉 1d3 (고철 대용)","어린 물푸레 가지 1d6","올빼미 깃털 1 (화살깃, 2 cp)","단풍나무 판자 1 (단단한 나무, 1 sp)","눈 밑 도토리 다람쥐 창고 (식량 1)"]],"초원·들판":[["회색 거위 깃털 1d6","들메추리 알 1d4","메뚜기 한 자루 (식량 대용)","야생 곡물 이삭 (식량 1)","덫에 걸린 토끼 (식량 1)"],["질긴 힘줄 1","민들레 잎 (식량 대용)","야생 딸기 (식량 대용)","로즈힙 1d4 (감기 차, 1 cp)","마른 로즈힙 1d4"],["은잎풀 1d4","어린 쑥 (쑥차용, 1 cp)","야생 귀리 짚 (밧줄 재료 1)","사슴 힘줄 1","얼어붙은 양털 덩이 (2 cp)"],["쇳조각 고철 1d4","양털 한 움큼 (2 cp)","들꿀 1병 (5 cp)","떨어진 사과 1d4","마른 짚 단 (불쏘시개)"],["부싯돌 1d3","메추리 깃털 1d4","들꿩 깃털 1d6","이삭줍기 곡물 (식량 1)","까마귀 깃털 1d4"],["짐승 가죽 조각 1","밀랍 덩어리 1","들꽃 염료 1병 (5 cp)","해바라기 씨 한 자루 (식량 대용)","얼음 밑 개울 조약돌 (투석구 탄 1d10)"],["동전 몇 닢 (1d6 은화)","농부가 빌려준 낫 (돌려주면 식량 1)","양치기 개가 버린 뼈 (뼈 1)","양파 한 자루 (식량 1)","깨진 패방울 (쓸모없음)"],["달구지가 떨군 편자 (고철 2)","새끼 양 털 (5 cp)","모시풀 섬유 (실 1타래)","호박 1개 (식량 2)","얼어붙은 헛간 열쇠 (1 sp, 어느 문인지 모름)"]],"언덕":[["부싯돌 1d4","물냉이 (식량 대용)","블루베리 (식량 대용)","개암 한 자루 (식량 1)","산양 털 뭉치 (2 cp)"],["주목 가지 1","새알 1d3","매 깃털 1d3","로즈힙 1d4 (감기 차)","얼어붙은 산양 고기 (식량 2)"],["은잎풀 1d4","쐐기풀 섬유 (실 1타래)","야생 딸기 (식량 대용)","버섯 1d4 (식량 대용)","특이한 모양 고드름 (쓸모없음)"],["쇳돌 조각 1","헤더 꽃다발 (베개 속, 1 cp)","들꿩 깃털 1d6","산양 뿔 1 (5 sp)","산양 힘줄 1"],["질긴 힘줄 1","어린 물푸레 가지 1d4","구리성 돌멩이 (2 cp)","도토리 한 자루 (식량 1)","얼음 낀 좋은 샘물 (물 보충)"],["쓴뿌리 1d3","밀랍 덩어리 1","가죽 조각 1","야생 자두 (식량 대용)","눈 위 발자국 끝의 토끼 (식량 1)"],["옛 무덤에서 나온 구리 단추 (2 cp)","고사리 순 (식량 대용)","허니문 말벌집의 밀랍 1","국화 약초 (은잎풀 대용 1)","부엉이 깃털 1d3"],["동전 몇 닢 (1d6 은화)","일찍 핀 야생 마늘 (식량 대용)","꼬리 긴 매 깃털 1 (화살깃, 2 cp)","산양이 떨구고 간 방울 (2 cp)","얼음 속 화석 조개 (5 cp)"]],"산":[["부싯돌 1d4","눈 녹은 물가 이끼 (식량 대용)","고산 블루베리 (식량 대용)","잣 한 자루 (식량 1)","지의류 (식량 대용, 맛은 없음)"],["쇳돌 조각 1d3","바위꿩 알 1d3","매 깃털 1d4","독수리 깃털 1 (화살깃, 1 sp)","마멋 가죽 1 (1 sp)"],["매 깃털 1d4","어린 주목 가지 1","야생 양파 (식량 대용)","버섯 1d4 (식량 대용)","얼음 밑 수정 조각 1"],["수정 조각 1","산양 털 뭉치 (2 cp)","산양 힘줄 1","산양 뿔 1 (5 sp)","눈사태가 드러낸 쇳돌 조각 1d3"],["질긴 힘줄 1","얼음 녹은 샘물 소금기 (바다 소금 대용)","바위도마뱀 알 1d3","마멋 기름 (식량 1)","눈에 파묻힌 산양 (식량 2)"],["버려진 곡괭이 머리 (고철 3)","가루 내는 석회석 (회반죽, 1 cp)","산양 젖 (식량 1, 잡으면)","구리 광맥 조각 (고철 2)","고드름 속 박쥐 구아노 (연금술 재료, 5 cp)"],["흑요석 조각 1 (화살촉 대용, 2 cp)","에델바이스 같은 흰 꽃 (장신구 1 cp)","바람에 깎인 나무 옥이 (조각 재료, 1 sp)","드워프 단조 자국 남은 쇠못 (고철 1)","얼어서 갈라진 바위 사이 수정 1"],["동전 몇 닢 (1d4 금화)","누군가 두고 간 밧줄 끝 (10 ft)","그리폰 솜털 1 (2 sp, 희귀 아님)","오래된 드워프 돌 표지 (쓸모없음)","눈토끼 (식량 1)"]],"늪·습지":[["부들 뿌리 (식량 대용)","물새 알 1d4","가재 (식량 대용)","물밤 (식량 대용)","얼음 밑 물고기 (식량 1)"],["편모 뿌리 풀 (쓴뿌리 대용 1)","부들 순 (식량 대용)","크랜베리 (식량 대용)","줄풀 열매 (식량 대용)","마른 부들 솜 (횃불 심지, 불쏘시개)"],["왜가리 깃털 1d4 (화살깃)","버드나무 가지 1d4 (땔감)","거머리 한 병 (연금술사가 1 cp에 삼)","이끼 속 도마뱀 알 1d3","왕가리 뿔털 (2 cp)"],["이탄 덩어리 (땔감, 1 cp)","개구리 한 자루 (식량 대용)","독 있는 두꺼비 피부 (연금술 재료, 5 cp)","장어 (식량 1)","얼어붙은 물새 (식량 1)"],["갈대 한 단 (바구니·돗, 1 cp)","버드나무 껍질 1 (진통 차, 2 cp)","반딧불이 1병 (하룻밤 촛불만한 빛)","갈대 섬유 (실 1타래)","얼음에 갇힌 장화 한 짝 (쓸모없음)"],["쓴뿌리 1d3","연꽃 씨 꼬투리 (식량 대용)","도롱뇽 흰 연꽃 (장신구 2 cp)","버섯 1d4 (반은 독, 자연 DC 12)","얼음 밑 연근 (식량 1)"],["가라앉은 녹슨 투구 (고철 2)","물새 깃털 1d6","왕잠자리 날개 (장신구 1 cp)","해오라기 알 1","미꾸라지 (식량 1)"],["동전 몇 닢 (1d6 은화, 진흙 묻음)","거북 등껍데기 (방패 장식, 5 cp)","우렁 가죽 1 (2 cp)","갈색 염료용 오리나무 껍질","물돌이 덤불에 남은 깃털 1d4"]],"계곡·강가":[["곧은 물푸레 가지 1d4","물냉이 (식량 대용)","시냇물 물고기 (식량 1)","야생 사과 1d4","시냇물 물고기 (식량 1)"],["매끈한 강돌 1d10 (투석구 탄)","새알 1d3","산딸기 (식량 대용)","개암 한 자루 (식량 1)","강가 얼음 속 버드나무 가지 1d4"],["회색 거위 깃털 1d4","왕버들 가지 (바구니, 1 cp)","야생 자두 (식량 대용)","도토리 한 자루 (식량 1)","물총새 깃털 1 (장신구 2 cp)"],["은잎풀 1d4","연어 비늘 (장신구, 1 cp)","강가 조개 속 진주층 1d3","연어 (식량 2)","눈 밑 쓴뿌리 1d3"],["힘줄 1","민물 조개 (식량 대용)","다슬기 (식량 대용)","수달 털 1 (1 sp)","버려진 낚싯줄 (밧줄 10 ft 대용)"],["방수용 송진 1","버드나무 껍질 1 (진통 차)","해오라기 깃털 1d3 (화살깃)","강에 떠내려온 참나무 판자 (1 sp)","얼음에 갇힌 녹슨 도끼날 (고철 2)"],["모래 속 사금 한 톨 (1 cp)","고사리 순 (식량 대용)","내 밑바닥의 녹슨 주석 단추 (쓸모없음)","마른 갈대 단","빙판 위 미끄러진 오리 깃털 1d4"],["동전 몇 닢 (1d6 은화)","비버 둥지에서 나온 곧은 나무 1d6","물가에 떨어진 낚시찌 (쓸모없음)","버섯 1d4 (식량 대용)","깊은 웅덩이 얼음 밑 장어 (식량 1)"]],"해안":[["바다 소금 1자루","바닷새 알 1d4","해변 완두 (식량 대용)","강어귀 연어 (식량 2)","굴 한 줌 (식량 1)"],["회색 거위 깃털 1d4","갈매기 알 1d4","진주층 조개 1d3","바닷새 깃털 1d6","바다표범 가죽 조각 (2 sp)"],["마른 해초 1d4","어린 미역 (식량 대용)","게 한 마리 (식량 대용)","홍합 한 줌 (식량 1)","얼음 낀 해초 (육포용 해초 1)"],["진주층 조개 1d3","해안 소나무 송진 1","상어 이빨 1d3","유목 1d3","밀려온 고래 지방 덩이 (등잔 기름 2회)"],["유목 1d3","밀려온 그물 조각 (밧줄 10 ft 대용)","해파리 (쓸모없음, 만지면 따끔)","밀려온 노 (가지 1d4)","부서진 배 판자 (참나무 판자, 1 sp)"],["상어 이빨 1d3","불가사리 말린 것 (장신구 1 cp)","바다 유리 조각 (장신구 2 cp)","소라 껍데기 나팔 (5 cp)","얼어붙은 생선 (식량 1)"],["난파선 못 (고철 1d4)","조개껍데기 석회 (회반죽, 1 cp)","마른 미역 다발 (식량 1)","갈매기 깃털 1d6 (화살깃)","해변에 묻힌 깨진 병 (쓸모없음)"],["동전 몇 닢 (2d6 은화)","표류한 빈 병 (2 cp)","거북 알 1d4 (식량 대용)","해마 말린 것 (연금술 재료, 5 cp)","밀려온 고래 뼈 (뼈 1d3)"]],"길 위":[["수레에서 떨어진 곡물 자루 (식량 1)","길가 민들레 잎 (식량 대용)","길가 딸기 (식량 대용)","수레에서 떨어진 사과 1d4","눈 속 빵 조각 (식량 1, 좀 딱딱함)"],["버려진 화살 1d6 (반은 부러짐)","버려진 우산 (쓸모없음)","짐승 털 뭉치 (2 cp)","수레바퀴 쇠테 조각 (고철 2)","언 진흙 속 동전 1d4 cp"],["쇠조각 고철 1d4","떨어진 편자 (고철 2)","말이 벗어 던진 편자 (고철 2)","떨어진 마구 버클 (고철 1)","얼어 부서진 등잔 (쓸모없음)"],["끊어진 마구 가죽 (가죽 조각 1)","행인이 버린 지팡이 (가지 1)","깨진 물병 (쓸모없음)","흘린 소금 한 줌 (바다 소금 대용)","떨어진 장갑 한 짝 (가죽 조각 1)"],["표지석 아래 숨긴 1d6 sp","은잎풀 1d3","그늘 아래 잊힌 모자 (쓸모없음)","덜 익은 호두 한 줌 (식량 대용)","마른 짚 단 (불쏘시개)"],["흘린 양초 토막 (양초 1)","순례자 묵주 알 (장신구 1 cp)","떨어진 밧줄 10 ft","마차에서 떨어진 기름 단지 (등잔 기름 1회)","노점 터에 남은 장작 (가지 1d6)"],["버려진 부서진 상자 (가지 1d4, 못 1)","거위 깃털 1d4","먼지 속 오래된 지도 조각 (쓸모없음)","수레 기름 송진 1","얼음 위 미끄러진 사람의 동전 1d6 cp"],["동전 몇 닢 (2d6 은화)","버려진 마구 고리 (고철 1)","젖은 편지 (읽을 수 없음)","흘린 양털 (2 cp)","눈에 파묻힌 술병 (반쯤 남음)"]],"언더다크":[["블루캡 버섯 1d4 (빻아 빵, 식량 대용)"],["리플바크 버섯 1d3 (고기 맛, 식량 1)"],["트릴리맥 갓 1 (가죽 대용, 가죽 조각 1)"],["파이어 라이컨 1d3 (매운 이끼, 2 cp)"],["배럴스톡 1 (물 보충)"],["등불버섯 1d4"],["수정 조각 1d3"],["유황 가루 1 (불쏘시개, 연금술 재료)"],["거대 거미줄 실 1d3"],["로테 뿔 1 (2 sp)"],["흑요석 조각 1d3 (화살촉 대용)"],["눈 없는 물고기 1d3 (식량 대용)"]]},"junk":{"숲":["이끼 낀 나무 숟가락","사냥꾼이 잃어버린 장갑 한 짝","새가 물어다 둔 반짝이 단추","다람쥐가 숨긴 빈 도토리 껍질 더미","나무에 새긴 연인의 이름","고장 난 녹슨 덫"],"초원·들판":["깨진 우유 단지","허수아비 모자","양 목에 달던 녹슨 방울","아이가 잃어버린 나무 팽이","짚으로 엮은 반지","말라 버린 꽃다발"],"언덕":["무늬가 이상한 돌","옛 무덤의 깨진 토기","부러진 양치기 지팡이","바람에 날려 온 연 조각","구멍 난 녹슨 투구 조각","염소가 씹다 버린 가죽 끈"],"산":["부러진 곡괭이 자루","유리 깨진 빈 랜턴","녹슨 드워프 수염 고리 하나","얼어 터진 수통","누군가 쌓은 돌탑의 돌 하나","뼈만 남은 산양 머리"],"늪·습지":["진흙 범벅 장화","썩은 낚싯대","반쯤 가라앉은 나무 인형","이끼 낀 병 (안에 개구리)","녹슨 냄비","개구리알 한 무더기"],"계곡·강가":["물살에 닳은 유리 조각","떠내려온 나무 국자","부러진 노 손잡이","낙싯바늘 엉킨 실뭉치","물에 젖어 번진 그림","떠내려간 앞치마"],"해안":["깨진 소라 껍데기","녹슨 닻 사슬 한 고리","바다에 절은 장화","병 속 편지 (번져서 못 읽음)","해초에 엉킨 그물 조각","죽은 해파리"],"길 위":["녹슨 편자","짝 잃은 장화","번진 편지 조각","부러진 수레 바퀴살","빈 술병","닳은 주사위 한 개"],"언더다크":["깨진 버섯 껍질 그릇","녹슨 사슬 고리","박쥐 똥 무더기 (냄새)","꺼진 횃불 그루터기","이 빠진 고블린 해골","다른 돌과 똑같은 회색 돌"]},"rare":{"숲":["은자작나무 가지 (25 gp, 활·지팡이 재료)","드라이어드의 도토리 (굿베리 재료 3회)","아울베어 알 (50 gp, 근처에 어미 흔적)","흰 사슴 뿔 (20 gp)","엘프 은실 활시위 (15 gp)","빛나는 호박 (25 gp)"],"초원·들판":["금빛 꿀 한 병 (10 gp)","네잎클로버 (판정 한 번 다시 굴림, GM 승인)","그리폰 깃털","옛 금화가 든 항아리 (2d10 gp)","거대 독수리 알 (40 gp)","흰 말 갈기 다발 (5 gp, 장신구)"],"언덕":["그리폰 깃털","고대 무덤의 금 브로치 (25 gp)","히포그리프 깃털 (10 gp)","자수정 원석 (20 gp)","오래된 은 투구 장식 (15 gp)","거대 독수리 알 (40 gp)"],"산":["별철 조각 (무기 은도금 대용)","미스릴 부스러기 조금 (50 gp)","거대 독수리 알 (40 gp)","페리톤 뿔 조각 (15 gp)","에테르 섞인 수정 (비전 초점, 10 gp)","그리폰 깃털"],"늪·습지":["검은 연꽃 꽃잎 (독 재료, 25 gp)","트롤 손톱 (연금술 재료, 30 gp)","늪 진주 (25 gp)","도깨비불이 맺힌 유리구슬 (희미한 빛, 15 gp)","오래된 기사 반지 (25 gp)","거대 개구리 알 (연금술, 10 gp)"],"계곡·강가":["사금 덩어리 (2d10 gp)","강 진주 (25 gp)","히포그리프 깃털 (10 gp)","오래된 드워프 망치 머리 (15 gp)","은빛 수달 털 (5 gp)","물 속에서 빛나는 돌 (10 gp)"],"해안":["바다 진주 (50 gp)","산호 가지 (25 gp)","용연향 덩어리 (50 gp)","인어 비늘 (20 gp)","난파선 금화 주머니 (3d10 gp)","거대 조개 진주층 판 (15 gp)"],"길 위":["떨어뜨린 은반지 (10 gp)","상인의 돈주머니 (2d10 gp)","귀족 문장 단추 (5 gp, 돌려주면 사례)","외국 금화 (15 gp)","좋은 와인 한 병 (10 gp)","순례자의 은 성표 (25 gp)"],"언더다크":["에테르 섞인 수정 (비전 초점, 10 gp)","드로우 거미 비단 (25 gp)","미스릴 부스러기 조금 (50 gp)","흑요석 거울 조각 (15 gp)","수정 꽃 (30 gp)","별철 조각 (무기 은도금 대용)"]},"card":{"숲":{"재료":["곧은 물푸레 가지","주목 가지","단풍나무 판자 (단단한 나무)","송진","밀랍","거미줄 실","쐐기풀 섬유 (실 1타래)","질긴 힘줄","짐승 가죽 조각","사슴 가죽","들꿩 깃털","딱따구리 깃털","올빼미 깃털 (화살깃)","오래된 엘프 화살촉 (고철 대용)","떨어진 사슴 뿔","멧돼지 엄니","블루베리 염료","버섯 포자 가루","반딧불이 한 병","겨우살이 (드루이드 초점)"],"약초·음식":["은잎풀","쓴뿌리","버드나무 껍질 (진통 차)","참나무 혼","새알","곰보버섯 (식량 대용)","느타리버섯 (식량 대용)","꿀꼬리버섯","등불버섯","산마늘 (식량 대용)","고사리 순 (식량 대용)","산딸기 (식량 대용)","블루베리 (식량 대용)","도토리","개암","밤","야생 사과","언 수액 (단맛)","덫에 걸린 토끼 (식량 1)","다람쥐 도토리 창고"],"희귀":["은자작나무 가지 (활·지팡이 재료)","드라이어드의 도토리 (굿베리 재료 3회)","아울베어 알 (근처에 어미 흔적)","흰 사슴 뿔","엘프 은실 활시위","빛나는 호박","흑단 가지","천 년 나무 나이테 조각","픽시의 은방울","마법에 자란 버섯","거대 올빼미 알","사티로스 피리"]},"초원·들판":{"재료":["회색 거위 깃털","메추리 깃털","까마귀 깃털","질긴 힘줄","쇠조각 고철","부싯돌","짐승 가죽 조각","밀랍","양털","새끼 양 털","모시풀 섬유 (실 1타래)","들꽃 염료","마른 짚","달구지 편자","조약돌","양치기 개가 버린 뼈 (뼈)","동전 몇 닢"],"약초·음식":["은잎풀","캐모마일","들메추리 알","민들레 잎 (식량 대용)","어린 쑥 (쑥차용)","달래","메뚜기","야생 딸기 (식량 대용)","야생 귀리","곡물 이삭","로즈힙 (감기 차)","해바라기 씨","떨어진 사과","호박 (식량 2)","양파","들꿀","덫에 걸린 토끼 (식량 1)","농부가 빌려준 낫 (돌려주면 식량 1)"],"희귀":["금빛 꿀 한 병","네잎클로버 (판정 한 번 다시 굴림, GM 승인)","그리폰 깃털","옛 금화 항아리","거대 독수리 알","흰 말 갈기 다발 (장신구)","고대 화살촉 한 자루","여왕벌 벌통","기사의 칼자루 장식"]},"언덕":{"재료":["부싯돌","주목 가지","쇳돌 조각","질긴 힘줄","가죽 조각","매 깃털","매 깃털","부엉이 깃털","산양 털","산양 뿔","밀랍","구리성 돌멩이","무덤 구리 단추","화석 조개","산양 방울","동전 몇 닢"],"약초·음식":["은잎풀","쓴뿌리","국화 약초 (은잎풀 대용)","헤더 꽃","새알","물냉이 (식량 대용)","쐐기풀","고사리 순 (식량 대용)","산마늘 (식량 대용)","블루베리 (식량 대용)","야생 딸기 (식량 대용)","야생 자두 (식량 대용)","개암","도토리","로즈힙 (감기 차)","버섯 (식량 대용)","산양 고기","샘물","덫에 걸린 토끼 (식량 1)"],"희귀":["그리폰 깃털","고대 무덤의 금 브로치","히포그리프 깃털","자수정 원석","오래된 은 투구 장식","거대 독수리 알","호박 조각","옛 왕국 은화"]},"산":{"재료":["부싯돌","쇳돌 조각","수정 조각","흑요석 조각 (화살촉 대용)","구리 광맥 조각 (고철)","곡괭이 머리","드워프 쇠못","석회석","매 깃털","독수리 깃털 (화살깃)","바위꿩 깃털","주목 가지","나무 옥이","질긴 힘줄","산양 털·뿔","마멋 가죽","박쥐 구아노","그리폰 솜털 (희귀 아님)","남은 밧줄 끝","동전 몇 닢"],"약초·음식":["에델바이스 같은 흰 꽃 (장신구)","이끼","지의류 (식량 대용, 맛은 없음)","바위꿩 알","바위도마뱀 알","고산 블루베리 (식량 대용)","야생 양파 (식량 대용)","잣","버섯 (식량 대용)","산양 젖 (식량 1, 잡으면)","산양 고기","마멋 기름 (식량 1)","눈토끼 (식량 1)","샘물 소금기"],"희귀":["별철 조각 (무기 은도금 대용)","미스릴 부스러기 조금","거대 독수리 알","페리톤 뿔 조각","에테르 섞인 수정 (비전 초점)","그리폰 깃털","드워프 단조 망치","금 알갱이","작은 루비 원석"]},"늪·습지":{"재료":["갈대","갈대 섬유 (실 1타래)","버드나무 가지 (땔감)","왜가리 깃털 (화살깃)","해오라기 깃털 (화살깃)","물새 깃털","이탄","녹슨 투구","거머리","두꺼비 피부","왕잠자리 날개 (장신구)","거북 등껍데기 (방패 장식)","우렁 가죽","오리나무 껍질 염료","마른 부들 솜 (횃불 심지, 불쏘시개)","반딧불이 (하룻밤 촛불만한 빛)","동전 몇 닢"],"약초·음식":["부들 뿌리·순","편모 뿌리 풀 (쓴뿌리 대용)","쓴뿌리","버드나무 껍질 (진통 차)","물새 알","도마뱀 알","해오라기 알","개구리","가재 (식량 대용)","장어 (식량 1)","크랜베리 (식량 대용)","물밤 (식량 대용)","줄풀 열매 (식량 대용)","연꽃 씨·연근","버섯 (반은 독, 자연 DC 12)","얼어붙은 물새 (식량 1)"],"희귀":["검은 연꽃 꽃잎 (독 재료)","트롤 손톱 (연금술 재료)","늪 진주","도깨비불이 맺힌 유리구슬 (희미한 빛)","오래된 기사 반지","거대 개구리 알 (연금술)","은 단검","순례자의 은 성표"]},"계곡·강가":{"재료":["곧은 물푸레 가지","버드나무·왕버들 가지","매끈한 강돌 (투석구 탄)","거위 깃털","해오라기 깃털 (화살깃)","물총새 깃털 (장신구)","오리 깃털","힘줄","송진","조개·진주층","연어 비늘 (장신구)","수달 털","사금 한 톨","참나무 판자","녹슨 도끼날","낚싯줄","마른 갈대","비버 둥지에서 나온 곧은 나무","동전 몇 닢"],"약초·음식":["은잎풀","쓴뿌리","시냇물 물고기 (식량 1)","연어 (식량 2)","민물 조개 (식량 대용)","물냉이 (식량 대용)","고사리 순 (식량 대용)","새알","산딸기 (식량 대용)","야생 자두 (식량 대용)","다슬기 (식량 대용)","야생 사과","개암","도토리","버섯 (식량 대용)"],"희귀":["사금 덩어리","강 진주","히포그리프 깃털","오래된 드워프 망치 머리","은빛 수달 털","물 속에서 빛나는 돌","가라앉은 은잔","애완용 민물 거북"]},"해안":{"재료":["바다 소금","회색 거위 깃털","바닷새·갈매기 깃털","진주층 조개","상어 이빨","바다 유리","소라 껍데기 나팔","불가사리","해마","유목","노·배 판자","난파선 못 (고철)","조개껍데기 석회 (회반죽)","소나무 송진","고래 지방·뼈","바다표범 가죽","빈 병","동전 몇 닢"],"약초·음식":["마른 해초","어린 미역 (식량 대용)","미역 다발","바닷새 알","갈매기 알","거북 알 (식량 대용)","굴","홍합","게","연어 (식량 2)","해변 완두 (식량 대용)","얼어붙은 생선 (식량 1)"],"희귀":["바다 진주","산호 가지","용연향 덩어리","인어 비늘","난파선 금화 주머니","진주층 판","선장의 나침반","바다거북 등껍데기"]},"길 위":{"재료":["버려진 화살 (반은 부러짐)","쇠조각 고철","편자","마구 버클·고리","끊어진 마구 가죽 (가죽 조각)","수레바퀴 쇠테","행인의 지팡이","부서진 상자","노점 터 장작","장갑 한 짝","양초 토막","순례자 묵주 알 (장신구)","밧줄 10 ft","기름 단지","거위 깃털","수레 기름 송진","짐승 털·양털","마른 짚","동전 몇 닢"],"약초·음식":["은잎풀","떨어진 곡물 자루","떨어진 사과","눈 속 빵 조각 (식량 1, 좀 딱딱함)","길가 민들레","길가 딸기 (식량 대용)","덜 익은 호두","흘린 소금"],"희귀":["떨어뜨린 은반지","상인의 돈주머니","귀족 문장 단추 (돌려주면 사례)","외국 금화","좋은 와인","순례자의 은 성표","향신료 주머니","빈 통행증"]},"언더다크":{"재료":["트릴리맥 줄기·갓","수정 조각","쇳돌 조각","흑요석 조각 (화살촉 대용)","거대 거미줄 실","박쥐 날개 막","박쥐 구아노","종유석 조각","드워프 쇠못·광맥","버려진 곡괭이","유황 가루 (불쏘시개, 연금술 재료)","로테 뿔"],"약초·음식":["블루캡","리플바크","파이어 라이컨 (매운 이끼)","배럴스톡 (물 보충)","워터오브 버섯","등불버섯","로테 고기","눈 없는 물고기 (식량 대용)","동굴 귀뚤라미"],"희귀":["에테르 섞인 수정 (비전 초점)","미스릴 부스러기 조금","드로우 거미 비단","흑요석 거울 조각","수정 꽃","별철 조각 (무기 은도금 대용)","빛나는 이끼 가루","드워프 옛 금화"]}}};
+  (() => { const fishRx = /^(.*(물고기|장어|연어|생선))\s*(\d*d\d+)?\s*\((식량\s*(\d)|식량\s*대용)\)$/;   // 12/3: 물고기는 낚시와 같은 '(식량 반 일치)' 단위로
+    const fx = (s, card) => { const m = typeof s === 'string' && s.match(fishRx); if (!m) return s; const n = m[5] ? 2 * parseInt(m[5], 10) : 0; return card ? `${m[1]} (식량 반 일치)` : `${m[1]}${m[3] ? ' ' + m[3] : n ? ' ' + n : ''} (식량 반 일치)`; };
+    Object.values(XP_D.find || {}).forEach(T => T.forEach(r => r.forEach((s, j) => { r[j] = fx(s); })));
+    Object.values(XP_D.card || {}).forEach(C => Object.values(C).forEach(L => Array.isArray(L) && L.forEach((s, j) => { L[j] = fx(s, 1); }))); })();
   const WT_ITEM = {"abacus":2,"주판":2,"acid (vial)":1,"산(약병)":1,"adjustable stilts":8,"조절식죽마":8,"alchemist's doom":1,"연금술사의파멸":1,"alchemist's fire (flask)":1,"연금술사의불(플라스크)":1,"alchemist's supplies":8,"연금술사도구":8,"amulet":1,"부적":1,"arrow":0.05,"화살":0.05,"arrows":0.05,"arrows (20)":1,"화살(20개)":1,"backpack":5,"배낭":5,"bagpipes":6,"백파이프":6,"ball bearing":0.002,"볼베어링":0.002,"ball bearings (bag of 1,000)":2,"볼베어링(1,000개주머니)":2,"barrel":70,"통":70,"basket":2,"바구니":2,"battleaxe":4,"배틀액스":4,"bedroll":7,"침낭":7,"bit and bridle":1,"재갈과고삐":1,"blanket":3,"담요":3,"block and tackle":5,"도르래":5,"blowgun":1,"취관":1,"blowgun needle":0.02,"취관바늘":0.02,"blowgun needles":0.02,"blowgun needles (50)":1,"취관바늘(50개)":1,"book":5,"책":5,"bottle, glass":2,"유리병":2,"breastplate":20,"브레스트플레이트":20,"breastplate barding":40,"브레스트플레이트말갑옷":40,"brewer's supplies":9,"양조사도구":9,"bucket":2,"양동이":2,"bullets, modern":0.1,"현대식탄환":0.1,"bullets, renaissance":0.2,"르네상스탄환":0.2,"bullseye lantern":2,"불스아이랜턴":2,"burglar's pack":44.5,"도둑꾸러미":44.5,"calligrapher's supplies":5,"서예가도구":5,"caltrop":0.1,"마름쇠":0.1,"caltrops (bag of 20)":2,"마름쇠(20개주머니)":2,"canoe":100,"카누":100,"carpenter's tools":6,"목수도구":6,"carriage":600,"마차":600,"cart":200,"수레":200,"cartographer's tools":6,"지도제작자도구":6,"case, crossbow bolt":1,"크로스보우볼트통":1,"case, map or scroll":1,"지도·두루마리통":1,"chain (10 feet)":10,"쇠사슬(10피트)":10,"chain mail":55,"체인메일":55,"chain mail barding":110,"체인메일말갑옷":110,"chain shirt":20,"체인셔츠":20,"chain shirt barding":40,"체인셔츠말갑옷":40,"chariot":100,"전차":100,"chest":25,"궤짝":25,"cinnamon":1,"계피":1,"climber's kit":12,"등반가도구":12,"clothes, common":3,"평민옷":3,"clothes, costume":4,"의상":4,"clothes, fine":6,"고급옷":6,"clothes, traveler's":4,"여행자옷":4,"clothing, cold weather":5,"방한복":5,"cloves":1,"정향":1,"club":2,"곤봉":2,"cobbler's tools":5,"구두장이도구":5,"common clothes":3,"component pouch":2,"구성요소주머니":2,"cook's utensils":8,"취사도구":8,"copper":1,"구리":1,"copper (cp)":0.02,"구리(cp)":0.02,"costume clothes":4,"crampons":0.25,"아이젠":0.25,"crossbow bolt":0.075,"크로스보우볼트":0.075,"crossbow bolt case":1,"crossbow bolts":0.075,"crossbow bolts (20)":1.5,"크로스보우볼트(20개)":1.5,"crowbar":5,"쇠지렛대":5,"crystal":1,"수정":1,"dagger":1,"단검":1,"dart":0.25,"다트":0.25,"diplomat's pack":36,"외교관꾸러미":36,"disguise kit":3,"변장도구":3,"dogsled":300,"개썰매":300,"double-bladed scimitar":6,"쌍날시미터":6,"dragonchess set":0.5,"드래곤체스세트":0.5,"drum":3,"북":3,"dulcimer":10,"덜시머":10,"dungeoneer's pack":61.5,"던전탐험가꾸러미":61.5,"dynamite (stick)":1,"다이너마이트(1개)":1,"electrum (ep)":0.02,"호박금(ep)":0.02,"energy cell":0.3125,"에너지셀":0.3125,"entertainer's pack":38,"연예인꾸러미":38,"exotic saddle":40,"특수안장":40,"explorer's pack":59,"탐험가꾸러미":59,"feed (per day)":10,"사료(하루)":10,"fine clothes":6,"fishing tackle":4,"낚시도구":4,"flail":2,"플레일":2,"flask":1,"플라스크":1,"flask or tankard":1,"플라스크또는탱커드":1,"flour":1,"밀가루":1,"flute":1,"플루트":1,"forgery kit":5,"위조도구":5,"ginger":1,"생강":1,"glaive":6,"글레이브":6,"glass bottle":2,"glassblower's tools":5,"유리공도구":5,"gold":1,"금":1,"gold (gp)":0.02,"금(gp)":0.02,"grappling hook":4,"갈고리밧줄":4,"greataxe":7,"그레이트액스":7,"greatclub":10,"그레이트클럽":10,"greatsword":6,"그레이트소드":6,"gunpowder horn":2,"화약통":2,"gunpowder keg":20,"화약통(큰통)":20,"gunpowder, keg":20,"gunpowder, powder horn":2,"halberd":6,"할버드":6,"half plate armor":40,"하프플레이트아머":40,"half plate barding":80,"하프플레이트말갑옷":80,"hammer":3,"망치":3,"hammer, sledge":10,"큰망치":10,"hand crossbow":3,"핸드크로스보우":3,"handaxe":2,"핸드액스":2,"healer's kit":3,"치료도구":3,"heavy crossbow":18,"헤비크로스보우":18,"hempen rope (50 feet)":10,"삼밧줄(50피트)":10,"herbalism kit":3,"약초도구":3,"hide armor":12,"가죽갑옷(하이드)":12,"hide barding":24,"가죽(하이드)말갑옷":24,"holy water (flask)":1,"성수(플라스크)":1,"hooded lantern":2,"후드랜턴":2,"hooked shortspear":2,"갈고리단창":2,"hoopak":2,"후팍":2,"horn":2,"뿔피리":2,"hourglass":1,"모래시계":1,"hunting trap":25,"사냥덫":25,"iron":1,"철":1,"iron pot":10,"쇠냄비":10,"iron spike":0.5,"쇠못":0.5,"iron spikes (10)":5,"쇠못(10개)":0.5,"javelin":2,"재블린":2,"jeweler's tools":2,"보석세공사도구":2,"jug":4,"단지":4,"jug or pitcher":4,"단지또는주전자":4,"ladder (10 foot)":25,"사다리(10피트)":25,"ladder (10-foot)":25,"lamp":1,"램프":1,"lance":6,"랜스":6,"lantern, bullseye":2,"lantern, hooded":2,"leather armor":10,"가죽갑옷":10,"leather barding":20,"가죽말갑옷":20,"leatherworker's tools":5,"가죽세공사도구":5,"light crossbow":5,"라이트크로스보우":5,"light hammer":2,"라이트해머":2,"light repeating crossbow":5,"라이트연발크로스보우":5,"lock":1,"자물쇠":1,"longbow":2,"롱보우":2,"longsword":3,"롱소드":3,"lute":2,"류트":2,"lyre":2,"리라":2,"mace":4,"메이스":4,"manacles":6,"수갑":6,"map or scroll case":1,"mason's tools":8,"석공도구":8,"maul":10,"몰":10,"menga leaves (1 ounce)":0.0625,"멩가잎(1온스)":0.0625,"merchant's scale":3,"상인의저울":3,"mess kit":1,"식기세트":1,"military saddle":30,"군용안장":30,"miner's pick":10,"곡괭이":10,"mirror, steel":0.5,"강철거울":0.5,"modern bullet":0.1,"modern bullets (10)":1,"현대식탄환(10개)":1,"monster hunter's pack":48.5,"몬스터사냥꾼꾸러미":48.5,"morningstar":4,"모닝스타":4,"navigator's tools":2,"항해사도구":2,"net":3,"그물":3,"oil (flask)":1,"기름(플라스크)":1,"orb":3,"오브":3,"pack saddle":15,"짐안장":15,"padded armor":8,"누비갑옷":8,"padded barding":16,"누비말갑옷":16,"painter's supplies":5,"화가도구":5,"pan flute":2,"팬플루트":2,"pepper":1,"후추":1,"pick, miner's":10,"pike":18,"파이크":18,"pitcher":4,"주전자":4,"piton":0.25,"피톤":0.25,"plate armor":65,"플레이트아머":65,"plate barding":130,"플레이트말갑옷":130,"platinum":1,"백금":1,"platinum (pp)":0.02,"백금(pp)":0.02,"poisoner's kit":2,"독술사도구":2,"pole (10-foot)":7,"장대(10피트)":7,"portable ram":35,"휴대용파성추":35,"pot, iron":10,"potion of healing":0.5,"치유물약":0.5,"potter's tools":3,"도공도구":3,"pouch":1,"주머니":1,"pride silk":1,"자부심비단":1,"pride silk outfit":4,"자부심비단옷":4,"priest's pack":24,"성직자꾸러미":24,"quarterstaff":4,"쿼터스태프":4,"quiver":1,"화살통":1,"rain catcher":5,"빗물받이":5,"ram, portable":35,"rapier":2,"레이피어":2,"rations (1 day)":2,"휴대식량(1일)":2,"reliquary":2,"성물함":2,"renaissance bullet":0.2,"renaissance bullets (10)":2,"르네상스탄환(10개)":2,"riding saddle":25,"승마안장":25,"ring mail":40,"링메일":40,"ring mail barding":80,"링메일말갑옷":80,"robes":4,"로브":4,"rod":2,"막대":2,"rope, hempen (50 feet)":10,"rope, silk (50 feet)":5,"비단밧줄(50피트)":5,"rowboat":100,"노젓는배":100,"sack":0.5,"자루":0.5,"saddle, exotic":40,"saddle, military":30,"saddle, pack":15,"saddle, riding":25,"saddlebags":8,"안장주머니":8,"saffron":1,"사프란":1,"salt":1,"소금":1,"scale mail":45,"스케일메일":45,"scale mail barding":90,"스케일메일말갑옷":90,"scale, merchant's":3,"scholar's pack":10,"학자꾸러미":10,"scimitar":3,"시미터":3,"shatterstick":4,"파쇄막대":4,"shawm":1,"쇼름":1,"shield":6,"방패":6,"shortbow":2,"숏보우":2,"shortsword":2,"숏소드":2,"shovel":5,"삽":5,"sickle":2,"낫":2,"silk rope (50 feet)":5,"silver":1,"은":1,"silver (sp)":0.02,"은(sp)":0.02,"sled":300,"썰매":300,"sledgehammer":10,"sling bullet":0.075,"슬링탄환":0.075,"sling bullets":0.075,"sling bullets (20)":1.5,"슬링탄환(20개)":1.5,"smith's tools":8,"대장장이도구":8,"snowshoes":4,"설피":4,"spear":3,"창":3,"spellbook":3,"주문서":3,"spiked armor":45,"가시갑옷":45,"spiked barding":90,"가시말갑옷":90,"spikes, iron (10)":0.5,"splint armor":60,"스플린트아머":60,"splint barding":120,"스플린트말갑옷":120,"spyglass":1,"망원경":1,"staff":4,"지팡이":4,"steel mirror":0.5,"studded leather armor":13,"징박은가죽갑옷":13,"studded leather barding":26,"징박은가죽말갑옷":26,"survival mantle":40,"생존망토":40,"tankard":1,"탱커드":1,"tej":5,"테즈":5,"tent, two-person":20,"2인용텐트":20,"the incantations of iriolarthas":3,"이리올라르타스의주문집":3,"thieves' tools":1,"도둑도구":1,"tinderbox":1,"부싯깃통":1,"tinker's tools":10,"땜장이도구":10,"tome of strahd":5,"스트라드의비전서":5,"torch":1,"횃불":1,"traveler's clothes":4,"trident":4,"삼지창":4,"two-person tent":20,"viol":1,"비올":1,"wagon":400,"짐마차":400,"wand":1,"마법봉":1,"war pick":2,"워픽":2,"warhammer":2,"워해머":2,"waterskin":5,"물주머니":5,"weaver's tools":5,"직조공도구":5,"wheat":1,"밀":1,"whetstone":1,"숫돌":1,"whip":3,"채찍":3,"woodcarver's tools":5,"목공예가도구":5,"wooden staff":4,"나무지팡이":4,"yew wand":1,"주목마법봉":1,"yklwa":3,"이클와":3};
   //  판델버만(XP_PV): 탐험 발견 · 조우 굴림 · 특정 재료 찾기 · 사냥 부산물 · 몬스터 도감 · 제작 도감.  두 게임: 짐 무게·부피 (미니 시트 가방 줄).
   //  드래곤 하이스트만: !거리 (워터딥 구역 거리 사건표, 기본 꺼짐 — 사용자 확인 전 초안)
@@ -8297,6 +8507,7 @@ on('ready', () => {
     else if (total <= 19 && nat !== 20) { const a = pick(), b = pick(); out.push({ t: a.txt, k: 'find', key: a.tk + a.row + '.' + a.col }); if (b.tk + b.row + '.' + b.col === a.tk + a.row + '.' + a.col) out[0].plus = 1; else out.push({ t: b.txt, k: 'find' }); }
     else { const a = pick(); out.push({ t: a.txt, k: 'find' }); out.push({ t: xpRare(road ? '길 위' : (xpTk(ter) || '길 위')), k: 'rare' }); note.push('희귀 발견!'); }
     return { out, note }; };
+  const xpItemFull = raw => { const it = xpItem(raw); return it ? it.name : ''; };   // 찾기·발견이 같은 이름(괄호 설명 포함)으로 가방에 들어가게
   const xpItemsOf = out => out.map(o => { const it = xpItem(o.t); if (it && o.plus && !it.coin) it.n += o.plus; if (it) it.k = o.k; return it; }).filter(Boolean);
   const xpItemsTxt = L => L.map(it => it.coin ? `<b>${esc(it.name)}</b> → ${it.coin[0]} ${it.coin[1]}` : `<b>${esc(it.name)}</b>${it.n > 1 ? ' ×' + it.n : ''}${it.k === 'rare' ? ` <span style="color:${T.red};font-size:11px;">희귀</span>` : it.k === 'junk' ? ` <span style="color:#777;font-size:11px;">잡동사니</span>` : ''}`).join('<br>');
   // 가방 넣기 대기 → GM 버튼
@@ -8370,9 +8581,9 @@ on('ready', () => {
   // ---- 특정 재료 찾기 (문서 추가 규칙) ----
   const xpTerNow = () => { const N = S.nav; return (N && !N.road && N.ter) || XP.ter || S.lastTer || ''; };
   const xpLists = tk => { const T = XP_D.find[tk] || [], C = XP_D.card[tk] || {}, si = xpSeasonI(), any = new Set(), now = new Set(), other = {}, rare = new Set();
-    T.forEach(row => row.forEach((c, j) => { const n = xpItemName(c); if (!n || /쓸모없음|동전/.test(c)) return; if (tk === '언더다크' || j === 0) any.add(n); else if (j === si) now.add(n); else (other[n] = other[n] || []).push(['', '봄', '여름', '가을', '겨울'][j]); }));
+    T.forEach(row => row.forEach((c, j) => { const n = xpItemFull(c); if (!n || /쓸모없음|동전/.test(c)) return; if (tk === '언더다크' || j === 0) any.add(n); else if (j === si) now.add(n); else (other[n] = other[n] || []).push(['', '봄', '여름', '가을', '겨울'][j]); }));
     (C['재료'] || []).concat(C['약초·음식'] || []).forEach(n => { if (!other[n] && !now.has(n)) any.add(n); });
-    (XP_D.rare[tk] || []).concat(C['희귀'] || []).forEach(c => { const n = xpItemName(c); if (n && !/금화|돈주머니|사금|동전/.test(c)) rare.add(n); });
+    (XP_D.rare[tk] || []).concat(C['희귀'] || []).forEach(c => { const n = xpItemFull(c); if (n && !/금화|돈주머니|사금|동전/.test(c)) rare.add(n); });
     const common = [...new Set([...any, ...now])].filter(n => !rare.has(n));
     return { common, rare: [...rare], other }; };
   const xpWhere = name => { const k = String(name).replace(/\s+/g, ''); const hits = [];
@@ -9404,7 +9615,18 @@ on('ready', () => {
       `<span style="font-size:11px;">탁본: 종이·양피지 1장, 지능 10 이상 · 필기: ${draw ? '그림이 있어서 지능(역사) 10 이상이면' : '굴림 없이'} 그대로 기억해요.</span>`, LE_C)); };
   on('change:handout', (obj, prev) => { try { if (LE.on.rub === false) return; const now = String(obj.get('inplayerjournals') || ''), was = String((prev && prev.inplayerjournals) || '');
     if (!now || now === was || LE_NOTAK.test(obj.get('name') || '') || LE.clue[obj.id]) return; const nw = now.split(','), ow = was.split(','); if (!nw.some(x => x && !ow.includes(x))) return;
-    toGM(line('', `<b>${esc(obj.get('name'))}</b>을(를) PL에게 보여 줬어요. 탁본·필기를 물어볼까요? ${btn('물어보기', `!여가 탁본제안 ${obj.id}`, LE_C)}`, LE_C)); } catch (e) {} });   // Foundry판: 바로 PL에게 보내지 않고 GM에게 먼저
+    leRubAsk(obj); } catch (e) {} });
+  // v2.10.487: 기록해 둘까요? 카드는 먼저 GM에게만 물어봐요. [PL에게 묻기]를 누르면 그때 PL 카드가 나가요. (!탁본묻기 설정 끔 → 예전처럼 바로)
+  LE.rubAsk = LE.rubAsk || { on: true };
+  const leRubAsk = ho => { if (LE.rubAsk.on === false) return Promise.resolve(leRubCard(ho)).catch(() => {});
+    toGM(line('', `<b>${esc(ho.get('name'))}</b> 핸드아웃을 공개했어요. PL에게 '기록해 둘까요?'(탁본·노트) 카드를 보낼까요?<br>` + btn('PL에게 묻기', `!탁본묻기 ${ho.id} 묻기`, LE_C) + btn('넘기기', `!탁본묻기 ${ho.id} 넘김`) +
+      `<br><span style="font-size:11px;">늘 바로 보내려면 ${btn('설정 끔', '!탁본묻기 설정 끔')}</span>`, LE_C)); };
+  on('chat:message', msg => { try { if (msg.type !== 'api' || !/^!탁본묻기(\s|$)/.test(msg.content) || !playerIsGM(msg.playerid)) return;
+    const a = msg.content.trim().split(/\s+/).slice(1);
+    if (a[0] === '설정') { if (a[1] === '켬' || a[1] === '끔') LE.rubAsk.on = a[1] === '켬'; return toGM(line('', `핸드아웃 공개 때 GM에게 먼저 묻기: <b>${LE.rubAsk.on === false ? '끔 (PL에게 바로)' : '켬'}</b> ` + btn('켬', '!탁본묻기 설정 켬') + btn('끔', '!탁본묻기 설정 끔'), LE_C)); }
+    const ho = getObj('handout', a[0] || ''); if (!ho) return toGM('핸드아웃을 찾지 못했어요.');
+    if (a[1] === '넘김') return toGM(line('', `<b>${esc(ho.get('name'))}</b> — PL에게 묻지 않고 넘겼어요.`, LE_C));
+    Promise.resolve(leRubCard(ho)).catch(() => {}); toGM(line('', `<b>${esc(ho.get('name'))}</b> — PL에게 물어봤어요.`, LE_C)); } catch (e) {} });
   // 단서 맞춰 보기: GM 메모에 [연결:이름]이 같은 핸드아웃 두 개 이상을 파티가 탁본·노트로 남겼으면 [맞춰 보기] 지능(조사) 12. 성공하면 GM이 알아낸 내용을 적어 보내요.
   LE.lk = LE.lk || { g: {}, n: 0 };
   if (LE.lk.dc == null) LE.lk.dc = 12;
@@ -11082,7 +11304,7 @@ on('ready', () => {
     if (/^!줍기\s+공개\s/.test(c)) return void sfxPlay('coin');
     if (/^!줍기\s+(단서|살핌)\s/.test(c) || /^!공개\s+\S+$/.test(c)) return void sfxPlay('page');
     if (/^!함정\s+해제\s/.test(c) && gm) return void sfxPlay('unlock');
-    if (/^!상점\s+\S/.test(c) && !/^!상점\s+(정리완료|연결|초기화|반영|도움)(\s|$)/.test(c)) return void sfxPlay('bell');
+    if (/^!상점\s+\S/.test(c) && !/^!상점\s+(정리완료|연결|초기화|반영|도움)(\s|$)/.test(c)) { if (g488ShopClosed(c)) return; return void sfxPlay('bell'); }
     if (/^!(pc\s+)?(긴휴식|longrest)(\s|$)/i.test(c) && gm) return void sfxFireOn();
     if (/^!효과음\s+모닥불끔$/.test(c) && gm) { sfxFireOff(); return toGM(line('', '모닥불 소리를 껐어요.', '#777')); }
     if (/^!효과음시험$/.test(c) && gm) { const L = Object.keys(SFX_KEY).map(k => { const t = sfxTrack(k); return `${k} ${t ? esc(t.get('title')) : '<b>없음</b>'}`; });
@@ -11160,6 +11382,179 @@ on('ready', () => {
       `<div style="margin-top:4px;">${btn(S.scnOn ? '끄기' : '켜기', S.scnOn ? '!배경 끔' : '!배경 켬', '#555')} ${btn('지금 그림 보기', '!배경 보기 ' + SCN_KO[k].replace(/\s+/g, ''), '#5a4a2a')} ${btn('고정', '!배경 고정 ?{이름|' + Object.values(SCN_KO).map(x => x.replace(/\s+/g, '')).join('|') + '}', '#5a4a2a')} ${S.scnFix ? btn('고정 풀기', '!배경 고정 풀기', '#555') : ''}</div>` +
       `<div style="margin-top:4px;font-size:11px;opacity:0.8;">직접 고르기: 핸드아웃 '배경 ${SCN_KO[k]}'에 그림을 넣으면 그 그림만 써요.</div>`, 'padding:6px 10px;')));
   } catch (e) { log(SCRIPT + ' 배경: ' + e); } });
+  // ===== v2.10.488: GM 보조 6가지 — 모두 GM에게만 (설정: !보조설정)
+  //  1 상점 시간: 밤(저녁~새벽)에 !상점 <이름>/!상점열기 <이름> → GM에게만 "문을 닫았어요" [그래도 열기]. 여관·선술집·술집·주점은 빼요. (기본 끔, 드하에서 켬)
+  //  2 NPC 일정: 캐릭터 GM 메모에 [일정: 아침 대장간, 밤 여관] (+ [장소: 네버윈터]) → 시간대가 바뀌면 지금 맵의 NPC가 어디 있는지 GM에게
+  //  3 잠긴 문: PC 토큰이 잠긴 문(isLocked) 1.5칸 안에 오면 문마다 하루 한 번 GM에게 "잠긴 문 · 도둑 도구 DC N" (GM 층 '문 잠김 DC15' 표시, 없으면 15)
+  //  4 빛 색: 광원을 켜면 종류별 색 (횃불·랜턴 주황, 촛불 노랑, 빛 주문 흰색), 요정불(aura 표시) 보라 약한 빛 10ft
+  //  5 날씨와 빛: 야외(시간대 밝기를 쓰는 맵)에서 비·폭우·폭풍이면 불꽃 광원 75%, 안개면 낮 밝기 75%
+  //  6 장소 카드: 플레이어 맵이 바뀌면 GM에게 맵 이름 + 분위기 한 줄 [공개]
+  S.g488 = S.g488 || {};
+  { const D = { shopHours: false, sched: true, lockAlert: true, lightCol: true, wxLight: true, title: true }; Object.keys(D).forEach(k => { if (typeof S.g488[k] !== 'boolean') S.g488[k] = D[k]; }); }
+  S.g488.ld = S.g488.ld || {}; S.g488.tl = S.g488.tl || {}; S.g488.ff = S.g488.ff || {};
+  const G488_LAB = { shopHours: '밤 상점 문 닫음', sched: 'NPC 일정', lockAlert: '잠긴 문 알림', lightCol: '빛 색', wxLight: '날씨와 빛', title: '장소 카드' };
+  const G488_C = '#5a4a7a';
+  const g488Day = () => [CAL.year, CAL.month, CAL.day].join('-');
+  // --- 1 상점 시간
+  const G488_NIGHT = [6, 7, 8, 9, 10, 0];
+  const G488_INN = /여관|선술집|술집|주점|inn|tavern/i;
+  const g488Night = () => G488_NIGHT.includes(+CAL.tod);
+  const g488ShopClosed = c => { const m = String(c || '').match(/^!상점(?:열기)?\s+(.+)$/); if (!m) return false; const n = m[1].trim();
+    return S.g488.shopHours === true && g488Night() && !/@@\S+$/.test(n) && !G488_INN.test(n) && !/^(정리완료|연결|초기화|반영|도움)(\s|$)/.test(n); };
+  const g488ShopGate = (msg, raw) => {
+    const mm = raw.match(/^(.*?)\s*@@(\S+)$/);
+    if (mm) { if (!playerIsGM(msg.playerid)) return 'stop'; const name = mm[1].trim(), pid = mm[2];
+      if (typeof sfxPlay === 'function') sfxPlay('bell');
+      const pl = pid !== 'gm' && getObj('player', pid); if (!pl) return { msg, raw: name };
+      return { msg: Object.assign({}, msg, { playerid: pid, who: pl.get('_displayname') }), raw: name }; }
+    if (!g488ShopClosed('!상점 ' + raw)) return null;
+    const gm = playerIsGM(msg.playerid);
+    toGM(line('', `<b>${esc(raw)}</b> — 이 시간(${esc(TODS[CAL.tod] || '')})엔 문을 닫았어요${gm ? '' : ` · ${esc(msg.who)}님이 열려고 했어요`} ${btn('그래도 열기', `!상점열기 ${raw} @@${gm ? 'gm' : msg.playerid}`, G488_C)}`, G488_C));
+    return 'stop'; };
+  // --- 2 NPC 일정
+  const G488_SLOT = [[/^새벽/, 0], [/^아침/, 1], [/^(정오|낮)/, 2], [/^오후/, 3], [/^어스름/, 4], [/^(일몰|해질)/, 5], [/^(저녁|밤)$/, 6], [/^한밤/, 7], [/^밤의\s*끄트머리|^늦은\s*밤/, 8], [/^어둠달/, 9]];
+  const g488Sched = txt => { const t = String(txt || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' '), m = t.match(/\[\s*일정\s*[:：]\s*([^\]]+)\]/); if (!m) return null;
+    const L = m[1].split(/[,，;]/).map(s => s.trim()).filter(Boolean).map(s => { const w = s.split(/\s+/), k = G488_SLOT.find(([re]) => re.test(w[0])); return k ? { at: k[1], place: w.slice(1).join(' ') || '?' } : null; }).filter(Boolean).sort((a, b) => a.at - b.at);
+    const p = t.match(/\[\s*장소\s*[:：]\s*([^\]]+)\]/); return L.length ? { L, home: p ? p[1].trim() : '' } : null; };
+  const g488Where = (sc, tod) => { let cur = sc.L[sc.L.length - 1]; sc.L.forEach(e => { if (e.at <= tod) cur = e; }); return cur.place; };
+  const g488Notes = ch => new Promise(r => { try { ch.get('gmnotes', v => r(v || '')); } catch (e) { r(''); } });
+  const g488SchedRun = async (show) => { try {
+    const pid = Campaign().get('playerpageid'), pg = getObj('page', pid), pn = pg ? String(pg.get('name') || '') : '';
+    const onPage = new Set(findObjs({ type: 'graphic', _pageid: pid }).map(t => t.get('represents')).filter(Boolean));
+    const out = [];
+    for (const ch of findObjs({ type: 'character' })) { if (ch.get('controlledby')) continue; const sc = g488Sched(await g488Notes(ch)); if (!sc) continue;
+      const here = onPage.has(ch.id) || (sc.home && pn && (pn.includes(sc.home) || sc.home.includes(pn)));
+      if (here) out.push(`<div>· <b>${esc(ch.get('name'))}</b> — ${esc(g488Where(sc, +CAL.tod))}</div>`); }
+    if (!out.length) { if (show) toGM(line('', `${esc(pn)}: 일정이 적힌 NPC가 없어요. 캐릭터 GM 메모에 <code>[일정: 아침 대장간, 밤 여관]</code> · <code>[장소: ${esc(pn || '마을')}]</code>`, G488_C)); return; }
+    toGM(line('', `<b>${esc(TODS[CAL.tod] || '')}</b> · ${esc(pn)} NPC 위치<br>${out.join('')}`, G488_C));
+  } catch (e) { log(SCRIPT + ' NPC 일정: ' + e); } };
+  // --- 3 잠긴 문
+  const g488DoorDC = d => { try { const pid = d.get('_pageid'); let dc = 15, bd = Infinity;
+    findObjs({ type: 'graphic', _pageid: pid, layer: 'gmlayer' }).forEach(g => { const m = String(g.get('name') || '').match(/문\s*잠김\s*DC\s*(\d+)/i); if (!m) return; const v = sdDist(d, g.get('left'), g.get('top')); if (v <= 105 && v < bd) { bd = v; dc = +m[1]; } });
+    return dc; } catch (e) { return 15; } };
+  on('change:graphic', (obj, prev) => { try {
+    if (S.g488.lockAlert === false || obj.get('subtype') !== 'token' || obj.get('layer') !== 'objects') return;
+    if (prev && prev.left === obj.get('left') && prev.top === obj.get('top')) return; if (!isPcTok(obj)) return;
+    const day = g488Day();
+    sdDoors(obj.get('_pageid')).forEach(d => { if (!d.get('isLocked') || d.get('isSecret') || S.g488.ld[d.id] === day) return;
+      if (sdDist(d, obj.get('left'), obj.get('top')) > 105) return; S.g488.ld[d.id] = day;
+      toGM(line('', `🔒 <b>잠긴 문</b> · 도둑 도구 DC ${g488DoorDC(d)} <span style="font-size:11px;">(${esc(tokName(obj))} 앞)</span> ${smallBtn('잠금 풀기', `!보조설정 문열기 ${d.id}`)}`, G488_C)); });
+  } catch (e) { log(SCRIPT + ' 잠긴 문: ' + e); } });
+  // --- 4 빛 색
+  const G488_LCOL = { '횃불': '#ffa040', '랜턴': '#ffb060', '집광랜턴': '#ffb060', '촛불': '#ffe070', '빛주문': '#ffffff', '영원의불꽃': '#ffffff' };
+  const g488Col = (tok, kind) => { try { if (S.g488.lightCol === false || !G488_LCOL[kind]) return; tok.set('lightColor', G488_LCOL[kind]); const e = S.lights.find(x => x.t === tok.id); if (e) e.col = G488_LCOL[kind]; } catch (e) {} };
+  on('change:graphic:statusmarkers', (obj, prev) => { try {
+    if (S.g488.lightCol === false) return; const has = s => String(s || '').split(',').some(x => /^aura(@|$)/.test(x)); const now = has(obj.get('statusmarkers')), was = has(prev && prev.statusmarkers);
+    if (now && !was && !obj.get('emits_bright_light') && !obj.get('emits_low_light')) { S.g488.ff[obj.id] = { c: obj.get('lightColor') || '' }; obj.set({ emits_low_light: true, low_light_distance: 10, lightColor: '#b070ff' }); }
+    else if (!now && was && S.g488.ff[obj.id]) { const f = S.g488.ff[obj.id]; delete S.g488.ff[obj.id]; obj.set({ emits_low_light: false, low_light_distance: 0, lightColor: f.c || 'transparent' }); }
+  } catch (e) {} });
+  // --- 5 날씨와 빛 (안개는 시간대 밝기 쪽에서 75%)
+  const G488_RAIN = /비|폭우|폭풍|뇌우|rain|storm/i, G488_FLAME = ['횃불', '랜턴', '집광랜턴', '촛불'];
+  const g488Wx = () => { try { const pid = Campaign().get('playerpageid'), out = S.g488.wxLight !== false && !!(S.todPages || {})[pid] && G488_RAIN.test(String(CAL.weather || ''));
+    (S.lights || []).forEach(e => { if (!G488_FLAME.includes(e.k) || !LIGHTS[e.k]) return; const tok = getObj('graphic', e.t); if (!tok) return;
+      const want = (e.low ? 0.5 : 1) * (out && tok.get('_pageid') === pid ? 0.75 : 1);
+      if (e.ws === undefined && want === (e.low ? 0.5 : 1)) { e.ws = want; return; }
+      if (e.ws !== want) { e.ws = want; lightApply(tok, LIGHTS[e.k], want); } });
+  } catch (e) { log(SCRIPT + ' 날씨 빛: ' + e); } };
+  // --- 6 장소 카드
+  const G488_MOOD = [[/숲|삼림|forest|wood/i, '나뭇잎 사이로 빛이 부서지고, 어딘가에서 새가 울어요.'], [/동굴|굴|cave|cavern/i, '차가운 공기와 물방울 떨어지는 소리가 메아리쳐요.'], [/던전|지하|폐허|묘|무덤|crypt|dungeon|ruin/i, '오래 묵은 먼지 냄새, 발소리가 돌벽에 되돌아와요.'],
+    [/마을|촌|village|hamlet/i, '굴뚝 연기와 사람들 이야기 소리가 섞여 있어요.'], [/도시|시장|거리|city|town|market/i, '사람들로 북적이고, 상인들의 외침이 들려요.'], [/바다|항구|해안|부두|sea|harbor|port|coast/i, '짠 바람과 갈매기 울음, 파도가 부딪혀요.'],
+    [/여관|선술집|술집|inn|tavern/i, '따뜻한 불빛과 맥주 냄새, 왁자한 웃음소리.'], [/산|고개|절벽|mountain|peak/i, '바람이 세고, 발아래로 아득한 경치가 펼쳐져요.'], [/늪|습지|swamp|marsh/i, '눅눅한 공기와 썩은 물 냄새, 벌레가 앵앵거려요.'], [/길|도로|road|path/i, '먼지 이는 길이 앞으로 길게 이어져요.']];
+  const g488Mood = pg => { const pid = pg.id; if (S.g488.tl[pid]) return S.g488.tl[pid];
+    for (const g of findObjs({ type: 'graphic', _pageid: pid, layer: 'map' })) { let n = ''; try { n = decodeURIComponent(String(g.get('gmnotes') || '')); } catch (e) { n = String(g.get('gmnotes') || ''); }
+      const m = n.replace(/<[^>]*>/g, ' ').match(/\[\s*분위기\s*[:：]\s*([^\]]+)\]/); if (m) return m[1].trim(); }
+    const k = G488_MOOD.find(([re]) => re.test(pg.get('name') || '')); return k ? k[1] : '낯선 곳이에요. 주변을 둘러봐요.'; };
+  const g488TitleCard = (pg, mood) => `<div style="margin:2px 0;padding:8px 10px;border:1px solid #8a7a5a;border-radius:4px;background-color:#f4ead2;text-align:center;"><div style="font-size:16px;font-weight:bold;letter-spacing:1px;color:#3a2e1a;">${esc(pg.get('name') || '')}</div><div style="font-size:12px;font-style:italic;color:#5a4a30;margin-top:3px;">${esc(mood)}</div></div>`;
+  const g488Title = pid => { try { if (S.g488.title === false) return; const pg = getObj('page', pid); if (!pg) return; const mood = g488Mood(pg);
+    toGM(g488TitleCard(pg, mood) + `<div>${btn('공개', `!보조설정 장소공개 ${pid}`, G488_C)}${smallBtn('문구 바꾸기', `!보조설정 장소문구 ${pid} ?{분위기 한 줄|${mood.replace(/[|}]/g, ' ')}}`)}</div>`); } catch (e) { log(SCRIPT + ' 장소 카드: ' + e); } };
+  on('change:campaign:playerpageid', () => setTimeout(() => g488Title(Campaign().get('playerpageid')), 3000));
+  // --- 시간대 감시 (일정 · 날씨 빛)
+  S.g488.todK = S.g488.todK || '';
+  setInterval(() => { try { g488Wx(); const k = g488Day() + '|' + CAL.tod; if (k === S.g488.todK) return; const first = !S.g488.todK; S.g488.todK = k; if (!first && S.g488.sched !== false) g488SchedRun(false); } catch (e) {} }, 5000);
+  // --- 명령
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api' || !/^!보조설정(\s|$)/.test(msg.content) || !playerIsGM(msg.playerid)) return;
+    const a = msg.content.trim().split(/\s+/).slice(1);
+    if (a[0] === '일정') return void g488SchedRun(true);
+    if (a[0] === '장소') return void g488Title(Campaign().get('playerpageid'));
+    if (a[0] === '장소공개') { const pg = getObj('page', a[1] || ''); if (!pg) return; toAll(g488TitleCard(pg, g488Mood(pg))); return toGM(line('', '장소 카드를 공개했어요.', G488_C)); }
+    if (a[0] === '장소문구') { const pg = getObj('page', a[1] || ''); if (!pg) return; const t = a.slice(2).join(' ').trim(); if (t) S.g488.tl[pg.id] = t; else delete S.g488.tl[pg.id]; return void g488Title(pg.id); }
+    if (a[0] === '문열기') { const d = getObj('door', a[1] || ''); if (d) d.set('isLocked', false); return toGM(line('', d ? '문 잠금을 풀었어요.' : '문을 찾지 못했어요.', G488_C)); }
+    const key = Object.keys(G488_LAB).find(k => G488_LAB[k].replace(/\s/g, '') === (a[0] || '') || k === a[0]);
+    if (key && (a[1] === '켬' || a[1] === '끔')) { S.g488[key] = a[1] === '켬'; if (key === 'wxLight') { S.todLast = ''; } }
+    toGM(line('', '<b>GM 보조 설정</b><br>' + Object.keys(G488_LAB).map(k => `<div>${G488_LAB[k]}: <b>${S.g488[k] === false ? '끔' : '켬'}</b> ${smallBtn(S.g488[k] === false ? '켜기' : '끄기', `!보조설정 ${G488_LAB[k].replace(/\s/g, '')} ${S.g488[k] === false ? '켬' : '끔'}`)}</div>`).join('') +
+      `<div style="font-size:11px;">${smallBtn('NPC 위치 보기', '!보조설정 일정')}${smallBtn('장소 카드', '!보조설정 장소')}</div>`, G488_C));
+  } catch (e) { log(SCRIPT + ' 보조설정: ' + e); } });
+
+  // ===== v2.10.489: NPC 자동화 (장편) — 하루 N번 횟수 · 내성 이점 특성 · Parry · !NPC점검 (모두 GM에게만)
+  S.n489 = S.n489 || {}; S.n489.used = (S.n489.used && typeof S.n489.used === 'object') ? S.n489.used : {};
+  { const D = { nd: true, adv: true, parry: true }; Object.keys(D).forEach(k => { if (typeof S.n489[k] !== 'boolean') S.n489[k] = D[k]; }); }
+  const N489_C = '#7a3a2a';
+  const n489Day = () => [CAL.year, CAL.month, CAL.day].join('-');
+  const n489Cache = {};
+  // 이름 목록: 옛 시트 = 속성, 2024 시트 = store 안의 name 값 + 시트 계산 행동 이름
+  const n489Names = ch => { if (!ch) return []; const k = ch.id, c = n489Cache[k]; if (c && Date.now() - c.t < 60000) return c.v; let v = [];
+    try { if (ch.sheetEnvironment === 'beacon') { const s = JSON.stringify(storeOf(ch) || {}), re = /"name":"((?:[^"\\]|\\.){1,80})"/g; let m; while ((m = re.exec(s))) v.push(m[1]); }
+      else ['npctrait', 'npcaction', 'npcbonusaction', 'npcreaction', 'npcaction-l'].forEach(sec => { v = v.concat(repNames(ch, sec)); }); } catch (e) {}
+    n489Cache[k] = { t: Date.now(), v }; return v; };
+  const n489Has = (ch, re) => n489Names(ch).some(n => re.test(n));
+  // --- 내성 이점: Magic Resistance(주문) · Fey Ancestry(매혹) · Brave(공포) · Gnome Cunning(지능·지혜·매력, 마법)
+  const n489IsSpell = title => { const k = noDmgWord(String(title || '').replace(/^추가 효과:\s*/, '')).toLowerCase().replace(/[’]/g, "'").trim(); try { return !!(k && (spellOf(k) || SP_DMG[k] || AOE_COND[k])); } catch (e) { return false; } };
+  const n489AdvWhy = (tok, ctx) => { try { if (S.n489.adv === false || !tok || isPcTok(tok)) return ''; const ch = getObj('character', tok.get('represents')); if (!ch) return '';
+    const cs = (ctx.cs || []).map(c => String(c).toLowerCase()), sp = n489IsSpell(ctx.title);
+    if (sp && n489Has(ch, /^magic resistance\b/i)) return 'Magic Resistance';
+    if (cs.some(c => /charm|매혹/.test(c)) && n489Has(ch, /^fey ancestry\b/i)) return 'Fey Ancestry';
+    if (cs.some(c => /fright|공포/.test(c)) && n489Has(ch, /^brave\b/i)) return 'Brave';
+    if (sp && /지능|지혜|매력/.test(ctx.abil || '') && n489Has(ch, /^gnome cunning\b/i)) return 'Gnome Cunning';
+    return ''; } catch (e) { return ''; } };
+  const sv489D = (tok, ctx) => { const a = randomInteger(20), why = n489AdvWhy(tok, ctx || {}); if (!why) return a; const b = randomInteger(20), d = Math.max(a, b);
+    toGM(line('', `<b>${esc(tokName(tok))}</b> 내성 이점 (${esc(why)}) — d20 ${a}, ${b} → <b>${d}</b>`, N489_C)); return d; };
+  // --- Parry: 명중했는데 AC + N 이면 빗나가는 경우 GM에게 [받기]
+  const n489ParryN = ch => { try { if (ch.sheetEnvironment === 'beacon') { const s = JSON.stringify(storeOf(ch) || {}), i = s.search(/"name":"Parry/i); if (i < 0) return 0; const m = s.slice(i, i + 1500).match(/adds\s+(\d+)\s+to\s+its\s+AC|\+(\d+)\s+(?:bonus\s+)?to\s+(?:its\s+)?AC/i); return m ? +(m[1] || m[2]) : 2; }
+    const A = findObjs({ type: 'attribute', characterid: ch.id }), nm = A.find(a => /^repeating_npcreaction_[^_]+_name$/.test(a.get('name')) && /^parry\b/i.test(String(a.get('current') || ''))); if (!nm) return 0;
+    const d = A.find(a => a.get('name') === nm.get('name').replace(/name$/, 'description')), m = String(d ? d.get('current') : '').match(/adds\s+(\d+)\s+to\s+its\s+AC|\+(\d+)\s+(?:bonus\s+)?to\s+(?:its\s+)?AC/i); return m ? +(m[1] || m[2]) : 2; } catch (e) { return 0; } };
+  const parry489 = (P, tok, ac) => { try { if (S.n489.parry === false || !tok || isPcTok(tok) || P.nat === 20 || ac == null || P.amount || P.reach === 0) return;
+    const ch = getObj('character', tok.get('represents')); if (!ch) return; const n = n489ParryN(ch); if (!n || !(P.atk < ac + n)) return;
+    toGM(line('', `<b>${esc(tokName(tok))}</b> 받기(Parry) — 반응으로 AC +${n} (${ac} → ${ac + n})이면 <b>${esc(noDmgWord(P.title))}</b> ${P.atk}은 빗나가요 ${midiBtn('받기 → 빗나감', `!연출 명중 ${midiK(P)} 0`, N489_C)}`, N489_C)); } catch (e) { log(SCRIPT + ' parry: ' + e); } };
+  // --- 하루 N번 · 휴식 회복 행동 횟수
+  const N489_ND = /\((\d+)\s*\/\s*(day|long rest|short rest)(?:\s*each)?\)|\(recharges? after a (short|long)(?: or long)? rest\)/i;
+  const n489NdList = ch => n489Names(ch).map(n => { const m = n.match(N489_ND); if (!m) return null; return { name: n, max: m[1] ? +m[1] : 1 }; }).filter(Boolean);
+  const nd489FromRoll = r => { try { if (S.n489.nd === false) return; const ch = findChar(unesc(strip(r.who))); if (!ch) return; const title = unesc(strip(r.title || '')); if (!title) return;
+    const a = n489NdList(ch).find(x => rcKey(x.name) === rcKey(title) || rcKey(title).indexOf(rcKey(x.name)) === 0 || rcKey(x.name).indexOf(rcKey(title)) === 0); if (!a) return;
+    const order = readOrder(), cur = order.length ? tokenOf(order[0]) : null;
+    const tok = (cur && cur.get('represents') === ch.id) ? cur : tokOnPage(Campaign().get('playerpageid')).find(t => t.get('represents') === ch.id); const id = tok ? tok.id : 'c' + ch.id;
+    const day = n489Day(); let E = S.n489.used[id]; if (!E || E.day !== day) E = S.n489.used[id] = { day, u: {} };
+    const k = rcKey(a.name), used = (E.u[k] || 0) + 1; E.u[k] = used; const left = a.max - used;
+    toGM(line('', `<b>${esc(tok ? tokName(tok) : ch.get('name'))}</b> ${esc(a.name)} — 오늘 <b>${used}/${a.max}</b>${left < 0 ? ` <b style="color:${T.red};">이미 다 썼어요!</b>` : left === 0 ? ' · 이제 없어요' : ` · ${left}번 남음`} ${smallBtn('되돌리기', `!NPC점검 횟수되돌리기 ${id}|${k}`)}`, N489_C)); } catch (e) { log(SCRIPT + ' N/Day: ' + e); } };
+  // --- !NPC점검: 지금 맵의 NPC (또는 전체) 자동화 점검표
+  const n489Audit = async ch => { const o = { n: ch.get('name'), env: ch.sheetEnvironment === 'beacon' ? '2024' : '옛', rider: [], nd: n489NdList(ch).map(x => x.name), adv: [], parry: n489ParryN(ch), rc: [] };
+    ['Magic Resistance', 'Fey Ancestry', 'Brave', 'Gnome Cunning', 'Sunlight Sensitivity', 'Pack Tactics', 'Legendary Resistance'].forEach(t => { if (n489Has(ch, new RegExp('^' + t, 'i'))) o.adv.push(t); });
+    try { if (ch.sheetEnvironment === 'beacon') { for (let i = 0; i < 25; i++) { const g = async f => { try { const v = await gcT({ characterId: ch.id, property: 'repeating_npcaction', args: ['$' + i, f] }); return v == null || isRowErr(v) ? '' : String(v); } catch (e) { return ''; } };
+          const n = (await g('name')).trim(); if (!n) break; const R = riderParse({ desc: await g('description'), d2: '', t2: '' }); if (R) o.rider.push(`${n} (${R.abil} ${R.dc})`); } }
+      else { const A = findObjs({ type: 'attribute', characterid: ch.id }); A.filter(a => /^repeating_npcaction(-l)?_[^_]+_name$/.test(a.get('name'))).forEach(a => { const d = A.find(x => x.get('name') === a.get('name').replace(/name$/, 'description')), R = riderParse({ desc: d ? d.get('current') : '', d2: '', t2: '' }); if (R) o.rider.push(`${a.get('current')} (${R.abil} ${R.dc})`); });
+        o.rc = repNames(ch, 'npcaction').filter(n => /recharge\s*\d/i.test(n)); } } catch (e) {}
+    return o; };
+  const n489Row = o => `<div style="margin:3px 0;border-top:1px dotted #999;"><b>${esc(o.n)}</b> <span style="font-size:11px;color:#777;">${o.env} 시트</span>` +
+    (o.rider.length ? `<br>· 명중 뒤 내성 자동: ${esc(o.rider.join(', '))}` : '') + (o.nd.length ? `<br>· 횟수 세기: ${esc(o.nd.join(', '))}` : '') + (o.rc.length ? `<br>· 재충전: ${esc(o.rc.join(', '))}` : '') +
+    (o.adv.length ? `<br>· 특성: ${esc(o.adv.join(', '))}` : '') + (o.parry ? `<br>· Parry +${o.parry}` : '') + (!o.rider.length && !o.nd.length && !o.rc.length && !o.adv.length && !o.parry ? '<br>· 자동으로 챙길 것 없음' : '') + '</div>';
+  on('chat:message', msg => { try {
+    if (msg.type !== 'api' || !/^!NPC점검(\s|$)/i.test(msg.content) || !playerIsGM(msg.playerid)) return;
+    const arg = msg.content.replace(/^!NPC점검\s*/i, '').trim();
+    if (/^횟수되돌리기\s/.test(arg)) { const [id, k] = arg.replace(/^횟수되돌리기\s+/, '').split('|'), E = S.n489.used[id]; if (E && E.u[k]) E.u[k] -= 1; return toGM(line('', '횟수를 하나 되돌렸어요.', N489_C)); }
+    const sw = arg.match(/^(횟수|이점|받기)\s+(켬|끔)$/); if (sw) { S.n489[{ 횟수: 'nd', 이점: 'adv', 받기: 'parry' }[sw[1]]] = sw[2] === '켬'; }
+    if (!arg || sw) { const pid = Campaign().get('playerpageid'), ids = [...new Set(tokOnPage(pid).filter(t => !isPcTok(t)).map(t => t.get('represents')).filter(Boolean))];
+      (async () => { const rows = []; for (const id of ids) { const ch = getObj('character', id); if (ch && !ch.get('controlledby')) rows.push(n489Row(await n489Audit(ch))); }
+        toGM(line('', `<b>NPC 점검 — 지금 맵</b> (${rows.length}) ${smallBtn('전체 점검 → 핸드아웃', '!NPC점검 전체')}<br><span style="font-size:11px;">하루 N번 세기 ${S.n489.nd === false ? '끔' : '켬'} · 내성 이점 ${S.n489.adv === false ? '끔' : '켬'} · 받기 ${S.n489.parry === false ? '끔' : '켬'} (!NPC점검 횟수|이점|받기 켬/끔)</span>` + rows.join(''), N489_C)); })().catch(e => log(SCRIPT + ' 점검: ' + e));
+      return; }
+    if (arg === '전체') { (async () => { const L = findObjs({ type: 'character' }).filter(c => !c.get('controlledby')).sort((a, b) => String(a.get('name')).localeCompare(String(b.get('name')))); const rows = [], cnt = { r: 0, nd: 0, adv: 0, p: 0 };
+        for (const ch of L) { const o = await n489Audit(ch); if (o.rider.length) cnt.r++; if (o.nd.length) cnt.nd++; if (o.adv.length) cnt.adv++; if (o.parry) cnt.p++; if (o.rider.length || o.nd.length || o.adv.length || o.parry || o.rc.length) rows.push(n489Row(o)); }
+        const HN = 'NPC 자동화 점검 (GM)', ho = findObjs({ type: 'handout', name: HN })[0] || createObj('handout', { name: HN, inplayerjournals: '', archived: false });
+        ho.set('notes', `<p>NPC ${L.length}장 · 명중 뒤 내성 ${cnt.r} · 하루 N번 ${cnt.nd} · 특성 ${cnt.adv} · Parry ${cnt.p}</p>` + rows.join(''));
+        toGM(line('', `NPC ${L.length}장 점검 → '${esc(HN)}' 핸드아웃 (챙길 것 있는 NPC ${rows.length}) · 명중 뒤 내성 ${cnt.r} · 하루 N번 ${cnt.nd} · 특성 ${cnt.adv} · Parry ${cnt.p}`, N489_C)); })().catch(e => log(SCRIPT + ' 점검: ' + e)); return; }
+    const ch = findChar(arg); if (!ch) return toGM(line('', `'${esc(arg)}' 캐릭터를 못 찾았어요.`, N489_C));
+    n489Audit(ch).then(o => toGM(line('', n489Row(o), N489_C))).catch(() => {});
+  } catch (e) { log(SCRIPT + ' 점검: ' + e); } });
+
   // ===== v2.10.35: state 정리 — 지워진 토큰의 기록, 오래된 일회성 기록을 지워요 (부팅 20초 뒤 + 하루마다)
   const stPrune = () => { const n = {}, gone = id => !getObj('graphic', id), cut = (k, test) => { const o = S[k]; if (!o || typeof o !== 'object') return; let c = 0; Object.keys(o).forEach(id => { if (test(id, o[id])) { delete o[id]; c++; } }); if (c) n[k] = c; };
     ['dmgTaken', 'death', 'acBuff', 'found', 'trapOff', 'hmk', 'tintSave', 'bi'].forEach(k => cut(k, id => gone(id)));
@@ -11313,6 +11708,7 @@ on('ready', () => {
       if (P) {
         if (P.done) { delete MIDI[P.key]; const tk = getObj('graphic', P.target); if (tk) sendFor(tk, line('', `${esc(tokName(tk))} — 내성 성공, 피해 없음`, T.green)); return true; }
         P.amount = amount; P.heal = heal; P.dmgType = dmgType || P.dmgType; P.t = now;
+        if (P.rider2 && r.dmg && r.dmg[1] && r.dmg[1].total > 0) { const q = MIDI[P.rider2], d2 = r.dmg[1].total; P.amount = Math.max(0, amount - d2); P.rider2 = null; if (q) { q.amount = d2; midiResolve(q); } }   // v2.10.81
         midiResolve(P); (P.peers || []).forEach(k => { const Q = MIDI[k]; if (Q && Q.amount == null) { Q.amount = amount; Q.dmgType = P.dmgType; Q.t = now; midiResolve(Q); } }); return true;
       }
       if (fromGM && !S.midiGM) return false;
@@ -11449,6 +11845,46 @@ on('ready', () => {
   const adjOffer = (P, first) => { const ids = new Set([first.id].concat((P.peers || []).map(k => MIDI[k] && MIDI[k].target).filter(Boolean)));
     const near = findObjs({ type: 'graphic', _pageid: first.get('_pageid'), layer: 'objects' }).some(o => !ids.has(o.id) && o.get('represents') && tokGapFt(first, o) <= 5);
     if (near) midiSend(midiWhoTo(P.name, P.pid), fxm('v2', line('', `${midiBtn('인접 대상 지정', `!연출 추가대상 ${midiK(P)} @{target|${qsafe(tokName(first))} 5ft 안 대상|token_id}`, T.red)}`, T.red))); };
+  // v2.10.81 단편: 명중 뒤 대상 내성 — 옛 NPC 시트 행동 설명의 'DC n 능력 saving throw' (손쇠뇌 독, 거미 물기, 늑대 넘어뜨리기 등)
+  // 장편: 2024(beacon) NPC는 시트 계산값 repeating_npcaction[$i].name/description 에서 읽어요
+  const riderRowB = async (ch, want) => { try { const G = async (i, f) => { try { const v = await gcT({ characterId: ch.id, property: 'repeating_npcaction', args: ['$' + i, f] }); return v == null || isRowErr(v) ? '' : String(typeof v === 'object' ? (v.current != null ? v.current : '') : v); } catch (e) { return ''; } };
+    for (let i = 0; i < 30; i++) { const n = (await G(i, 'name')).trim(); if (!n) break; if (n.toLowerCase() !== want) continue; return { desc: await G(i, 'description'), d2: (await G(i, 'attack_damage2')).trim(), t2: (await G(i, 'attack_damagetype2')).trim() }; }
+    return null; } catch (e) { return null; } };
+  const riderRow = (name, title) => { const ch = findChar(name); const want = String(title || '').trim().toLowerCase(); if (!ch || !want) return null; if (ch.sheetEnvironment === 'beacon') return riderRowB(ch, want);
+    const A = findObjs({ type: 'attribute', characterid: ch.id }), nm = A.find(a => /^repeating_npcaction(-l)?_[^_]+_name$/.test(a.get('name')) && String(a.get('current') || '').trim().toLowerCase() === want); if (!nm) return null;
+    const pre = nm.get('name').replace(/name$/, ''), g = k => { const a = A.find(x => x.get('name') === pre + k); return a ? String(a.get('current') || '') : ''; };
+    return { desc: g('description'), d2: g('attack_damage2').trim(), t2: g('attack_damagetype2').trim() }; };
+  const RIDER_CW = 'prone|poisoned|stunned|paralyzed|frightened|charmed|blinded|restrained|grappled|unconscious|deafened|incapacitated|petrified';
+  const riderParse = row => { const d = String((row && row.desc) || '').replace(/\[\[|\]\]/g, ' ').replace(/\s+/g, ' '), m = d.match(/DC\s*(\d+)\s+(strength|dexterity|constitution|intelligence|wisdom|charisma)\s+saving throw/i); if (!m) return null;
+    const after = d.slice(m.index + m[0].length), cut = after.search(/\.\s|\.$|fails by|\bIf the saving throw\b/i), cl = cut < 0 ? after : after.slice(0, cut);
+    const cs = [], re = new RegExp(`\\bor\\s+(?:be\\s+|become\\s+|it\\s+is\\s+|is\\s+)?(?:knocked\\s+)?(${RIDER_CW})\\b`, 'gi'); let x; while ((x = re.exec(cl))) { const c = x[1].toLowerCase(); if (cs.indexOf(c) < 0) cs.push(c); }
+    const b5 = (d.match(new RegExp(`fails by 5 or more[^.]*?\\b(${RIDER_CW})\\b`, 'i')) || [])[1], pre = d.slice(0, m.index);
+    const grab = /\bit is grappled\b/i.test(pre) ? ((pre.match(/escape DC\s*(\d+)/i) || [])[1] || '?') : null;
+    const tk = d.match(/taking\s+([^.]*?)\s*(\w+)\s+damage on a failed save/i); let dice = null, type = '', two = false;
+    if (tk) { type = tk[2].toLowerCase(); const dm = tk[1].match(/(\d+)d(\d+)(?:\s*([+-])\s*(\d+))?/); if (dm) dice = [+dm[1], +dm[2], dm[3] === '-' ? -(+dm[4] || 0) : (+dm[4] || 0)]; else if (row.d2) { two = true; type = (row.t2 || type).toLowerCase(); } }
+    const du = cl.match(/for (\d+) (hour|minute|round)s?/i), dur = du ? `${du[1]}${{ hour: '시간', minute: '분', round: '라운드' }[du[2].toLowerCase()]}` : /until this grapple ends/i.test(cl) ? '붙들림이 끝날 때까지' : /until the end of [^.]*next turn/i.test(cl) ? '상대의 다음 턴 끝까지' : '';
+    const zi = d.search(/reduces the target to 0 hit points/i), zero = zi < 0 ? null : ['poisoned', 'paralyzed', 'unconscious'].filter(c => new RegExp('\\b' + c + '\\b', 'i').test(d.slice(zi)));
+    return { dc: +m[1], abil: ABIL_EN[m[2].toLowerCase()], cs, b5: b5 ? b5.toLowerCase() : null, grab, dice, type, half: /half as much/i.test(d), two, dur, rep: /repeat the saving throw/i.test(d), zero: zero && zero.length ? zero : null, size: /medium or smaller/i.test(pre) };
+  };
+  const riderK = c => (CONDS.find(x => x.en === c) || { k: c }).k;
+  const riderGo = async (P, tok) => { try { if (S.rider === false || !P || P.kind !== 'atk' || P.riderDone || !tok) return; P.riderDone = 1;
+    const R = riderParse(await riderRow(unesc(strip(P.name || '')), noDmgWord(P.title))); if (!R) return;
+    if (R.grab) { const g = CONDS.find(x => x.en === 'grappled'); if (g) setMarker(tok, g.m, true); try { ringSync(tok); } catch (e) {} }
+    const dk = R.type ? (DT_KO[R.type] || R.type) + ' ' : '', fl = R.cs.map(riderK).join(' · ') + (R.dur && R.cs.length ? ` ${R.dur}` : '') + (R.b5 ? ` · 5 이상 차이로 실패하면 ${riderK(R.b5)}` : '') + (R.dice || R.two ? `${R.cs.length ? ' · ' : ''}${dk}피해${R.dice ? ` ${R.dice[0]}d${R.dice[1]}${R.dice[2] ? (R.dice[2] > 0 ? '+' : '') + R.dice[2] : ''}` : ''}` : '');
+    npcSay(tok, line('', `<b>${esc(noDmgWord(P.title))}</b> 명중 → <b>${esc(tokName(tok))}</b>${R.grab ? ` : <b>붙들림</b> (탈출 DC ${R.grab})` : ''}<br>${R.abil} 내성 DC ${R.dc}${fl ? ` — 실패하면 ${fl}` : ''}${R.half ? ' · 성공하면 피해 절반' : ''}${R.size ? '<br><span style="font-size:11px;">(중형 이하 대상만)</span>' : ''}`, T.enemy));
+    let amount = null; if (R.dice) { amount = R.dice[2]; for (let i = 0; i < R.dice[0]; i++) amount += randomInteger(R.dice[1]); amount = Math.max(0, amount); }
+    const Q = midiPut({ id: Date.now().toString(36) + 'r', name: P.name, title: `추가 효과: ${noDmgWord(P.title)}`, kind: 'save', dc: R.dc, abil: R.abil, half: (R.dice || R.two) ? !!R.half : null, amount, dmgType: R.type, t: Date.now(), pid: P.pid, rider: R });
+    if (R.two) P.rider2 = Q.key;
+    Promise.resolve(midiTarget(Q, tok)).catch(e => log(SCRIPT + ' rider: ' + e));
+  } catch (e) { log(SCRIPT + ' rider: ' + e); } };
+  const riderDone = (Q, ok, total, tok) => { try { const R = Q.rider; if (!R || !tok) return; const tt = esc(noDmgWord(String(Q.title).replace(/^추가 효과:\s*/, '')));
+    if (!ok) { const cs = R.cs.slice(); if (R.b5 && total <= R.dc - 5 && cs.indexOf(R.b5) < 0) cs.push(R.b5); const cd = cs.map(c => CONDS.find(x => x.en === c)).filter(Boolean);
+      cd.forEach(c => setMarker(tok, c.m, true)); try { ringSync(tok); } catch (e) {}
+      if (cd.length) npcSay(tok, line('', `<b>${tt}</b> → <b>${esc(tokName(tok))}</b> : <b>${cd.map(c => c.k).join(' · ')}</b>${R.dur ? ` (${R.dur})` : ''}${R.rep ? ' · 매 턴 끝에 다시 내성' : ''}<div style="font-size:11px;">${cd.map(c => c.d).join('<br>')}</div>`, T.blue)); }
+    if (R.zero) setTimeout(() => { try { const v = parseInt(tok.get(`bar${S.hpbar || 1}_value`), 10); if (!(v <= 0)) return; const zc = R.zero.map(c => CONDS.find(x => x.en === c)).filter(Boolean); zc.forEach(c => setMarker(tok, c.m, true)); try { ringSync(tok); } catch (e) {}
+      npcSay(tok, line('', `<b>${esc(tokName(tok))}</b> — ${tt} 독으로 HP 0: 안정 상태지만 <b>${zc.map(c => c.k).join(' · ')}</b> (1시간, HP를 회복해도)`, T.blue)); } catch (e) {} }, 2500);
+    if (!(R.dice || R.two)) delete MIDI[Q.key || Q.name];
+  } catch (e) { log(SCRIPT + ' rider: ' + e); } };
   const midiTarget = async (P, tok) => {
     P.target = tok.id; P.t = Date.now();
     if (P.kind === 'save' && ADJ_SPELL.test(P.title) && !P.peerOf) adjOffer(P, tok);
@@ -11464,6 +11900,7 @@ on('ready', () => {
         if (m) { let n = +m[1]; const sp = spellOf(k); if (sp && sp.l === 0) { const ch = findChar(P.name); let lv = 0; try { lv = ch ? (parseInt(await pcLevel(ch), 10) || 0) : 0; } catch (e) {} n *= lv >= 17 ? 4 : lv >= 11 ? 3 : lv >= 5 ? 2 : 1; } P.dmgF = { n, s: +m[2], flat: +(m[3] || 0), mod: 0 }; }
       } catch (e) { log(SCRIPT + ' spell dmg: ' + e); } }
       P.hit = hit; LAST_ATK[unesc(strip(P.name || ''))] = { atk: P.atk, nat: P.nat, ac, hit, t: Date.now() };
+      if (hit === true) parry489(P, tok, ac);   // v2.10.489 Parry
       try { yCover(P, caster, tok, ac, hit); if (hit) yPushHit(P, caster, tok); } catch (e) { log(SCRIPT + ' 엄폐: ' + e); }   // v2.10.39
       midiFx(midiFxFor(P.title, 'atk', P.dmgType), caster, tok);
       const res = hit == null ? `AC를 몰라요 (${P.atk}) — GM 판정` : hit ? `${P.nat === 20 ? '<b style="color:#4cd964;">치명타!</b>' : '<b style="color:#ffffff;">명중</b>'}` : `<b style="color:#ff4d4d;font-style:italic;">빗나감!</b>`;
@@ -11475,6 +11912,7 @@ on('ready', () => {
       (S.gmwhisper && playerIsGM(P.pid) ? toGM : h => sendFor(tok, h))(pubCard + fxm({ hit: 'a3', hita: 'a4', crit: 'a6', crita: 'a7', miss: 'a8', missa: 'a8a' }[hk] || 'a3', line('', rb(`${cIco(askIco(P.title), CK(hk, nmKey(P.title)))}${(() => { const at = ammoTag(P.name), db = P.dmgF && hit !== false ? ' ' + midiBtn(P.nat === 20 ? '치명타 피해' : '피해', `!연출 피해굴림 ${midiK(P)}`).replace(/style="/, 'style="transform:translateY(3px);') +   // v2.9.2: 버튼만 3px 아래로 (식은 그대로)
         (f => { const n = (P.nat === 20 || P.crit) ? f.n * 2 : f.n, e = `${n ? n + 'd' + f.s : ''}${f.flat ? (n ? '+' : '') + f.flat : ''}${f.mod ? (f.mod > 0 ? '+' : '') + f.mod : ''}`; return e ? `<span data-follow="1" style="font-size:11px;opacity:.75;position:relative;top:4px;margin-left:3px;">${e}</span>` : ''; })(P.dmgF) : ''; return `${(hc => `<div style="margin-left:${askIco(P.title) ? hc.tx : 0}px;min-height:${hc.mh}px;font-size:${hc.tf}px;line-height:${hc.lh / 100};"><div style="min-height:${at ? Math.max(0, hc.ty - 10) : hc.ty}px;"><b style="font-size:16px;font-weight:bold;">${esc(noDmgWord(P.title))}</b></div>`)(CK(hk, nmKey(P.title)))}${(hc => res.replace(/style="color:#[0-9a-f]+;(?:font-style:italic;)?"/i, `style="color:${hc.tc || '#ffffff'};${hc.ti ? 'font-style:italic;' : ''}${hc.tw ? 'font-weight:' + hc.tw + ';' : ''}${hc.tl ? 'letter-spacing:' + hc.tl + 'px;' : ''}"`))(CK(hk, nmKey(P.title)))}${(hc => db ? `<span style="position:relative;left:${hc.bx}px;top:${hc.by}px;">${db}</span>` : '')(CK(hk, nmKey(P.title)))}${(hc => at ? at.replace('<br><span style="font-size:12px;', `<div style="margin-top:${hc.ag}px;font-size:${hc.af}px;`).replace(/<\/span>$/, '</div>') : '')(CK(hk, nmKey(P.title)))}</div>`; })()}<div style="clear:both;"></div>`, CK(hk, nmKey(P.title))), hit ? T.red : '#777'))); if (ac !== null) toGM(line('', `${esc(P.name)} ${esc(noDmgWord(P.title))} → ${esc(tokName(tok))}: ${P.atk} vs AC ${ac}${dcryNote(tok)}`, '#777'));
       if (hit == null) toGM(line('', `${esc(P.title)} → ${esc(tokName(tok))} 명중? ${midiBtn('명중', `!연출 명중 ${midiK(P)} 1`, T.red)}${midiBtn('빗나감', `!연출 명중 ${midiK(P)} 0`, '#555')}`, '#777'));
+      if (hit === true) riderGo(P, tok);   // v2.10.81 명중 뒤 내성
       if (hit === false) { if (bmMissOffer(P, tok, ac)) return; delete MIDI[P.key || P.name]; return; }   // v2.9.6: 정밀 공격을 물어볼 때는 잠시 남겨 둬요
       if (hit && P.amount) return midiResolve(P);
       if (hit && !P.dmgF) midiSend(midiWhoTo(P.name, P.pid), line('', `명중! 이제 <b>피해</b>를 굴려 주세요 — ${esc(tokName(tok))}에게 자동으로 들어가요.`, T.red));
@@ -11491,14 +11929,14 @@ on('ready', () => {
           btn('굴림', `!연출 내성 ${midiK(P)}`, '#e0761b') + `<span style="font-size:11px;opacity:.75;">${sbn != null && !isNaN(sbn) ? ` 1d20${sbn >= 0 ? '+' : ''}${sbn}` : ' 1d20 + 내성 보너스'}</span>` + '<div style="clear:both;"></div>', T.blue)));   // v2.7.6
         return;
       }
-      const b = await saveBonus(tok, P.abil), d = randomInteger(20);
+      const b = await saveBonus(tok, P.abil), d = sv489D(tok, { title: P.title, abil: P.abil, cs: P.rider ? P.rider.cs : [] });   // v2.10.489 내성 이점
       return midiSaveResult(P, d + b, d, b);
     }
     if (P.kind === 'buff') {
       const bc = BUFF_COND.find(b => b[0].test(P.title)), cd = bc && CONDS.find(x => x.en === bc[1]);
       if (cd) setMarker(tok, cd.m, true);
       const acNote = await acBuffApply(P.title, tok).catch(() => '');
-      if (/^\s*(light|빛)\s*$/i.test(noDmgWord(P.title))) { lightOn(tok, '빛주문'); tok.set('lightColor', '#ffe0a8'); { const le = S.lights.find(x => x.t === tok.id); if (le) le.col = '#ffe0a8'; } lightBy[tok.id] = P.pid;
+      if (/^\s*(light|빛)\s*$/i.test(noDmgWord(P.title))) { lightOn(tok, '빛주문'); { const c488 = S.g488 && S.g488.lightCol === false ? '#ffe0a8' : '#ffffff'; tok.set('lightColor', c488); const le = S.lights.find(x => x.t === tok.id); if (le) le.col = c488; } lightBy[tok.id] = P.pid;
         const cols = '따뜻한 흰색,warm|흰색,white|푸른빛,blue|초록빛,green|보랏빛,purple|붉은빛,red|금빛,gold';
         midiSend(midiWhoTo(P.name, P.pid), fxm('b3', line('', `<b style="font-size:16px;">Light</b> → ${esc(tokName(tok))}<br>${lightSw(tok.id)}`, LCOL))); }
       midiFx(midiFxFor(P.title, 'heal', ''), caster, tok);
@@ -11513,9 +11951,10 @@ on('ready', () => {
     const tok = getObj('graphic', P.target); if (!tok) return;
     const ok = total >= P.dc; P.saved = ok; P.waitSave = null; P.t = Date.now();
     if (!ok) { try { yPushSave(P.title, tok, midiCasterTok(P.name)); } catch (e) {} }   // v2.10.39
-    sendFor(tok, fxm('v4', line('', `<b style="display:block;font-size:15px;">${esc(tokName(tok))}</b><span>${P.abil} 내성</span> <span>(${esc(noDmgWord(P.title))})</span> <span>— ${nat != null && bonus != null ? `${nat} ${bonus >= 0 ? '+' : ''}${bonus} =` : ''}</span> <b>${total}</b>${S.showDC ? ` <span>vs DC ${P.dc}</span>` : ''} <span>·</span> <b style="color:${ok ? T.green : T.red};">${ok ? '성공' : '실패'}</b>`, ok ? T.green : T.red)));
+    npcSay(tok, fxm('v4', line('', `<b style="display:block;font-size:15px;">${esc(tokName(tok))}</b><span>${P.abil} 내성</span> <span>(${esc(noDmgWord(P.title))})</span> <span>— ${nat != null && bonus != null ? `${nat} ${bonus >= 0 ? '+' : ''}${bonus} =` : ''}</span> <b>${total}</b>${S.showDC ? ` <span>vs DC ${P.dc}</span>` : ''} <span>·</span> <b style="color:${ok ? T.green : T.red};">${ok ? '성공' : '실패'}</b>`, ok ? T.green : T.red)));
     if (!ok) { const cs = aoeCsOf({ name: noDmgWord(P.title) }); if (cs) { try { yConcLink(midiCasterTok(P.name), tok, cs, P.title); } catch (e) {} cs.forEach(c => { setMarker(tok, c.m, true); if (c.ring && !S.ringMap[c.m]) S.ringMap[c.m] = c.ring; }); try { ringSync(tok); } catch (e) {}   // v2.9.2: 내성 실패 → 상태 표시
-      sendFor(tok, line('', `<b>${esc(noDmgWord(P.title))}</b> → <b>${esc(tokName(tok))}</b> : <b>${cs.map(c => c.ko).join(' · ')}</b>${cs[0].d ? `<div style="font-size:11px;">${cs[0].d}</div>` : ''}`, T.blue)); } }
+      npcSay(tok, line('', `<b>${esc(noDmgWord(P.title))}</b> → <b>${esc(tokName(tok))}</b> : <b>${cs.map(c => c.ko).join(' · ')}</b>${cs[0].d ? `<div style="font-size:11px;">${cs[0].d}</div>` : ''}`, T.blue)); } }
+    if (P.rider) riderDone(P, ok, total, tok);   // v2.10.81
     if (P.amount) midiResolve(P);
     else if (P.half === false && ok) P.done = true;   // 피해 없음 — 뒤이어 굴리는 피해는 조용히 넘겨요
   };
@@ -11532,7 +11971,7 @@ on('ready', () => {
     if (P.kind === 'atk' && P.hit !== true) return;            // 명중 판정 전
     if (P.kind === 'save' && P.saved == null) return;          // 내성 결과 전
     let amt = P.amount, note = '';
-    if (P.kind === 'save' && P.saved) { if (P.half === false) { sendFor(tok, line('', `${esc(tokName(tok))} — 내성 성공, 피해 없음`, T.green)); delete MIDI[P.key || P.name]; return; } amt = Math.floor(amt / 2); note = '(내성 성공 · 절반)'; }
+    if (P.kind === 'save' && P.saved) { if (P.half === false) { npcSay(tok, line('', `${esc(tokName(tok))} — 내성 성공, 피해 없음`, T.green)); delete MIDI[P.key || P.name]; return; } amt = Math.floor(amt / 2); note = '(내성 성공 · 절반)'; }
     if (P.kind === 'save' && !P.saved) note = '(내성 실패)';
     if ((P.kind === 'atk' || P.kind === 'save') && !(S.hitOn && !P.heal && hitPath(hitTypeOf(P.dmgType) || WEAPON_HIT[weaponKey(P.title)]))) midiFx(midiFxFor(P.title, P.heal ? 'heal' : 'dmg', P.dmgType).replace(/^\w+/, P.heal ? 'glow' : 'burst'), null, tok);
     if (P.kind === 'atk' && P.reach > 0 && !P.thrown && !P.heal) { const bf = buffOf(P.name); if (bf && bf.dice) { const [bn, bs] = bf.dice.split('d').map(Number); let ex = 0; for (let i = 0; i < bn * (P.nat === 20 ? 2 : 1); i++) ex += randomInteger(bs); amt += ex; note = (note ? note + ' ' : '') + `(+${ex} ${bf.typeKo} · ${bf.name})`; } }
@@ -11712,7 +12151,7 @@ on('ready', () => {
       saveBonus(tok, P.abil).then(b => { const d = randomInteger(20); midiSaveResult(P, d + b, d, b); }).catch(e => log(`${SCRIPT} midi save error: ${e}`)); return;
     }
     if (!gm) return;
-    if (sub === '명중') { if (!P) return; P.hit = w[2] === '1'; if (!P.hit) { delete MIDI[key]; return toGM(line('', '빗나감으로 처리했어요.', '#777')); } if (P.amount) midiResolve(P); else midiSend(midiWhoTo(P.name, P.pid), line('', '명중! 이제 <b>피해</b>를 굴려 주세요.', T.red)); return; }
+    if (sub === '명중') { if (!P) return; P.hit = w[2] === '1'; if (!P.hit) { delete MIDI[key]; return toGM(line('', '빗나감으로 처리했어요.', '#777')); } { const tg = P.target && getObj('graphic', P.target); if (tg) riderGo(P, tg); } if (P.amount) midiResolve(P); else midiSend(midiWhoTo(P.name, P.pid), line('', '명중! 이제 <b>피해</b>를 굴려 주세요.', T.red)); return; }
     if (sub === '되돌리기') {
       const u = midiUndo.find(x => x.id === w[1]); if (!u) return toGM(line('', '되돌릴 기록이 없어요.', '#777'));
       u.rows.forEach(x => { const t = getObj('graphic', x.t); if (!t) return; if (x.tb && x.tv != null) { t.set(x.tb + '_value', x.tv); sheetHpSync(t, x.tb, x.tv); } const prev = { [x.b + '_value']: t.get(x.b + '_value'), [x.b + '_max']: t.get(x.b + '_max') }; syncOld(t.id + x.b, prev[x.b + '_value']); if (x.b === 'bar' + S.hpbar && !isPcTok(t) && S.dmgTaken[t.id] != null) { const back = (parseInt(x.v, 10) || 0) - (parseInt(prev[x.b + '_value'], 10) || 0), mx = parseInt(prev[x.b + '_max'], 10); S.dmgTaken[t.id] = Math.max(0, S.dmgTaken[t.id] - Math.max(0, back)); if (!S.dmgTaken[t.id] || (mx > 0 && +x.v >= mx)) delete S.dmgTaken[t.id]; } t.set(x.b + '_value', x.v); sheetHpSync(t, x.b, x.v); onHpChange(t, prev); });   // v2.9.6: 2024 시트 HP도 되돌려요
@@ -11756,7 +12195,7 @@ on('ready', () => {
     try { ammoPre(r); } catch (e) {}
     let midiTook = false; try { midiTook = midiOnRoll(r, msg); } catch (e) { log(`${SCRIPT} midi error: ${e && e.stack || e}`); }
     if (!midiTook) { const t0 = Date.now(); setTimeout(() => { if (midiApplyAt >= t0 - 2500) return; dmgButtons(r); }, 900); }
-    if (fromGM) rechargeFromRoll(r);
+    if (fromGM) { rechargeFromRoll(r); nd489FromRoll(r); }   // v2.10.489 하루 N번
     if (/dnd-2024/.test(content)) trackAmmo(r, fromGM).catch(e => log(`${SCRIPT} ammo error: ${e}`));
     if (msg.type !== 'whisper' || !/(^|,)\s*gm\s*(,|$)/i.test(msg.target || '')) return true;  // 공개 굴림은 그대로
     if (fromGM ? (!S.npc || S.gmwhisper) : !S.pc) return true;   // v2.9.2: 귓속말 모드면 GM 굴림 카드는 공개 안 함
@@ -11926,6 +12365,7 @@ on('ready', () => {
     if (!cmd) return;
     // 플레이어가 !상점 → 상점 사이트 링크 (GM의 !상점은 예전처럼 정리 목록)
     if (cmd === 'shop' && !playerIsGM(msg.playerid)) cmd = 'shopopen';
+    if (cmd === 'shopopen') { const g488 = g488ShopGate(msg, (m[2] || '').trim()); if (g488 === 'stop') return; if (g488) { msg = g488.msg; m[2] = g488.raw; } }   // v2.10.488 밤 상점
     const raw = (m[2] || '').trim();
     const gm = playerIsGM(msg.playerid);
     const R = h => withRolls(h, msg);

@@ -431,7 +431,11 @@ export function makeShim(opts) {
   Hooks.on('preUpdateWall', (wl, ch) => { if ('ds' in ch || 'door' in ch) DOOR_PREV[wl.id] = { isOpen: wl.ds === 1, isLocked: wl.ds === 2, isSecret: wl.door === 2 }; });
   Hooks.on('updateWall', (wl, ch) => { if (!isMain() || !(wl.door > 0) || !('ds' in ch || 'door' in ch)) return; const prev = DOOR_PREV[wl.id]; delete DOOR_PREV[wl.id]; if (prev) fire('change:door', doorW(wl), prev); });
   Hooks.on('updatePlaylistSound', (s, ch) => { if (isMain() && 'playing' in ch) fire('change:jukeboxtrack:playing', sndW(s), {}); });
-  Hooks.on('updateJournalEntryPage', (pg) => { if (isMain() && pg.parent?.folder?.name === HO_FOLDER) fire('change:handout', hoW(pg.parent), {}); });
+  // 2026-12-03: 내용(페이지)만 바뀐 건 '보여 줌'이 아니에요. prev에 지금 공개 상태를 넣어서, 공개 대상이 실제로 늘었을 때만 Mod가 알아채게 해요.
+  Hooks.on('updateJournalEntryPage', (pg) => { if (isMain() && pg.parent?.folder?.name === HO_FOLDER) fire('change:handout', hoW(pg.parent), { inplayerjournals: seen(pg.parent) }); });
+  const HO_PREV = {};
+  Hooks.on('preUpdateJournalEntry', (j, ch) => { if (j.folder?.name === HO_FOLDER && 'ownership' in ch) HO_PREV[j.id] = seen(j); });
+  Hooks.on('updateJournalEntry', (j, ch) => { if (!isMain() || j.folder?.name !== HO_FOLDER || !('ownership' in ch)) return; const p = HO_PREV[j.id]; delete HO_PREV[j.id]; if (p === undefined || p === seen(j)) return; fire('change:handout', hoW(j), { inplayerjournals: p }); });
 
   // ---------- Beacon(2024 시트) 함수 → dnd5e ----------
   const getComputed = async (o) => opts.computed ? opts.computed(o) : undefined;
