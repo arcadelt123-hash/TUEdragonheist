@@ -6810,6 +6810,8 @@
     const SHOP_CATS = [['all', '전체'], ['gear', '모험 장비'], ['weapon', '무기'], ['armor', '방어구'], ['tool', '도구'], ['gem', '보석'], ['cons', '소모품'], ['magic', '마법'], ['svc', '서비스']];
     const SHOP_FMAP = { 'Adventuring Gear': 'gear', 'Equipment Packs': 'gear', 'Ammunition': 'gear', 'Vehicles': 'gear', 'Mounts': 'gear', 'Clothing': 'gear', 'Gemstone': 'gem', 'Martial Ranged': 'weapon', 'Martial Melee': 'weapon', 'Simple Melee': 'weapon', 'Simple Ranged': 'weapon', 'Advanced Ranged': 'weapon', 'Medium Armor': 'armor', 'Heavy Armor': 'armor', 'Light Armor': 'armor', "Artisan's Tools": 'tool', 'Tools': 'tool', 'Musical Instrument': 'tool', 'Gaming Set': 'tool', 'Arcane Foci': 'tool', 'Holy Symbols': 'tool', 'Druidic Foci': 'tool', 'Poisons': 'cons', 'Scrolls': 'cons', 'Consumable': 'cons', 'Potions': 'cons' };
     const SHOP_RC = { common: '#8a8576', uncommon: '#3d9b45', rare: '#3a7bd0', veryRare: '#8f4fc9', legendary: '#d9822b', artifact: '#c0392b' };
+    let FIND_P = {}, FIND_PL = null;
+    function findP(nm) { nm = String(nm || '').trim(); if (!nm) return null; if (FIND_P[nm]) return FIND_P[nm]; const b = nm.replace(/\s*\(.*\)\s*$/, ''); const k = Object.keys(FIND_P).find(k => k.replace(/\s*\(.*\)\s*$/, '') === b); return k ? FIND_P[k] : null; }
     let SHOP_CAT = null, SHOP_CMAP = {}, SHOP_CERR = false, SHOP_CLOAD = null, SHOP_KO = {}, SHOP_KOP = null;
     function koU(id) { try { return ((state.boardTex || {}).itemKo || {})[id] || null; } catch (e) { return null; } }
     function koN(o) { const id = o && (o.id || o.ref), u = koU(id), k = SHOP_KO[id]; return (u && u.n) || (k && k.n) || (o && (o.n || o.name)) || ''; }
@@ -6828,7 +6830,8 @@
     function shopCatLoad(cb) {
       if (SHOP_CAT && SHOP_KOP) return cb && cb();
       if (!SHOP_CLOAD) SHOP_CLOAD = fetch('shop_data/items.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(a => { SHOP_CAT = Array.isArray(a) ? a : []; SHOP_CAT.forEach(o => { o.c = o.r && o.r !== 'common' ? 'magic' : (SHOP_FMAP[o.f] || ({ weapon: 'weapon', consumable: 'cons', tool: 'tool', loot: 'gem' }[o.t]) || 'gear'); SHOP_CMAP[o.id] = o; }); }).catch(() => { SHOP_CAT = []; SHOP_CERR = true; });
-      SHOP_CLOAD.then(() => SHOP_KOP || (SHOP_KOP = fetch('shop_data/ko/items.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(k => { SHOP_KO = k || {}; }))).then(() => cb && cb());
+      if (!FIND_PL) FIND_PL = fetch('shop_data/finds.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { FIND_P = j || {}; });   /* 12/4: 발견 재료 판매가 [몇 개씩, cp] */
+      SHOP_CLOAD.then(() => FIND_PL).then(() => SHOP_KOP || (SHOP_KOP = fetch('shop_data/ko/items.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(k => { SHOP_KO = k || {}; }))).then(() => cb && cb());
     }
     // 검색용: 모든 상점의 상품 (PC 화면이면 숨긴 상품·비활성 상점은 빼요)
     function shopSrchItems() {
@@ -6966,7 +6969,8 @@
       if (it) return shopRes(it);
       if (x.ref && SHOP_CMAP[x.ref]) return shopRes({ id: 'x', ref: x.ref });
       const nm = String(x.name || '').trim().toLowerCase(), b = SHOP_CAT && SHOP_CAT.find(o => o.n.toLowerCase() === nm);
-      return b ? shopRes({ id: 'x', ref: b.id }) : null;
+      if (b) return shopRes({ id: 'x', ref: b.id });
+      const f = findP(x.name); return f ? { id: 'x', name: x.name || '', img: x.img || '', cp: Math.round(f[1] * 2 / f[0]), find: { n: f[0], cp: f[1] } } : null;   /* 12/4: 발견 재료는 n개씩 모아 팔아요 */
     }
     // ===== PC끼리 거래 (상대 PC가 수락해야 처리 · GM은 모든 주고받기 내역을 봐요) =====
     function trList() { const b = state.boardTex; return (b.trades = Array.isArray(b.trades) ? b.trades : []); }
@@ -7153,7 +7157,7 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
         } else if (d && d.items[S.k]) {
           const x = d.items[S.k], r = shopSellRes(x), half = r ? Math.floor(r.cp / 2) : 0;
           dt = `<div class="bg-big">${x.img ? `<img src="${escapeHtml(x.img)}" onerror="this.remove()">` : `<span>${escapeHtml([...(x.name || '?')][0])}</span>`}</div><div class="bg-info"><b>${escapeHtml(x.name || '')}</b><p>보유 ${Number(x.qty) || 1}${x.equipped ? ' · 장착 중' : ''}</p><p>${escapeHtml(x.note || '')}</p></div>
-            <div class="bg-act">${r && half > 0 && !x.equipped ? `<div class="bg-price">판매가 ${shopPriceHtml(half)}</div>${(x.sellPend || (by.shared && (state.boardTex.sellReq || []).some(q => q.sid && q.sid === x._sid))) ? `<div class="bg-dim">GM 확인 대기 중이에요</div><button class="bg-btn" onclick="shopSellCancel(${S.k})">판매 요청 취소</button>` : (sh.off ? '<div class="bg-dim">이 상인은 지금 사지 않아요</div>' : `<div><input type="number" min="1" max="${Number(x.qty) || 1}" value="1" id="sell-q"> <button class="bg-btn" onclick="shopSell(${S.k})">${gmv0 ? '판매' : '판매 요청'}</button></div>`)}` : '<div class="bg-dim">판매할 수 없는 물건이에요</div>'}</div>`;
+            <div class="bg-act">${r && half > 0 && !x.equipped ? `<div class="bg-price">${r.find && r.find.n > 1 ? `판매: ${r.find.n}개 = ${shopPriceHtml(r.find.cp)} <span class="bg-dim">(지금 ${Number(x.qty) || 1}개)</span>` : `판매가 ${shopPriceHtml(r.find ? r.find.cp : half)}`}</div>${(x.sellPend || (by.shared && (state.boardTex.sellReq || []).some(q => q.sid && q.sid === x._sid))) ? `<div class="bg-dim">GM 확인 대기 중이에요</div><button class="bg-btn" onclick="shopSellCancel(${S.k})">판매 요청 취소</button>` : (sh.off ? '<div class="bg-dim">이 상인은 지금 사지 않아요</div>' : `<div><input type="number" min="1" max="${Number(x.qty) || 1}" value="1" id="sell-q"> <button class="bg-btn" onclick="shopSell(${S.k})">${gmv0 ? '판매' : '판매 요청'}</button></div>`)}` : '<div class="bg-dim">판매할 수 없는 물건이에요</div>'}</div>`;
         }
       }
       h += `<div class="bg-detail">${dt}</div></div>`;
@@ -7305,8 +7309,10 @@ const gmv = gm && !plView(), tgt = shopCicTgt(), cnt = {}; (sh.items || []).forE
       if (x.equipped) { showToast('장착 중인 물건은 팔 수 없어요.'); return; }
       const sh = shopsList().find(s => s.id === state.shopId); if (!sh || sh.off) { showToast('이 상인은 지금 물건을 사지 않아요.'); return; }
       const r = shopSellRes(x); if (!r || Math.floor(r.cp / 2) <= 0) { showToast('이 물건은 팔 수 없어요. (가격 정보 없음)'); return; } const half = Math.floor(r.cp / 2), have = Number(x.qty) || 1;
-      let n0 = Number((document.getElementById('sell-q') || {}).value) || 1; if (nOv != null) n0 = nOv; else if (ask) { n0 = 1; if (have > 1) { jPrompt((x.name || '물건') + ', 몇 개를 팔까요? (보유 ' + have + ')', String(have), true).then(a => { if (a !== null) shopSell(k, ask, Number(a) || 1, false, x.name || ''); }); return; } }
-      const n = Math.min(have, Math.max(1, Math.floor(n0))), gain = half * n;
+      let n0 = Number((document.getElementById('sell-q') || {}).value) || 1; if (nOv != null) n0 = nOv; else if (ask) { n0 = 1; if (have > 1) { const fN0 = r.find ? r.find.n : 1; jPrompt((x.name || '물건') + ', 몇 개를 팔까요? (보유 ' + have + (fN0 > 1 ? ' · ' + fN0 + '개씩 팔아요' : '') + ')', String(have - have % fN0), true).then(a => { if (a !== null) shopSell(k, ask, Number(a) || 1, false, x.name || ''); }); return; } }
+      const fN = r.find ? r.find.n : 1; if (fN > 1 && have < fN) { showToast((x.name || '물건') + '은(는) ' + fN + '개를 모아야 팔 수 있어요. (지금 ' + have + '개)'); return; }
+      let n = Math.min(have, Math.max(1, Math.floor(n0))); if (fN > 1) { n = Math.max(fN, n - n % fN); if (n > have) n = have - have % fN; }
+      const gain = r.find ? Math.round(r.find.cp * n / fN) : half * n;
       const b = state.boardTex; b.sellReq = Array.isArray(b.sellReq) ? b.sellReq : [];
       if (x.sellPend || (by.shared && b.sellReq.some(q => q.sid && q.sid === x._sid))) { showToast('이미 판매 요청 중이에요.'); return; }
       if (AUTH_S.gm && !plView()) {
