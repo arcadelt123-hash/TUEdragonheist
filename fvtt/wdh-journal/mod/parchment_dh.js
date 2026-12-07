@@ -8477,6 +8477,7 @@ on('ready', () => {
   XP.cr = XP.cr || { open: {}, made: {}, show: false, ho: '' }; XP.cr.open = XP.cr.open || {}; XP.cr.made = XP.cr.made || {};
   XP.wt = XP.wt || { on: true, str: {}, warn: {} }; XP.wt.str = XP.wt.str || {}; XP.wt.warn = XP.wt.warn || {};
   XP.rareTry = XP.rareTry || {};
+  XP.ic = XP.ic || {};   // 발견물 아이콘 {아이템 이름: 그림 주소}. 그림은 각 게임 안(Roll20 아트 라이브러리·Foundry 데이터 폴더)에만 두고, 주소만 여기 저장
   const XP_C = '#3f6b3a', XP_B = '#5a4a2a';
   const xpJ = (w, a, b) => { const t = String(w || ''), c = t.charCodeAt(t.length - 1); if (!(c >= 0xAC00 && c <= 0xD7A3)) return t + a + '(' + b + ')'; return t + ((c - 0xAC00) % 28 ? a : b); };   // 받침 있으면 a (을·이·은), 없으면 b
   const xpId = () => (++XP.n).toString(36);
@@ -8520,7 +8521,9 @@ on('ready', () => {
     return { out, note }; };
   const xpItemFull = raw => { const it = xpItem(raw); return it ? it.name : ''; };   // 찾기·발견이 같은 이름(괄호 설명 포함)으로 가방에 들어가게
   const xpItemsOf = out => out.map(o => { const it = xpItem(o.t); if (it && o.plus && !it.coin) it.n += o.plus; if (it) it.k = o.k; return it; }).filter(Boolean);
-  const xpItemsTxt = L => L.map(it => it.coin ? `<b>${esc(it.name)}</b> → ${it.coin[0]} ${it.coin[1]}` : `<b>${esc(it.name)}</b>${it.n > 1 ? ' ×' + it.n : ''}${it.k === 'rare' ? ` <span style="color:${T.red};font-size:11px;">희귀</span>` : it.k === 'junk' ? ` <span style="color:#777;font-size:11px;">잡동사니</span>` : ''}`).join('<br>');
+  const xpIcKey = n => String(n || '').replace(/\s*\(.*\)\s*$/, '').replace(/\s+/g, '');
+  const xpIcon = it => { if (XP.icOff || !it) return ''; const u = XP.ic[String(it.name || '').trim()] || XP.ic[xpIcKey(it.name)]; return u ? `<img src="${esc(u)}" alt="" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:4px;">` : ''; };
+  const xpItemsTxt = L => L.map(it => xpIcon(it) + (it.coin ? `<b>${esc(it.name)}</b> → ${it.coin[0]} ${it.coin[1]}` : `<b>${esc(it.name)}</b>${it.n > 1 ? ' ×' + it.n : ''}${it.k === 'rare' ? ` <span style="color:${T.red};font-size:11px;">희귀</span>` : it.k === 'junk' ? ` <span style="color:#777;font-size:11px;">잡동사니</span>` : ''}`)).join('<br>');
   // 가방 넣기 대기 → GM 버튼
   const xpOffer = (who, L, why) => { if (!L.length) return; const id = xpId(); XP.r[id] = { who, L, why, t: Date.now() };
     const opts = navPCs().map(c => `${qsafe(c.get('name'))},${c.id}`).join('|');
@@ -8799,6 +8802,17 @@ on('ready', () => {
       if (!gm) return;
       if (sub === '넣기') return xpPut(a[1], a[2]);
       if (sub === '버림') { delete XP.r[a[1]]; return toGM(line('', '버렸어요.', '#777')); }
+      // 발견물 아이콘: !탐험 아이콘 <그림 주소> <아이템 이름> · !탐험 아이콘빼기 <이름> · !탐험 아이콘목록 · !탐험 아이콘묶음 {"이름":"주소",...} · !탐험 아이콘끄기/아이콘켜기
+      if (sub === '아이콘' || sub === '아이콘빼기' || sub === '아이콘목록' || sub === '아이콘묶음' || sub === '아이콘끄기' || sub === '아이콘켜기') {
+        const rest = (m[2] || '').trim().replace(/^\S+\s*/, '');
+        if (sub === '아이콘끄기' || sub === '아이콘켜기') { XP.icOff = sub === '아이콘끄기'; return toGM(line('', `발견 카드 아이콘을 ${XP.icOff ? '껐' : '켰'}어요.`, XP_C)); }
+        if (sub === '아이콘목록') { const K = Object.keys(XP.ic).sort(); return toGM(line('', K.length ? `<b>발견물 아이콘 ${K.length}개</b><br>` + K.map(k => `<img src="${esc(XP.ic[k])}" alt="" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;"> ${esc(k)} ${smallBtn('빼기', '!탐험 아이콘빼기 ' + k)}`).join('<br>') : '등록한 발견물 아이콘이 없어요.', XP_C)); }
+        if (sub === '아이콘빼기') { const k = rest, kk = xpIcKey(k); let n = 0; Object.keys(XP.ic).forEach(x => { if (x === k || x === kk) { delete XP.ic[x]; n++; } }); return toGM(line('', n ? `${esc(k)} 아이콘을 뺐어요.` : `${esc(k)} 아이콘이 없어요.`, '#777')); }
+        if (sub === '아이콘묶음') { let o; try { o = JSON.parse(rest); } catch (e) { return toGM(line('', '묶음은 {"이름":"주소"} 모양의 JSON으로 주세요.', T.red)); } let n = 0;
+          Object.keys(o || {}).forEach(k => { const u = String(o[k] || '').trim(); if (k && u) { XP.ic[xpIcKey(k)] = u; n++; } }); return toGM(line('', `아이콘 ${n}개를 등록했어요.`, XP_C)); }
+        const mm = rest.match(/^(\S+)\s+([\s\S]+)$/); if (!mm) return toGM(line('', '쓰는 법: !탐험 아이콘 &lt;그림 주소&gt; &lt;아이템 이름&gt;', '#777'));
+        const u = mm[1].replace(/\?\d+$/, ''), k = xpIcKey(mm[2]); if (!k) return; XP.ic[k] = u;
+        return toGM(line('', `<img src="${esc(u)}" alt="" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;"> <b>${esc(mm[2].trim())}</b> 아이콘을 등록했어요.`, XP_C)); }
       if (sub === '조우공개') { const R = XP.r[a[1]]; if (!R) return; return toAll(line('', esc(R.txt.replace(/\s*\((전투[^)]*)\)/, '')), XP_B)); }
       if (sub === '넘김') { if (a[1] === '모두') { XP.q.forEach(q => { if (q.pid) delete XP.p[q.pid]; }); XP.q = []; xpShown = ''; return toGM(line('', '남은 발견을 모두 넘겼어요.', '#777')); }
         const q = XP.q.shift(); if (q && q.pid) delete XP.p[q.pid]; xpShown = ''; return xpNext(); }
