@@ -8793,17 +8793,9 @@ on('ready', () => {
   on('chat:message', msg => { try {
     if (msg.type !== 'api') return; const c = String(msg.content || '').trim(), gm = playerIsGM(msg.playerid);
     let m = c.match(/^!(탐험|explore)(?:\s+([\s\S]*))?$/i);
-    if (m) { if (!XP_PV) return; const a = (m[2] || '').trim().split(/\s+/), sub = a[0] || '';
-      if (sub === '굴림') return void xpDo(msg, a[1], a[2]).catch(e => log(SCRIPT + ' 탐험 굴림: ' + e));
-      if (sub === '찾기') { const mine = navPCs().filter(ch => navMine(ch, msg)); let ch = a[1] ? getObj('character', a[1]) : null; if (ch && !navMine(ch, msg)) return;
-        if (!ch) { if (!mine.length) return toWho(msg, line('', '내 캐릭터가 없어요.', '#777')); if (mine.length > 1 && !gm) ch = mine[0]; else if (mine.length === 1) ch = mine[0];
-          else return toWho(msg, line('', `누가 찾나요? ${mine.map(x => smallBtn(x.get('name'), `!탐험 찾기 ${x.id}`)).join('')}`, XP_C)); }
-        if (a.length <= 2) return toWho(msg, xpFindCard(ch)); return xpFindGo(msg, ch, a.slice(2).join(' ')); }
-      if (!gm) return;
-      if (sub === '넣기') return xpPut(a[1], a[2]);
-      if (sub === '버림') { delete XP.r[a[1]]; return toGM(line('', '버렸어요.', '#777')); }
+    if (m) { const a = (m[2] || '').trim().split(/\s+/), sub = a[0] || '';
       // 발견물 아이콘: !탐험 아이콘 <그림 주소> <아이템 이름> · !탐험 아이콘빼기 <이름> · !탐험 아이콘목록 · !탐험 아이콘묶음 {"이름":"주소",...} · !탐험 아이콘끄기/아이콘켜기
-      if (sub === '아이콘' || sub === '아이콘빼기' || sub === '아이콘목록' || sub === '아이콘묶음' || sub === '아이콘끄기' || sub === '아이콘켜기') {
+      if (gm && (sub === '아이콘' || sub === '아이콘빼기' || sub === '아이콘목록' || sub === '아이콘묶음' || sub === '아이콘끄기' || sub === '아이콘켜기')) {
         const rest = (m[2] || '').trim().replace(/^\S+\s*/, '');
         if (sub === '아이콘끄기' || sub === '아이콘켜기') { XP.icOff = sub === '아이콘끄기'; return toGM(line('', `발견 카드 아이콘을 ${XP.icOff ? '껐' : '켰'}어요.`, XP_C)); }
         if (sub === '아이콘목록') { const K = Object.keys(XP.ic).sort(); return toGM(line('', K.length ? `<b>발견물 아이콘 ${K.length}개</b><br>` + K.map(k => `<img src="${esc(XP.ic[k])}" alt="" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;"> ${esc(k)} ${smallBtn('빼기', '!탐험 아이콘빼기 ' + k)}`).join('<br>') : '등록한 발견물 아이콘이 없어요.', XP_C)); }
@@ -8813,6 +8805,15 @@ on('ready', () => {
         const mm = rest.match(/^(\S+)\s+([\s\S]+)$/); if (!mm) return toGM(line('', '쓰는 법: !탐험 아이콘 &lt;그림 주소&gt; &lt;아이템 이름&gt;', '#777'));
         const u = mm[1].replace(/\?\d+$/, ''), k = xpIcKey(mm[2]); if (!k) return; XP.ic[k] = u;
         return toGM(line('', `<img src="${esc(u)}" alt="" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;"> <b>${esc(mm[2].trim())}</b> 아이콘을 등록했어요.`, XP_C)); }
+      if (!XP_PV) return;
+      if (sub === '굴림') return void xpDo(msg, a[1], a[2]).catch(e => log(SCRIPT + ' 탐험 굴림: ' + e));
+      if (sub === '찾기') { const mine = navPCs().filter(ch => navMine(ch, msg)); let ch = a[1] ? getObj('character', a[1]) : null; if (ch && !navMine(ch, msg)) return;
+        if (!ch) { if (!mine.length) return toWho(msg, line('', '내 캐릭터가 없어요.', '#777')); if (mine.length > 1 && !gm) ch = mine[0]; else if (mine.length === 1) ch = mine[0];
+          else return toWho(msg, line('', `누가 찾나요? ${mine.map(x => smallBtn(x.get('name'), `!탐험 찾기 ${x.id}`)).join('')}`, XP_C)); }
+        if (a.length <= 2) return toWho(msg, xpFindCard(ch)); return xpFindGo(msg, ch, a.slice(2).join(' ')); }
+      if (!gm) return;
+      if (sub === '넣기') return xpPut(a[1], a[2]);
+      if (sub === '버림') { delete XP.r[a[1]]; return toGM(line('', '버렸어요.', '#777')); }
       if (sub === '조우공개') { const R = XP.r[a[1]]; if (!R) return; return toAll(line('', esc(R.txt.replace(/\s*\((전투[^)]*)\)/, '')), XP_B)); }
       if (sub === '넘김') { if (a[1] === '모두') { XP.q.forEach(q => { if (q.pid) delete XP.p[q.pid]; }); XP.q = []; xpShown = ''; return toGM(line('', '남은 발견을 모두 넘겼어요.', '#777')); }
         const q = XP.q.shift(); if (q && q.pid) delete XP.p[q.pid]; xpShown = ''; return xpNext(); }
@@ -10563,7 +10564,7 @@ on('ready', () => {
     [/발톱/, 'commodities/claws/talon-brown.webp'], [/고기|살점/, 'consumables/meat/hock-leg-pink-brown.webp'], [/빵|식량|음식|육포|치즈/, 'consumables/food/berries-ration-round-red.webp'], 
     [/지도/, 'tools/navigation/map-marked-red.webp'], [/두루마리|쪽지|편지|양피지|종이|문서/, 'commodities/materials/parchment-secrets.webp'], [/돌|광석|원석/, 'commodities/stone/ore-chunk-grey.webp'], [/점액|독/, 'commodities/materials/slime-green.webp'],
     [/가루|재$/, 'commodities/materials/powder-grey.webp'], [/양초|초$/, 'sundries/lights/candle-unlit-white.webp'], [/항아리|단지/, 'commodities/materials/pottery-jug.webp'], [/톱니|부품/, 'commodities/tech/cog-bronze.webp']];
-  const ltImg = it => { if (it && it.img) return it.img; const n = it ? (it.coin ? it.coin[1] : String(it.name || '')) : ''; const b = n.replace(/\s*[+＋]\d+$/, '').replace(/\s*\(.*\)$/, '').trim(), k = LT_IA[b] || b;
+  const ltImg = it => { if (it && it.img) return it.img; const ic = (S.xp && S.xp.ic) || {}, icn = it && !it.coin ? String(it.name || '').trim() : '', icu = icn && !(S.xp || {}).icOff ? ic[icn] || ic[icn.replace(/\s*\(.*\)\s*$/, '').replace(/\s+/g, '')] : ''; if (icu) return icu; const n = it ? (it.coin ? it.coin[1] : String(it.name || '')) : ''; const b = n.replace(/\s*[+＋]\d+$/, '').replace(/\s*\(.*\)$/, '').trim(), k = LT_IA[b] || b;
     let p = LT_IMG[k] || LT_IMG[b]; if (!p) { const w = LT_IK.find(x => x[0].test(k)); if (w) p = w[1]; }
     if (!p && k.length >= 2) { const c = Object.keys(LT_IMG).filter(x => x.indexOf(k) >= 0).sort((x, y) => x.length - y.length)[0]; if (c) p = LT_IMG[c]; }
     return LT_IP + (p || 'containers/bags/pouch-leather-silver-white.webp'); };
