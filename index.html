@@ -13388,5 +13388,29 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
 <script src="craft.js?v=3"></script>
 <script src="sheets.js"></script>
 <script src="offline/mobile.js?v=545b6fa5"></script>
+<script>/* GM 글자 버튼(PL 화면 · GM 보드 · 제작 · GM 메세지 · 상점 · R20)을 두 줄로 — 오프라인 저널과 같게. 넓은 화면 GM만, 폰·좁은 화면은 원래 줄 그대로 */
+(function () {
+  var IDS = ['plv-btn', 'gmb-btn', 'craft-btn', 'gmcast-btn', 'shoplive-btn', 'r20-btn'];
+  var st = document.createElement('style');
+  st.textContent = '#gm-pills{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;gap:3px 4px;align-items:center;justify-items:stretch}'
+    + '#gm-pills>button{min-height:0!important;height:25px!important;padding:0 9px!important;font-size:12.5px!important;justify-content:center}';
+  document.head.appendChild(st);
+  function gm() { try { return !!(AUTH_S.gm && !(typeof plView === 'function' && plView())); } catch (e) { return false; } }
+  function run() {
+    if (window.__off || document.getElementById('off-pills')) return;   // 오프라인 저널은 offline/gmui.js 가 따로 해요
+    var ag = document.querySelector('.top-bar .action-group'); if (!ag) return;
+    var box = document.getElementById('gm-pills');
+    if (!gm() || innerWidth < 900) {
+      if (box) { [].slice.call(box.children).forEach(function (b) { ag.insertBefore(b, box); }); box.style.display = 'none'; }
+      return;
+    }
+    if (!box) { box = document.createElement('div'); box.id = 'gm-pills'; }
+    box.style.display = '';
+    if (!box.parentNode) { var first = null; IDS.forEach(function (id) { var b = document.getElementById(id); if (b && b.parentNode === ag && !first) first = b; }); ag.insertBefore(box, first || ag.firstChild); }
+    IDS.forEach(function (id) { var b = document.getElementById(id); if (b && b.parentNode !== box) box.appendChild(b); });
+  }
+  setInterval(run, 1000); addEventListener('resize', run);
+})();
+</script>
 </body>
 </html>
