@@ -1258,6 +1258,13 @@ on('ready', () => {
   const TODS = ['새벽', '아침', '정오', '오후', '어스름', '일몰', '저녁', '한밤중', '밤의 끄트머리', '어둠달', '밤'];
   // 어드벤처 저널(지도 달력)의 시간대 값 — 순서가 TODS와 같음
   const TODS_EN = ['Dawn', 'Morning', 'Highsun', 'Afternoon', 'Dusk', 'Sunset', 'Evening', 'Midnight', "Night's end", 'Moondark', 'Night'];
+  // v2.10.495: 마을·도시 안에서만 시간대 옆에 대표 시각을 작게 병기 (야외·여행은 시간대 이름만). !시간 시각 N 으로 지금 시각을 직접 정하면 시간대가 바뀔 때까지 그 값.
+  const TOD_HR = [5, 8, 12, 15, 17, 18, 20, 0, 4, 2, 22];
+  const todTown = () => { try { const P = (S.meal || {}).place; return !P || P.kind === 'town'; } catch (e) { return false; } };
+  const todHrKey = () => [CAL.year, CAL.month, CAL.day, CAL.tod].join('|');
+  const todClock = (i, force) => { try { if (S.todClock === false || !(force || todTown())) return ''; if (i == null) i = CAL.tod;
+    const ex = CAL.hr != null && CAL.hrAt === todHrKey() && i === CAL.tod; const h = ex ? CAL.hr : TOD_HR[i]; if (h == null) return '';
+    return `<span style="font-size:11px;font-weight:normal;opacity:0.75;"> · ${h}시${ex ? '' : '경'}</span>`; } catch (e) { return ''; } };
   const todIndex = v => { const i = TODS.indexOf(v); return i >= 0 ? i : TODS_EN.findIndex(x => x.toLowerCase() === String(v).toLowerCase()); };
   S.cal = S.cal || { year: 1492, month: 4, day: 1, tod: 1, name: '' };
   const CAL = S.cal;
@@ -1297,7 +1304,7 @@ on('ready', () => {
     const line1 = `<div style="white-space:nowrap;"><b>${CAL.year}</b> DR <b>${m[0]}</b> <span style="font-style:italic;opacity:0.75;">(${m[1]})</span> <b>${CAL.day}</b></div>`;
     // 둘째 줄: 왼쪽 시간대·날씨, 오른쪽 그날의 이름 — 표의 한 줄로 만들어 높이를 정확히 맞춤
     const line2 = `<table style="width:100%;border-collapse:collapse;margin-top:2px;"><tr>` +
-      `<td style="padding:0;vertical-align:baseline;white-space:nowrap;"><b style="color:${ink};">${TODS[CAL.tod]}</b>${CAL.weather ? `<b>, ${esc(CAL.weather)}</b>` : ''}</td>` +
+      `<td style="padding:0;vertical-align:baseline;white-space:nowrap;"><b style="color:${ink};">${TODS[CAL.tod]}</b>${todClock()}${CAL.weather ? `<b>, ${esc(CAL.weather)}</b>` : ''}</td>` +
       (CAL.name ? `<td style="padding:0 0 0 8px;vertical-align:baseline;text-align:right;font-weight:bold;font-variant:small-caps;letter-spacing:1px;color:#6b2d0e;">${esc(CAL.name)}</td>` : '') +
       `</tr></table>`;
     const line3 = fx ? `<div style="margin-top:3px;font-size:10px;line-height:1.3;opacity:0.8;">GM · ${WEATHER_FX[CAL.weather]}</div>` : '';
@@ -7989,7 +7996,7 @@ on('ready', () => {
     try { burnLights(min * 60); } catch (e) {}
     toAll(box(head(`${A[0]} → ${B[0]}`, '#2f5d7a') + body(
       `<div><b>${M[0]}</b> · ${km}km · <b>${hmTxt(min / 60)}</b>${fare ? ` · 인당 <b>${fTxt(fare)}</b>${np > 1 ? ` (${np}명 ${fTxt(fare * np)})` : ''}` : ''}</div>` +
-      (slots ? `<div style="font-size:12px;margin-top:2px;">${TODS[tod0]} → <b>${TODS[CAL.tod]}</b></div>` : ''), 'padding:5px 10px;')));
+      (slots ? `<div style="font-size:12px;margin-top:2px;">${TODS[tod0]} → <b>${TODS[CAL.tod]}</b>${todClock()}</div>` : ''), 'padding:5px 10px;')));
     if (slots) postCal();
     if (fare) toGM(line('', `교통비 인당 ${fTxt(fare)} — ${btn('파티가 냄', `!교통 지불 ${fare}`, '#2f5d7a')} <span style="font-size:11px;color:${T.muted};">누르면 저널 가방에서 빠져요</span>`, '#2f5d7a'));
     try { sessLog('교통', `${wdCity()} ${A[0]} → ${B[0]} (${M[0]}, ${km}km, ${min}분)`); } catch (e) {}
@@ -12622,6 +12629,13 @@ on('ready', () => {
         if (sub === '연도' || sub === 'year') { const y = parseInt(val, 10); if (!isNaN(y)) CAL.year = y; try { sgNewDay(); } catch (e) {} return toGM(calMenu()); }
         if (sub === '월' || sub === 'month') { const i = findMonth(val); if (i >= 0) CAL.month = i; try { sgNewDay(); } catch (e) {} return toGM(calMenu()); }
         if (sub === '일' || sub === 'day') { const d = parseInt(val, 10); if (d >= 1 && d <= 30) CAL.day = d; try { sgNewDay(); } catch (e) {} return toGM(calMenu()); }
+        if (sub === '시각' || sub === 'clock') {   // v2.10.495: !시간 시각 15 · 지움 · 켬 · 끔
+          if (/^(끔|off)$/i.test(val)) S.todClock = false; else if (/^(켬|on)$/i.test(val)) S.todClock = true;
+          else if (/^(지움|clear)$/i.test(val)) CAL.hr = null;
+          else { const h = parseInt(val, 10); if (h >= 0 && h <= 23) { CAL.hr = h; CAL.hrAt = todHrKey(); } }
+          toGM(line('', `시각 병기 ${S.todClock === false ? '꺼짐' : '켜짐'} · 지금 ${todTown() ? '마을·도시' : '야외'}${todClock(null, true) || ''} <span style="font-size:11px;color:${T.muted};">(마을·도시에서만 보여요. !시간 시각 N 은 이 시간대 동안만)</span>`, T.blue));
+          if (/^\d+$/.test(val)) postCal(); return;
+        }
         if (sub === '시간대' || sub === 'tod') { const i = TODS.indexOf(val); if (i >= 0) CAL.tod = i; return toGM(calMenu()); }
         if (sub === '이름' || sub === 'name') { CAL.name = val; return toGM(calMenu()); }
         if (sub === '장소' || sub === 'place') { CAL.place = val; return toGM(calMenu()); }
