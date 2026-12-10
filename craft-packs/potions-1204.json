@@ -1,0 +1,222 @@
+{
+ "mats": [
+  {
+   "id": "m_forest",
+   "names": "겨우살이, 헤더 꽃, 드라이어드의 도토리, 언 수액, 에델바이스, 엘프잎",
+   "kind": "숲 약초",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/materials/plant-sprout-teal.webp",
+   "note": "엘프식 물약 재료. 네버윈터 숲과 언덕에서 찾아요."
+  },
+  {
+   "id": "m_mush",
+   "names": "곰보버섯, 느타리버섯, 꿀꼬리버섯, 버섯 (식량 대용), 동굴 버섯",
+   "kind": "식용 버섯",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/materials/plant-branch-brown-green.webp",
+   "note": "드워프식 물약 재료. 숲·언덕·산, 웨이브 에코 동굴."
+  },
+  {
+   "id": "m_drink",
+   "names": "맥주, 에일, 와인, 독주, 위스키, 럼, 드워프 술",
+   "kind": "술",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/drinks/alcohol-beer-stein-wooden-brown.webp",
+   "note": "드워프식 물약의 바탕. 스톤힐 여관에서 사요."
+  },
+  {
+   "id": "m_honey",
+   "names": "들꿀, 금빛 꿀, 벌꿀",
+   "kind": "꿀",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/materials/pottery-jug.webp",
+   "note": "초원·들판에서 찾아요."
+  },
+  {
+   "id": "m_venom",
+   "names": "거미 독샘, 뱀 독샘, 독샘",
+   "kind": "독샘",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/biological/organ-stomach.webp",
+   "note": "거대 거미·뱀 손질 부산물."
+  },
+  {
+   "id": "m_acid",
+   "names": "앵크헤그 산주머니, 산주머니",
+   "kind": "산주머니",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/materials/liquid-green.webp",
+   "note": "앵크헤그 손질 부산물."
+  },
+  {
+   "id": "m_slime",
+   "names": "젤리 점액, 슬라임 점액, 큐브 점액",
+   "kind": "점액",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/materials/slime-green.webp",
+   "note": "오커 젤리·젤라틴 큐브 같은 우즈에서 GM이 줘요 (손질표엔 없음)."
+  },
+  {
+   "id": "m_aqua",
+   "names": "거대 개구리 알, 인어 비늘, 개구리 물갈퀴",
+   "kind": "물 생물 재료",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/leather/scales-blue.webp",
+   "note": "늪·해안의 희귀 발견, 물에 사는 괴물."
+  },
+  {
+   "id": "m_troll",
+   "names": "트롤 손톱, 트롤 살점, 재생 조직",
+   "kind": "재생 조직",
+   "sp": 1,
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/biological/hand-yellow-red.webp",
+   "note": "늪 희귀 발견(트롤 손톱), 재생하는 괴물. 상급 치유 물약에만 써요."
+  }
+ ],
+ "books": [
+  {
+   "id": "b_elf",
+   "name": "엘프 약초꾼의 잎사귀 노트",
+   "recipes": "치유 물약 — 엘프식 1, 수중 호흡 물약 1 (언커먼)",
+   "note": "네버윈터 숲 엘프 순찰자나 은둔자에게서."
+  },
+  {
+   "id": "b_dwarf",
+   "name": "드워프 양조장 처방전",
+   "recipes": "치유 물약 — 드워프식 1, 해독제 — 드워프식 1",
+   "note": "웨이브 에코 동굴, 드워프 광부."
+  },
+  {
+   "id": "b_mon",
+   "name": "연금술사의 괴물 재료 노트",
+   "recipes": "등반 물약 1 (커먼), 독 물약 1 (언커먼), 미끄러움 기름 1 (언커먼), 상급 치유 물약 1 (언커먼)",
+   "note": "방랑 연금술사, 레드브랜드 은신처 실험실."
+  }
+ ],
+ "recipes": [
+  {
+   "id": "r_heal_elf",
+   "name": "치유 물약 — 엘프식 1",
+   "need": "숲 약초 3 + 치유 약초 1 + 빈 병 1",
+   "tool": "약초상 도구",
+   "dc": 15,
+   "time": "하루",
+   "out": "치유 물약 1",
+   "btl": 1,
+   "book": "엘프 약초꾼의 잎사귀 노트",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/bottle-round-corked-red.webp",
+   "note": "판달린 아니어도 야영지에서 하루 걸려 만들 수 있어요. 빈 병이 필요해요."
+  },
+  {
+   "id": "r_heal_dw",
+   "name": "치유 물약 — 드워프식 1",
+   "need": "식용 버섯 2 + 쓴 약초 2 + 술 1",
+   "tool": "약초상 도구",
+   "dc": 15,
+   "time": "하루",
+   "out": "치유 물약 (드워프식: 마신 뒤 1분 동안 독 내성 유리) 1",
+   "book": "드워프 양조장 처방전",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/potion-flask-stopped-red.webp",
+   "note": "술병에 그대로 담아서 빈 병이 필요 없어요. 맛은 쓰고 독해요."
+  },
+  {
+   "id": "r_anti_dw",
+   "name": "해독제 — 드워프식 1",
+   "need": "쓴 약초 2 + 술 1",
+   "tool": "약초상 도구",
+   "dc": 13,
+   "time": "저녁 2",
+   "out": "해독제 1",
+   "book": "드워프 양조장 처방전",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/bottle-bulb-corked-green.webp",
+   "note": "치유 약초 대신 술을 써요."
+  },
+  {
+   "id": "r_poison",
+   "name": "기본 독 1",
+   "need": "독샘 1 + 쓴 약초 1 + 빈 병 1",
+   "tool": "독 제조 도구",
+   "dc": 12,
+   "time": "저녁 2",
+   "out": "기본 독 (무기·탄 3개에 바름, 1분 동안 명중 시 독 1d4) 1",
+   "btl": 1,
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/potion-bottle-skull-label-poison-teal.webp",
+   "note": "2024 PHB 기본 독."
+  },
+  {
+   "id": "r_acid",
+   "name": "산 1",
+   "need": "산주머니 1 + 소금·보존 1 + 빈 병 1",
+   "tool": "연금술 도구",
+   "dc": 12,
+   "time": "저녁 1",
+   "out": "산 (던지면 민첩 내성, 산성 2d6) 1",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/potion-tube-corked-bubbling-green.webp",
+   "note": "2024 PHB 산."
+  },
+  {
+   "id": "r_climb",
+   "name": "등반 물약 1 (커먼)",
+   "need": "거미줄 실 2 + 쓴 약초 1 + 빈 병 1",
+   "tool": "연금술 도구",
+   "dc": 12,
+   "time": "3일",
+   "gp": 20,
+   "out": "등반 물약 1",
+   "btl": 1,
+   "book": "연금술사의 괴물 재료 노트",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/bottle-round-corked-yellow.webp",
+   "note": "1시간 동안 등반 속도 = 이동 속도, 등반 판정 유리."
+  },
+  {
+   "id": "r_ppoison",
+   "name": "독 물약 1 (언커먼)",
+   "need": "독샘 2 + 꿀 1 + 빈 병 1",
+   "tool": "독 제조 도구",
+   "dc": 15,
+   "time": "5일",
+   "gp": 80,
+   "out": "독 물약 (겉보기엔 치유 물약) 1",
+   "btl": 1,
+   "book": "연금술사의 괴물 재료 노트",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/potion-tube-corked-red.webp",
+   "note": "꿀로 맛을 감춰요. 함정용."
+  },
+  {
+   "id": "r_slip",
+   "name": "미끄러움 기름 1 (언커먼)",
+   "need": "점액 1 + 기름·송진 2 + 빈 병 1",
+   "tool": "연금술 도구",
+   "dc": 15,
+   "time": "5일",
+   "gp": 80,
+   "out": "미끄러움 기름 1",
+   "btl": 1,
+   "book": "연금술사의 괴물 재료 노트",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/potion-flask-corked-orange.webp",
+   "note": "바르면 8시간 자유 이동, 바닥에 부으면 기름 주문처럼."
+  },
+  {
+   "id": "r_water",
+   "name": "수중 호흡 물약 1 (언커먼)",
+   "need": "물 생물 재료 1 + 숲 약초 1 + 쓴 약초 1 + 빈 병 1",
+   "tool": "연금술 도구",
+   "dc": 15,
+   "time": "5일",
+   "gp": 80,
+   "out": "수중 호흡 물약 1",
+   "btl": 1,
+   "book": "엘프 약초꾼의 잎사귀 노트",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/bottle-conical-corked-labeled-shell-cyan.webp",
+   "note": "24시간 물속에서 숨 쉼."
+  },
+  {
+   "id": "r_heal_gr",
+   "name": "상급 치유 물약 1 (언커먼)",
+   "need": "재생 조직 1 + 치유 약초 2 + 숲 약초 1 + 빈 병 1",
+   "tool": "연금술 도구",
+   "dc": 15,
+   "time": "5일",
+   "gp": 80,
+   "out": "상급 치유 물약 1",
+   "btl": 1,
+   "book": "연금술사의 괴물 재료 노트",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/bottle-bulb-corked-glowing-red.webp",
+   "note": "4d4+4 회복."
+  }
+ ],
+ "id": "potions-1204",
+ "name": "물약·괴물 재료 묶음"
+}

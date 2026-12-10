@@ -1,0 +1,163 @@
+{
+ "id": "drinks-1205",
+ "name": "술·음료 묶음",
+ "mats": [
+  {
+   "id": "m_grain",
+   "names": "곡물 이삭, 떨어진 곡물 자루, 야생 귀리, 보리, 밀 자루, 호밀",
+   "kind": "곡물",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/flowers/wheat-bundle.webp",
+   "note": "초원·들판. 판달린 방앗간에서도 사요."
+  },
+  {
+   "id": "m_fruit",
+   "names": "야생 사과, 떨어진 사과, 야생 딸기, 산딸기, 길가 딸기, 블루베리 (식량, 크랜베리, 야생 자두, 포도",
+   "kind": "과일",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/food/berries-ration-round-red.webp",
+   "note": "숲·초원·언덕. 블루베리 염료는 안 쳐요."
+  },
+  {
+   "id": "m_drink2",
+   "names": "과일주, 흑맥주",
+   "kind": "술",
+   "note": "직접 빚은 술도 드워프식 물약의 술로 쳐요."
+  },
+  {
+   "id": "m_forest",
+   "names": "겨우살이, 헤더 꽃, 드라이어드의 도토리, 언 수액, 에델바이스, 엘프잎",
+   "kind": "숲 약초",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/materials/plant-sprout-teal.webp",
+   "note": "엘프식 물약 재료. 네버윈터 숲과 언덕에서 찾아요."
+  },
+  {
+   "id": "m_mush",
+   "names": "곰보버섯, 느타리버섯, 꿀꼬리버섯, 버섯 (식량 대용), 동굴 버섯",
+   "kind": "식용 버섯",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/materials/plant-branch-brown-green.webp",
+   "note": "드워프식 물약 재료. 숲·언덕·산, 웨이브 에코 동굴."
+  },
+  {
+   "id": "m_drink",
+   "names": "맥주, 에일, 와인, 독주, 위스키, 럼, 드워프 술",
+   "kind": "술",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/drinks/alcohol-beer-stein-wooden-brown.webp",
+   "note": "드워프식 물약의 바탕. 스톤힐 여관에서 사요."
+  },
+  {
+   "id": "m_honey",
+   "names": "들꿀, 금빛 꿀, 벌꿀",
+   "kind": "꿀",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/materials/pottery-jug.webp",
+   "note": "초원·들판에서 찾아요."
+  }
+ ],
+ "books": [
+  {
+   "id": "b_brew",
+   "name": "스톤힐 여관 양조 비법",
+   "recipes": "산 아래 왕 위스키 2, 여름 궁정 와인 2",
+   "note": "토블렌 스톤힐에게 부탁을 들어주면 받아요."
+  }
+ ],
+ "recipes": [
+  {
+   "id": "r_d_beer",
+   "name": "싸구려 맥주 5",
+   "need": "곡물 1",
+   "tool": "요리 도구",
+   "dc": 10,
+   "time": "저녁 1",
+   "out": "싸구려 맥주 (1시간 지혜 판정 −1) 5",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/drinks/alcohol-beer-stein-wooden-brown.webp",
+   "note": "아무 곡물이나 끓여 띄운 묽은 맥주. 효과는 마지막에 마신 술 하나만."
+  },
+  {
+   "id": "r_d_sour",
+   "name": "시큼한 과일주 5",
+   "need": "과일 2",
+   "tool": "요리 도구",
+   "dc": 10,
+   "time": "저녁 1",
+   "out": "시큼한 과일주 (1시간 지능 판정 −1) 5",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/bottle-round-corked-pink.webp",
+   "note": "싸고 독해요."
+  },
+  {
+   "id": "r_d_ale",
+   "name": "길지기 에일 3",
+   "need": "곡물 2 + 꿀 1",
+   "tool": "요리 도구",
+   "dc": 12,
+   "time": "저녁 2",
+   "out": "길지기 에일 (1시간 근력 판정 유리, 지혜 판정 불리) 3",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/drinks/alcohol-beer-stein-wooden-brown.webp",
+   "note": "호위병들이 좋아하는 에일. 힘은 나는데 조심성이 사라져요."
+  },
+  {
+   "id": "r_d_stout",
+   "name": "대장장이 흑맥주 3",
+   "need": "곡물 2 + 식용 버섯 1",
+   "tool": "요리 도구",
+   "dc": 12,
+   "time": "저녁 2",
+   "out": "대장장이 흑맥주 (1시간 건강 내성 유리, 민첩 판정 불리) 3",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/drinks/alcohol-jar-spirits-gray.webp",
+   "note": "버섯으로 쓴맛을 낸 드워프식 흑맥주."
+  },
+  {
+   "id": "r_d_moon",
+   "name": "달빛 과일주 3",
+   "need": "과일 2 + 꿀 1",
+   "tool": "요리 도구",
+   "dc": 12,
+   "time": "저녁 2",
+   "out": "달빛 과일주 (1시간 매력 판정 유리, 지능 판정 불리) 3",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/potion-bottle-corked-fancy-orange.webp",
+   "note": "달콤해서 말이 술술 나와요."
+  },
+  {
+   "id": "r_d_king",
+   "name": "산 아래 왕 위스키 2",
+   "need": "곡물 2 + 꿀 1 + 술 1",
+   "tool": "요리 도구",
+   "dc": 15,
+   "time": "하루",
+   "gp": 5,
+   "out": "산 아래 왕 위스키 (1시간 근력 판정·내성 유리, 지능 판정·내성 불리) 2",
+   "book": "스톤힐 여관 양조 비법",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/drinks/alcohol-jar-spirits-gray.webp",
+   "note": "드워프 명주. 몇 잔이면 오거와 팔씨름도 해볼 만해 보여요."
+  },
+  {
+   "id": "r_d_summer",
+   "name": "여름 궁정 와인 2",
+   "need": "과일 2 + 꿀 1 + 숲 약초 1",
+   "tool": "요리 도구",
+   "dc": 15,
+   "time": "하루",
+   "gp": 5,
+   "out": "여름 궁정 와인 (1시간 매력 판정·내성 유리, 지능 판정·내성 불리) 2",
+   "book": "스톤힐 여관 양조 비법",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/potions/bottle-round-corked-pink.webp",
+   "note": "엘프 축제 와인. 노래 실력은 그대로인데 다들 들어야 한다고 확신하게 돼요."
+  },
+  {
+   "id": "r_d_cider",
+   "name": "꿀 사과즙 3",
+   "need": "과일 1 + 꿀 1",
+   "time": "저녁 1",
+   "out": "꿀 사과즙 (마시면 HP 2 회복) 3",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/commodities/materials/pottery-jug.webp",
+   "note": "술 아님. 도구 없이 만들어요."
+  },
+  {
+   "id": "r_d_barley",
+   "name": "보리차 5",
+   "need": "곡물 1",
+   "time": "저녁 1",
+   "out": "보리차 (마시면 HP 1 회복) 5",
+   "img": "https://assets.forge-vtt.com/bazaar/core/icons/consumables/drinks/tea-jug-gourd-brown.webp",
+   "note": "술 아님. 도구 없이 만들어요."
+  }
+ ]
+}
