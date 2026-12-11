@@ -297,6 +297,46 @@ async function npcAsk(n) {
   ui.notifications.info(`「${n.n}」 공개를 저널로 보냈어요.`);
 }
 
+// ---------- ⑥ 최대 HP 감소 → 시트 '임시 최대 HP' (Roll20판 !최대HP·곪는/썩는 상처·몸이 약해짐) ----------
+// 모듈이 넣은 만큼만 flag(mhp)에 적어 두고 그 차이만 고쳐요. GM이 임시 최대 HP에 따로 넣은 값(예: Aid +5)은 그대로 둬요.
+const mhpMap = () => Object.assign({}, game.settings.get(MID, 'mhp') || {});
+const mhpSave = (m) => game.settings.set(MID, 'mhp', m);
+function mhpWant(a) {
+  let gm = +(mhpMap()[a.id] || 0), lost = 0, weak = 0;
+  try { const r = globalThis.__fvInjDn ? globalThis.__fvInjDn(a.id) : null; if (r) { lost = +r.lost || 0; weak = r.weak ? (+a.system?.details?.level || 0) : 0; } } catch (e) {}
+  return { n: gm + lost + weak, gm, lost, weak };
+}
+async function mhpSync(a) {
+  if (!a || a.type !== 'character' || !isMain()) return;
+  const hp = a.system?.attributes?.hp; if (!hp) return;
+  const w = mhpWant(a), had = +(a.getFlag(MID, 'mhp') || 0), cur = +(hp.tempmax || 0), next = cur - (-had) + (-w.n);
+  if (had === w.n) return;
+  await a.update({ 'system.attributes.hp.tempmax': next, [`flags.${MID}.mhp`]: w.n });
+}
+const mhpAll = () => { if (!isMain()) return; for (const a of game.actors) if (a.type === 'character' && a.hasPlayerOwner) mhpSync(a).catch((e) => console.warn('[wdh] 최대HP', e)); };
+function mhpCmd(arg) {
+  arg = String(arg || '').trim(); const m = mhpMap();
+  const show = () => { const rows = game.actors.filter((a) => a.type === 'character' && a.hasPlayerOwner).map((a) => ({ a, w: mhpWant(a) })).filter((x) => x.w.n);
+    return ChatMessage.create({ content: `<div class="wdhj-card"><b>최대 HP 감소</b><br>${rows.length ? rows.map((x) => `${esc(x.a.name)} −${x.w.n} <span style="font-size:11px">(${[x.w.gm && '!최대HP ' + x.w.gm, x.w.lost && '곪는·썩는 상처 ' + x.w.lost, x.w.weak && '몸이 약해짐 ' + x.w.weak].filter(Boolean).join(' · ')})</span>`).join('<br>') : '없어요.'}<br><span style="font-size:11px">!최대HP 5 (선택 토큰) · !최대HP 이름|5 · |0 해제 · 긴 휴식에 !최대HP 몫은 풀려요</span></div>`, whisper: ChatMessage.getWhisperRecipients('GM').map((u) => u.id), speaker: { alias: '최대 HP' } }); };
+  if (!arg) return show();
+  let who = [], n;
+  const pm = arg.match(/^(.+?)\s*\|\s*(\d+)$/);
+  if (pm) { const k = pm[1].replace(/\s+/g, ''); const L = game.actors.filter((a) => a.type === 'character' && a.name.replace(/\s+/g, '') === k); who = L.length ? L : game.actors.filter((a) => a.type === 'character' && a.name.replace(/\s+/g, '').includes(k)); n = +pm[2]; }
+  else if (/^\d+$/.test(arg)) { who = canvas.tokens.controlled.map((t) => t.actor).filter((a) => a && a.type === 'character'); n = +arg; }
+  if (!who.length || !(n >= 0)) return ui.notifications.warn('!최대HP 5 (토큰 선택) 또는 !최대HP 이름|5 처럼 써 주세요.');
+  who.slice(0, 6).forEach((a) => { if (n) m[a.id] = n; else delete m[a.id]; });
+  mhpSave(m).then(() => who.slice(0, 6).forEach((a) => mhpSync(a)));
+  ChatMessage.create({ content: `<div class="wdhj-card"><b>최대 HP</b> ${who.slice(0, 6).map((a) => esc(a.name)).join(', ')}: ${n ? '−' + n + ' (긴 휴식에 풀려요)' : '되돌림'}</div>`, whisper: ChatMessage.getWhisperRecipients('GM').map((u) => u.id), speaker: { alias: '최대 HP' } });
+}
+function hookMhp() {
+  Hooks.on('dnd5e.restCompleted', async (a, r) => { if (!isMain() || !r?.longRest) return; const m = mhpMap();
+    if (m[a.id]) { delete m[a.id]; await mhpSave(m); ChatMessage.create({ content: `<div class="wdhj-card"><b>${esc(a.name)}</b> 긴 휴식: !최대HP로 줄인 최대 HP가 돌아왔어요.</div>`, whisper: ChatMessage.getWhisperRecipients('GM').map((u) => u.id), speaker: { alias: '최대 HP' } }); }
+    // 긴 휴식이 임시 최대 HP를 0으로 되돌렸으면 모듈 몫도 0에서 다시 계산해요
+    if (!(+(a.system?.attributes?.hp?.tempmax || 0))) await a.update({ [`flags.${MID}.mhp`]: 0 });
+    setTimeout(() => mhpSync(a), 500); });
+  setInterval(mhpAll, 30000); setTimeout(mhpAll, 8000);
+}
+
 // ---------- 채팅 명령 (GM) ----------
 function hookAsk() {
   Hooks.on('createChatMessage', (m) => { const a = m.flags?.[MID]?.ask; if (!isMain() || !a) return; jSend({ type: 'jr', t: 'ask', d: { id: m.id, k: a.k, t: a.t, who: a.who } }); });
@@ -311,6 +351,7 @@ function hookChat() {
       return false;
     }
     if (game.user.isGM && t === '!장착확인') { eqSend(); return false; }
+    if (game.user.isGM && /^!최대HP(\s|$)/i.test(t)) { mhpCmd(t.replace(/^!최대HP\s*/i, '')); return false; }
     if (game.user.isGM && ['!저널', '!세션시작', '!세션로그', '!세션정리', '!채팅로그'].includes(t)) return modCmdGm(t);
     if (S('mod') && isModCmd(t)) { modSend(t); return false; }
     if (S('ooc') && t.length > 1 && !/^!\s*$/.test(t)) { oocSend(t.slice(1).trim()); return false; }
@@ -512,9 +553,10 @@ Hooks.once('init', () => {
   reg('ooc', '잡담 (!글)', '!로 시작하는 글(Mod 명령이 아닌 것)을 PL 이름으로 잡담(OOC)으로 띄워요.', true);
   reg('mod', 'Roll20 Mod 기능 (시험)', 'Roll20 Mod(여가·도박·제작·다운타임 등)를 GM 화면에서 돌려요. 바꾸면 다시 불러오기가 필요해요.', false);
   game.settings.register(MID, 'r20state', { scope: 'world', config: false, type: Object, default: {} });
+  game.settings.register(MID, 'mhp', { scope: 'world', config: false, type: Object, default: {} });
 });
 Hooks.once('ready', () => {
-  hookBag(); hookMusic(); hookScene(); hookChat(); hookAsk(); hookModLinks(); hookNpcReveal();
+  hookBag(); hookMusic(); hookScene(); hookChat(); hookAsk(); hookModLinks(); hookNpcReveal(); hookMhp();
   modLoad();
   if (!game.user.isGM) return;
   bagSeed(); barDraw(); attTick(); setInterval(attTick, 60000);

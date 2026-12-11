@@ -6807,7 +6807,7 @@ on('ready', () => {
     ['acid', 0, '피부가 약해짐', '산성 피해를 받을 때 1d4 더 받아요. 하급 회복 이상의 마법이나 7일 휴식으로 나아요.', '피부가 약해졌습니다.'],
     ['poison', 0, '간 손상', '독 내성에 불리. 하급 회복 이상의 마법이나 열흘 휴식으로 나아요.', '속이 많이 상했습니다.'],
     ['poison', 0, '만성 기침', '민첩(은신) 판정에 불리. 하급 회복 이상의 마법이나 7일 휴식으로 나아요.', '기침이 멈추지 않습니다.'],
-    ['poison', 0, '몸이 약해짐', 'HP 최대치 -레벨 (시트에서 직접 줄여 주세요). 상급 회복(Greater Restoration)으로 나아요.', '몸이 약해졌습니다.'],
+    ['poison', 0, '몸이 약해짐', 'HP 최대치 -레벨 (시트 임시 최대 HP에 자동 반영). 상급 회복(Greater Restoration)으로 나아요.', '몸이 약해졌습니다.'],
     ['necro', 0, '썩는 상처', '곪는 상처처럼 24시간마다 HP 최대치 -1, 0이 되면 사망. 마법 치유로 낫거나, 24시간마다 누가 돌보며 DC 15 지혜(의학) 판정에 열 번 성공하면 나아요.', '상처가 검게 썩어 갑니다.', 1],
     ['necro', 0, '시든 팔다리', '그 팔다리로 하는 근력 판정과 공격에 불리. 상급 회복으로 나아요.', '팔다리가 시들었습니다.'],
     ['necro', 0, '하얗게 센 머리', '불이익 없음. 머리카락 일부가 하얗게 세요.', '머리가 하얗게 셌습니다.'],
@@ -6846,6 +6846,7 @@ on('ready', () => {
     setTimeout(() => { try { const t = getObj('graphic', tok.id); if (t && parseFloat(t.get(b + '_value')) <= 0) injOffer(t, 'HP 0으로 쓰러짐'); } catch (e) {} }, 1500);   // 꺾이지 않는 인내로 1이 되면 안 물어요
   } catch (e) { log(SCRIPT + ' 부상: ' + e); } });
   const injName = cid => (getObj('character', cid) || { get: () => '?' }).get('name');
+  globalThis.__fvInjDn = cid => { let lost = 0, weak = false; try { (S.inj[cid] || []).forEach(x => { if (injRot(x.k)) lost += (x.lost || 0); if ((injGet(x.k) || [])[2] === '몸이 약해짐') weak = true; }); } catch (e) {} return { lost, weak }; };   // Foundry판: 모듈이 시트 임시 최대 HP에 반영
   const injPick = (cid, ty) => { const tl = ty ? injTyList(ty) : [];   // v2.10.68i: 그 피해 유형 부상이 먼저
     const all = tl.map(p => [INJ_TY[ty] + ': ' + p[0][2], p[1]]).concat(INJ.map((x, i) => [x[2], i])).concat(ty ? [] : INJT.map((x, j) => [INJ_TY[x[0]] + ': ' + x[2], 100 + j]));
     return '!부상 적용 ' + cid + ' ?{부상|' + all.map(p => `${p[0]},${p[1]}`).join('|') + '}'; };
