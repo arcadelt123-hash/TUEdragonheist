@@ -303,7 +303,7 @@ const mhpMap = () => Object.assign({}, game.settings.get(MID, 'mhp') || {});
 const mhpSave = (m) => game.settings.set(MID, 'mhp', m);
 function mhpWant(a) {
   let gm = +(mhpMap()[a.id] || 0), lost = 0, weak = 0;
-  try { const r = globalThis.__fvInjDn ? globalThis.__fvInjDn(a.id) : null; if (r) { lost = +r.lost || 0; weak = r.weak ? (+a.system?.details?.level || 0) : 0; } } catch (e) {}
+  try { const f = SHIM?.box?.__fvInjDn, r = f ? f(a.id) : null;   // Mod 안의 globalThis는 SHIM.box예요 if (r) { lost = +r.lost || 0; weak = r.weak ? (+a.system?.details?.level || 0) : 0; } } catch (e) {}
   return { n: gm + lost + weak, gm, lost, weak };
 }
 async function mhpSync(a) {
@@ -316,7 +316,7 @@ async function mhpSync(a) {
 const mhpAll = () => { if (!isMain()) return; for (const a of game.actors) if (a.type === 'character' && a.hasPlayerOwner) mhpSync(a).catch((e) => console.warn('[wdh] 최대HP', e)); };
 function mhpCmd(arg) {
   arg = String(arg || '').trim(); const m = mhpMap();
-  const show = () => { const rows = game.actors.filter((a) => a.type === 'character' && a.hasPlayerOwner).map((a) => ({ a, w: mhpWant(a) })).filter((x) => x.w.n);
+  const show = () => { const rows = game.actors.filter((a) => a.type === 'character' && (a.hasPlayerOwner || m[a.id])).map((a) => ({ a, w: mhpWant(a) })).filter((x) => x.w.n);
     return ChatMessage.create({ content: `<div class="wdhj-card"><b>최대 HP 감소</b><br>${rows.length ? rows.map((x) => `${esc(x.a.name)} −${x.w.n} <span style="font-size:11px">(${[x.w.gm && '!최대HP ' + x.w.gm, x.w.lost && '곪는·썩는 상처 ' + x.w.lost, x.w.weak && '몸이 약해짐 ' + x.w.weak].filter(Boolean).join(' · ')})</span>`).join('<br>') : '없어요.'}<br><span style="font-size:11px">!최대HP 5 (선택 토큰) · !최대HP 이름|5 · |0 해제 · 긴 휴식에 !최대HP 몫은 풀려요</span></div>`, whisper: ChatMessage.getWhisperRecipients('GM').map((u) => u.id), speaker: { alias: '최대 HP' } }); };
   if (!arg) return show();
   let who = [], n;
