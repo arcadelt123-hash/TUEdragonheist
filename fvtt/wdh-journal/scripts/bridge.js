@@ -384,6 +384,9 @@ function oocSend(text) {
 Hooks.on('renderChatMessageHTML', (m, el) => {
   if (!m.flags?.[MID]?.ooc || !el) return;
   el.classList.add('wdhj-ooc');
+  // PL이 정한 사용자 색을 옅게 바탕으로, 진하게 왼쪽 줄로 (12/15)
+  const uc = String(m.author?.color?.css || m.author?.color || '');
+  if (/^#[0-9a-f]{3,8}$/i.test(uc)) { el.style.setProperty('background', `color-mix(in srgb, ${uc} 22%, transparent)`, 'important'); el.style.setProperty('border-left', `3px solid ${uc}`, 'important'); }
   if (el.querySelector('.wdhj-ooc-line')) return;
   const d = document.createElement('div'); d.className = 'wdhj-ooc-line';
   d.innerHTML = `<b>${esc(m.speaker?.alias || m.author?.name || '')}</b>${m.content || ''}`;

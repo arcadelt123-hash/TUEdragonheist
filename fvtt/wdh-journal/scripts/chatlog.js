@@ -35,7 +35,7 @@ function msgHtml(m, o) {
   const W = who(m), t = `<span class="tm">${hhmm(m.timestamp)}</span>`, wh = m.whisper || [];
   const whTag = wh.length ? `<div class="wh">귓속말 → ${esc(wh.map((id) => game.users.get(id)?.name).filter(Boolean).join(', '))}</div>` : '';
   const F = m.flags?.[MID] || {};
-  if (F.ooc) return `<div class="ooc">${t}<b>${esc(W.name)}</b> ${m.content}</div>`;
+  if (F.ooc) { const uc = String(m.author?.color?.css || m.author?.color || ''); const st = /^#[0-9a-f]{3,8}$/i.test(uc) ? ` style="background:color-mix(in srgb, ${uc} 22%, transparent);border-left:3px solid ${uc};padding:1px 4px"` : ''; return `<div class="ooc"${st}>${t}<b>${esc(W.name)}</b> ${m.content}</div>`; }
   if (F.mod) return `<div class="row mod">${t}<div class="bd">${whTag}<div class="modc">${cleanHtml(m.content)}</div></div></div>`;
   if (m.rolls?.length && !String(m.content || '').trim().length || m.rolls?.length && /^(check|save|attack|damage|skill|ability|tool|initiative|death|hitDie|roll)$/.test(m.type)) return `<div class="row">${t}<div class="bd">${whTag}${rollHtml(m)}</div></div>`;
   const body = cleanHtml(m.content); const isCard = /<(div|section|header|table)/i.test(body);
