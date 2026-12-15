@@ -2556,7 +2556,7 @@
       <details class="land-box" id="lamp-box" ontoggle="if(this.open)lampBoxRender()"><summary>등불 아이콘 (접속 · 저장 표시)</summary><div id="lamp-body" class="manual"></div></details>
       <details class="land-box" id="cluebg-box" ontoggle="if(this.open)clueBgBoxRender()"><summary>기록함 단서 탭 배경</summary><div id="cluebg-body" class="manual"></div></details>
       <details class="land-box" id="dev-box" ontoggle="if(this.open)devRender()"><summary>기기 관리 · 보안 (로그인)</summary><div id="dev-body" class="manual"></div></details>
-      <details class="land-box" id="tutset-box"><summary>화면 안내</summary><div class="manual"><p style="font-size:.85rem;margin:0 0 8px">화면 안내는 화면마다 처음 한 번만 떠요. 위 메뉴의 <b>?</b> 버튼이나 F2를 누르면 지금 화면 안내를 다시 볼 수 있어요. GM 화면에서는 저절로 뜨지 않아요.</p><p style="font-size:.85rem;margin:0 0 8px">한국어로 옮긴 이름·설명 옆에 영어 원문을 같이 보려면 <b>Q</b> 키를 누르세요. 다시 누르면 꺼져요.</p><button class="btn btn-secondary" onclick="window.advTutReset&&advTutReset();showToast('이 기기에서 화면 안내를 처음부터 다시 보여 줄게요.')">처음부터 다시 보기</button></div></details>
+      <details class="land-box" id="tutset-box"><summary>화면 안내</summary><div class="manual"><p style="font-size:.85rem;margin:0 0 8px">화면 안내는 화면마다 처음 한 번만 떠요. 위 메뉴의 <b>?</b> 버튼이나 F2를 누르면 지금 화면 안내를 다시 볼 수 있어요. </p><p style="font-size:.85rem;margin:0 0 8px">한국어로 옮긴 이름·설명 옆에 영어 원문을 같이 보려면 <b>Q</b> 키를 누르세요. 다시 누르면 꺼져요.</p><button class="btn btn-secondary" onclick="window.advTutReset&&advTutReset();showToast('이 기기에서 화면 안내를 처음부터 다시 보여 줄게요.')">처음부터 다시 보기</button></div></details>
       <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
         <button class="btn btn-primary" onclick="closeFolderModal()">확인 및 저장</button>
       </div>
@@ -13189,7 +13189,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
   function autoOff() { try { return localStorage.getItem(OFF) === '1'; } catch (e) { return false; } }
   function mode() { try { return localStorage.getItem(MODE) === '1'; } catch (e) { return false; } }
   function setMode(v) { try { localStorage.setItem(MODE, v ? '1' : '0'); } catch (e) {} }
-  // 점검(11/30): 화면마다 처음 한 번만 띄워요 (이 기기에 기억). GM 화면에선 저절로 안 뜨고, 위 메뉴 ? 버튼·F2로 언제든 다시 봐요. 환경 설정에서 처음부터 다시 보기.
+  // 점검(11/30): 화면마다 처음 한 번만 띄워요 (이 기기에 기억). 12/15부터 GM 화면에서도 처음 한 번 떠요. 위 메뉴 ? 버튼·F2로 언제든 다시 봐요. 환경 설정에서 처음부터 다시 보기.
   var SEEN2 = 'adv_tut_seen_v2', SEEN_MEM = (function () { try { return JSON.parse(localStorage.getItem(SEEN2) || '{}') || {}; } catch (e) { return {}; } })();
   function seen() { return SEEN_MEM; }
   function markSeen(k) { if (!k || SEEN_MEM[k]) return; SEEN_MEM[k] = 1; try { localStorage.setItem(SEEN2, JSON.stringify(SEEN_MEM)); } catch (e) {} }
@@ -13368,7 +13368,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
     pend = setTimeout(function () {
       var sc2 = screen(); if (sc2.key !== curSig) return;
       if (cur && cur !== sc2.key) markSeen(cur);
-      if (mode() || (!autoOff() && !gmNow() && !seen()[sc2.key])) { show(sc2); if (!panel && !sc2.quiet && !sc2.base && (retryK[sc2.key] = (retryK[sc2.key] || 0) + 1) < 6) curSig = ''; } else close(false);   // 창이 열리는 중이라 아직 안 보이면 잠시 뒤 다시
+      if (mode() || (!autoOff() && !seen()[sc2.key])) { show(sc2); if (!panel && !sc2.quiet && !sc2.base && (retryK[sc2.key] = (retryK[sc2.key] || 0) + 1) < 6) curSig = ''; } else close(false);   // 창이 열리는 중이라 아직 안 보이면 잠시 뒤 다시
     }, 900);
   }
   function toggle() { if (mode() || panel) { setMode(false); close(true); } else { setMode(true); var sc = screen(); curSig = sc.key; show(sc); } }
