@@ -13380,8 +13380,7 @@ function addTimelineNote(at) { tlNoteOpen(null, at); }
   document.addEventListener('keydown', onKey);
   setInterval(function () { [].forEach.call(document.querySelectorAll('iframe'), function (f) { try { var d = f.contentDocument; if (d && !d.__tutKey) { d.__tutKey = 1; d.addEventListener('keydown', onKey); } } catch (x) {} }); }, 1500);   // 지도·시트 안에서도
   window.advTutorial = toggle;
-  // 위 메뉴의 작은 ? 버튼 (화면 안내 다시 보기)
-  setInterval(function () { if (document.getElementById('tut-q')) return; var ag = document.querySelector('.top-bar .action-group') || document.querySelector('.top-bar'); if (!ag || !ready()) return; var b = document.createElement('button'); b.id = 'tut-q'; b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = '?'; b.title = '화면 안내 (F2)'; b.setAttribute('aria-label', '화면 안내'); b.style.cssText = 'padding:2px 9px;font-weight:800;border-radius:50%;min-width:0;line-height:1.2'; b.onclick = function (e) { e.stopPropagation(); toggle(); }; ag.appendChild(b); }, 1500);
+  // 위 메뉴의 ? 버튼은 사용자 요청으로 뺐어요(2026-12-16). 화면 안내는 F2 또는 ? 키로 켜요.
   setInterval(tick, 500); addEventListener('resize', function () { place(); }); addEventListener('scroll', function () { place(); }, true);
 })();
 </script>
