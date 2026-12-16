@@ -1072,6 +1072,11 @@
     .lg-top input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #c9bb98; border-radius: 8px; background: #fffaf0; font: inherit; font-size: 14px; }
     .lg-top .lg-on { background: #e4d3a8 !important; border-color: #b8893a !important; color: #3b2a14 !important; font-weight: 800; } .lg-top .lg-off { opacity: .55; text-decoration: line-through; }
     .modal-box.lg-box { position: relative; box-sizing: border-box !important; }
+    /* 세션 로그 새 창(#lgpop): 창 전체를 로그로 채워요 */
+    .lg-top #lg-pop-b { display: inline-flex; align-items: center; justify-content: center; } .lg-popic { display: block; }
+    html.lgpop #lg-pop-b, html.lgpop #snd-pill, html.lgpop #fbc-fab { display: none !important; }
+    html.lgpop #lg-modal.open { padding: 0 !important; backdrop-filter: none; background: #2b2418; }
+    html.lgpop #lg-modal .modal-box.lg-box { width: 100vw !important; height: 100vh !important; border-radius: 0 !important; margin: 0 !important; }
     .lg-deco { position: absolute; z-index: 5; top: 52px; right: 12px; width: 300px; max-height: calc(100% - 64px); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; background: #fffdf6; border: 1px solid #c9bb98; border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.35); padding: 10px 12px; font-size: 13px; color: #3b2a14; }
     .lg-deco[hidden] { display: none; } .lg-deco label { display: flex; align-items: center; gap: 6px; margin-top: 6px; } .lg-deco select, .lg-deco input[type=text] { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #c9bb98; border-radius: 8px; background: #fff; font: inherit; } .lg-deco input[type=range] { flex: 1; } .lg-deco h4 { margin: 8px 0 0; font-size: 13px; }
     .lg-x { border: 0; background: none; font-size: 18px; cursor: pointer; color: #5a4a2c; }
@@ -2458,7 +2463,7 @@
     <div id="cal-list"></div>
   </div></div>
   <div class="modal-backdrop" id="lg-modal"><div class="modal-box lg-box">
-    <div class="lg-top"><b>세션 로그</b><input id="lg-q" type="search" placeholder="전체 회차 검색 (대사 · 판정 · 이름)" oninput="lgSearchDeb()" autocomplete="off"><button class="btn btn-secondary" id="lg-pl" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgPlToggle()" title="켜짐(강조): PL 발언이 보여요 · 누르면 꺼지면서 PL·PC(등록된 토큰/PL 이름) 발언이 숨겨져요. 시금치와 NPC는 남아요">PL</button><button class="btn btn-secondary" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="sessSumOpen()" title="최근 몇 시간 동안 공개한 인물·단서·퀘스트와 거래를 한 장으로 보여요">세션 정리</button><button class="btn btn-secondary" id="lg-nm" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgNmToggle()" title="켜짐(강조): 이름이 보여요 · 누르면 꺼지면서 캐릭터 이미지만 보여요">이름</button><button class="btn btn-secondary" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgUpMenu(event)" title="로그 추가 (텍스트 붙여넣기 또는 파일)" aria-label="로그 추가"><img class="lg-ic" data-ic="feather" alt=""></button><input type="file" id="lg-file" accept=".htm,.html,.txt" multiple style="display:none" onchange="lgUpload(this)"><button class="btn btn-secondary" id="lg-deco-b" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgDecoToggle()" title="로그 화면 꾸미기 (텍스처 · 테두리)" aria-label="로그 화면 꾸미기"><img class="lg-ic" data-ic="brush" alt=""></button><button class="btn btn-secondary" id="lg-pm-b" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgPmTog()" title="메모 (누르면 열고 닫아요)" aria-label="메모"></button><button class="lg-x" onclick="lgClose()" aria-label="닫기">✕</button></div>
+    <div class="lg-top"><b>세션 로그</b><input id="lg-q" type="search" placeholder="전체 회차 검색 (대사 · 판정 · 이름)" oninput="lgSearchDeb()" autocomplete="off"><button class="btn btn-secondary" id="lg-pl" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgPlToggle()" title="켜짐(강조): PL 발언이 보여요 · 누르면 꺼지면서 PL·PC(등록된 토큰/PL 이름) 발언이 숨겨져요. 시금치와 NPC는 남아요">PL</button><button class="btn btn-secondary" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="sessSumOpen()" title="최근 몇 시간 동안 공개한 인물·단서·퀘스트와 거래를 한 장으로 보여요">세션 정리</button><button class="btn btn-secondary" id="lg-nm" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgNmToggle()" title="켜짐(강조): 이름이 보여요 · 누르면 꺼지면서 캐릭터 이미지만 보여요">이름</button><button class="btn btn-secondary" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgUpMenu(event)" title="로그 추가 (텍스트 붙여넣기 또는 파일)" aria-label="로그 추가"><img class="lg-ic" data-ic="feather" alt=""></button><input type="file" id="lg-file" accept=".htm,.html,.txt" multiple style="display:none" onchange="lgUpload(this)"><button class="btn btn-secondary" id="lg-deco-b" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgDecoToggle()" title="로그 화면 꾸미기 (텍스처 · 테두리)" aria-label="로그 화면 꾸미기"><img class="lg-ic" data-ic="brush" alt=""></button><button class="btn btn-secondary" id="lg-pm-b" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgPmTog()" title="메모 (누르면 열고 닫아요)" aria-label="메모"></button><button class="btn btn-secondary" id="lg-pop-b" style="padding:2px 8px;font-size:.78rem;white-space:nowrap" onclick="lgPopOut()" title="새 창으로 빼기 · 지도 같은 다른 화면과 나란히 볼 수 있어요" aria-label="새 창으로 빼기"><!-- 임시 아이콘: 사용자가 아이콘을 주면 바꿈 --><svg class="lg-popic" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#5a4a2c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button><button class="lg-x" onclick="lgClose()" aria-label="닫기">✕</button></div>
     <div class="lg-deco" id="lg-deco" hidden></div>
     <div class="lg-body"><div class="lg-list" id="lg-list"></div><div class="lg-main" id="lg-main"></div></div>
   </div></div>
@@ -3288,6 +3293,7 @@
     }
     // ---- 세션 로그 (logs/ 폴더가 있을 때만 버튼 표시) ----
     const LG = { idx: null, data: {}, av: {}, cur: 0, tm: null };
+    const LGPOP = /^#lgpop(=|$)/.test(location.hash || ''); if (LGPOP) document.documentElement.classList.add('lgpop');
     function lgProbe() {
       const st = fetch('logs/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
       const sv = fetchGet('logIdx').then(j => Array.isArray(j) ? j : []).catch(() => []);
@@ -3503,7 +3509,7 @@
     function lgQAdd(qid, lid) { const q = lgQGet(qid); if (!q || !lid) return; lid = Number(lid); q.logs = q.logs || []; if (!q.logs.includes(lid)) q.logs.push(lid); persistState(); lgQRefresh(qid); }
     function lgQUnlink(qid, lid) { const q = lgQGet(qid); if (!q) return; lid = Number(lid); q.logs = (q.logs || []).filter(x => x !== lid); if (q.endLog === lid) { q.endLog = 0; q.status = 'active'; } persistState(); lgQRefresh(qid); }
     function lgQEnd(qid, lid) { const q = lgQGet(qid); if (!q) return; lid = Number(lid); q.logs = q.logs || []; if (!q.logs.includes(lid)) q.logs.push(lid); if (q.endLog === lid) { q.endLog = 0; q.status = 'active'; } else { q.endLog = lid; q.status = 'completed'; } persistState(); lgQRefresh(qid); }
-    function lgQOpen(qid) { try { lgClose(); } catch (e) {} openQuestDetail(qid); }
+    function lgQOpen(qid) { if (LGPOP && window.opener && !window.opener.closed) { try { window.opener.openQuestDetail(qid); window.opener.focus(); return; } catch (e) {} } try { lgClose(); } catch (e) {} openQuestDetail(qid); }
     function lgQuestHtml(id) {
       const all = state.quests || [], on = all.filter(q => (q.logs || []).includes(id)), rest = all.filter(q => !(q.logs || []).includes(id));
       if (!on.length && !rest.length) return '';
@@ -3872,7 +3878,16 @@
     function lgOpen() { lgNmSync(); try { lgDecoApply(); } catch (e) {} LG.idx = LG.idx || []; document.getElementById('lg-modal').classList.add('open'); lgList(); if (!LG.idx.length) { document.getElementById('lg-main').innerHTML = '<div class="lg-empty">저장된 로그가 없어요. 위의 깃펜 버튼으로 롤20 로그(.htm)를 올려보세요.</div>'; return; } if (!LG.cur) lgShow(LG.idx[LG.idx.length - 1].id); else if (!document.getElementById('lg-q').value) lgShow(LG.cur); setTimeout(lgPrefetch, 1200); }
     let lgPf = false;
     function lgPrefetch() { if (lgPf || !LG.idx) return; lgPf = true; const ids = LG.idx.slice().reverse().map(x => x.id).filter(id => !LG.data[id]); (function next() { const m = document.getElementById('lg-modal'); if (!ids.length || !m || !m.classList.contains('open')) { lgPf = false; return; } lgLoad(ids.shift()).catch(() => {}).then(() => setTimeout(next, 150)); })(); }
-    function lgClose() { lgCastLock(LG.cur); document.getElementById('lg-modal').classList.remove('open'); }
+    function lgClose() { lgCastLock(LG.cur); if (LGPOP) { window.close(); return; } document.getElementById('lg-modal').classList.remove('open'); }
+    // 2026-12-16: 세션 로그를 따로 떨어진 브라우저 창으로 빼요. 기본은 지금처럼 화면 안 팝업이고, 새 창 버튼을 누를 때만 창이 떠요.
+    function lgPopOut() {
+      const id = LG.cur || '', u = location.href.split('#')[0] + '#lgpop' + (id ? '=' + encodeURIComponent(id) : '');
+      const w = window.open(u, 'lgpop', 'popup=yes,width=' + Math.min(1100, screen.availWidth || 1100) + ',height=' + Math.min(900, screen.availHeight || 900));
+      if (!w) { showToast('브라우저가 새 창을 막았어요. 주소창 오른쪽의 팝업 차단 표시에서 이 사이트를 허용해 주세요.'); return; }
+      try { w.focus(); } catch (e) {} lgClose();
+    }
+    (function () { if (!LGPOP) return; try { document.title = '세션 로그 · ' + document.title; } catch (e) {} const m = /^#lgpop=(.+)$/.exec(location.hash || ''), id = m ? decodeURIComponent(m[1]) : ''; let n = 0;
+      const t = setInterval(() => { if (++n > 360) { clearInterval(t); return; } if (!LG.idx) return; clearInterval(t); try { lgOpen(); if (id && LG.idx.length) lgShow(Number(id) || id); } catch (e) { console.error(e); } }, 500); })();
     function lgOld() { try { return localStorage.getItem('adv_lg_old') === '1'; } catch (e) { return false; } }
     function lgOrdTog() { try { localStorage.setItem('adv_lg_old', lgOld() ? '0' : '1'); } catch (e) {} lgList(); }
     function lgList() { document.getElementById('lg-list').innerHTML = `<button type="button" class="lg-ord" onclick="lgOrdTog()" title="눌러서 정렬 바꾸기">${lgOld() ? '↑ 과거순' : '↓ 최신순'}</button>` + (lgOld() ? LG.idx.slice() : LG.idx.slice().reverse()).map(x => `<button data-id="${x.id}" class="${x.id === LG.cur ? 'on' : ''}" onclick="document.getElementById('lg-q').value='';lgShow(${x.id})"><div class="lg-l1">${escapeHtml(x.label)}</div><div class="lg-l2">${escapeHtml(x.title || '')}</div><div class="lg-l3">${escapeHtml(lgGD(x.id) || x.date || '')}</div></button>`).join(''); }
